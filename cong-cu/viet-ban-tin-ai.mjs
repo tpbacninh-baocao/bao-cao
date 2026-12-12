@@ -1,18 +1,21 @@
-// Viết "Bản tin văn bản đến phục vụ giao ban" bằng AI (Claude), theo kỳ: tuần này / tuần trước / tháng này / tháng trước.
+// Viết "Bản tin văn bản đến phục vụ giao ban" bằng AI, theo kỳ: tuần này / tuần trước / tháng này / tháng trước.
 // Chạy trong tác vụ GitHub "Viết bản tin AI" (quản trị bấm khi cần). Dữ liệu vào: xuat/van-ban-den.json của Sổ theo dõi (đã lấy về).
 // Kết quả: ban-tin-ai.mahoa.json – khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng), giữ 10 bản tin gần nhất.
-// Dùng:  ANTHROPIC_API_KEY=... MAT_KHAU_XEM=... node cong-cu/viet-ban-tin-ai.mjs <van-ban-den.json> <ky> <ban-tin-ai.mahoa.json>
+// AI dùng: GEMINI_API_KEY (Google AI Studio) nếu có, nếu không thì ANTHROPIC_API_KEY (Claude).
+// Dùng:  GEMINI_API_KEY=... (hoặc ANTHROPIC_API_KEY=...) MAT_KHAU_XEM=... node cong-cu/viet-ban-tin-ai.mjs <van-ban-den.json> <ky> <ban-tin-ai.mahoa.json>
 //        (THU_NGHIEM=1: không gọi AI, ghi đoạn văn mẫu – để kiểm thử)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pbkdf2Sync, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
-import Anthropic from '@anthropic-ai/sdk';
 
-const LAP = 250000, MO_HINH = 'claude-opus-5-5', GIU = 10;
+const LAP = 250000, MO_HINH_CLAUDE = 'claude-opus-5-5', GIU = 10;
+const GEMINI = (process.env.GEMINI_API_KEY || '').trim(), CLAUDE = (process.env.ANTHROPIC_API_KEY || '').trim();
+// Mô hình Gemini: đặt biến GEMINI_MODEL để đổi; mặc định thử lần lượt (mô hình nào không còn thì thử mô hình sau)
+const MO_HINH_GEMINI = (process.env.GEMINI_MODEL || '').trim() ? [process.env.GEMINI_MODEL.trim()] : ['gemini-flash-latest', 'gemini-2.5-flash'];
 const [, , vao, ky = 'tuan-nay', ra] = process.argv;
 const mk = process.env.MAT_KHAU_XEM || '';
 if (!vao || !ra) { console.error('Thiếu tham số: <tệp-vào> <kỳ> <tệp-ra>'); process.exit(2); }
 if (mk.length < 8) { console.error('Chưa có MAT_KHAU_XEM (hoặc quá ngắn).'); process.exit(2); }
-if (!process.env.THU_NGHIEM && !process.env.ANTHROPIC_API_KEY) { console.error('Chưa đặt secret ANTHROPIC_API_KEY (khóa AI) – xem huong-dan/HUONG_DAN_BAN_TIN_AI.md.'); process.exit(2); }
+if (!process.env.THU_NGHIEM && !GEMINI && !CLAUDE) { console.error('Chưa đặt khóa AI: thêm secret GEMINI_API_KEY (Google AI Studio) – xem huong-dan/HUONG_DAN_BAN_TIN_AI.md.'); process.exit(2); }
 
 /* ---------- ngày theo giờ Việt Nam ---------- */
 const HOM = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -76,14 +79,47 @@ IV. Lịch họp, hội nghị và các mốc hạn sắp tới (theo thứ tự
 V. Đề xuất chỉ đạo (3–6 ý, chỉ rút ra từ dữ liệu: đôn đốc, phân công, phối hợp, chuẩn bị họp).
 Đề mục lớn bắt đầu bằng "I.", "II."…; ý nhỏ bắt đầu bằng "1.", "2." hoặc "- ". Độ dài vừa đủ để đọc trong 3–5 phút.`;
 
-let noiDung, dung = {};
+let noiDung, dung = {}, moHinh = 'thu-nghiem';
 if (process.env.THU_NGHIEM) {
   noiDung = `I. Tình hình tiếp nhận văn bản\n- (Thử nghiệm) ${K.ten}: nhận ${trongKy.length} văn bản.\nII. Các chỉ đạo, chủ trương quan trọng\n1. Cục Thuế: nội dung thử nghiệm.\nV. Đề xuất chỉ đạo\n- Nội dung thử nghiệm.`;
+} else if (GEMINI) {
+  /* ---- Google Gemini (khóa Google AI Studio), gọi trực tiếp API REST ---- */
+  const goc = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
+  const than = JSON.stringify({ systemInstruction: { parts: [{ text: HE_THONG }] },
+    contents: [{ role: 'user', parts: [{ text: 'Dữ liệu văn bản đến (JSON):\n' + JSON.stringify(duLieu) + `\n\nHãy viết bản tin văn bản đến ${K.ten} theo đúng bố cục và yêu cầu.` }] }],
+    generationConfig: { maxOutputTokens: 32768, temperature: 0.3 } });
+  const cho = ms => new Promise(r => setTimeout(r, ms));
+  let kq = null, loiCuoi = '';
+  ngoai: for (const mh of MO_HINH_GEMINI) {
+    for (let lan = 1; lan <= 3; lan++) {
+      let r, j = {};
+      try { r = await fetch(`${goc}/v1beta/models/${encodeURIComponent(mh)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI }, body: than, signal: AbortSignal.timeout(600000) });
+        j = await r.json().catch(() => ({})); }
+      catch (e) { loiCuoi = 'Không gọi được AI Gemini: ' + e.message; if (lan < 3) { await cho(lan * 10000); continue; } break ngoai; }
+      if (r.ok) { kq = { mh, j }; break ngoai; }
+      const tt = (j.error && j.error.status) || '', ly = ((j.error && j.error.details) || []).map(d => d.reason).filter(Boolean)[0] || '', tb = (j.error && j.error.message) || '';
+      if (r.status === 400 && ly === 'API_KEY_INVALID') { console.error('Khóa Gemini (GEMINI_API_KEY) không đúng – tạo lại khóa ở Google AI Studio rồi dán lại secret.'); process.exit(5); }
+      if (r.status === 403) { console.error('Google từ chối khóa Gemini (' + (ly || tt) + '): kiểm tra khóa tạo ở aistudio.google.com, dự án còn hoạt động.'); process.exit(5); }
+      if (r.status === 404) { loiCuoi = 'Không có mô hình ' + mh + ' (' + tb + ')'; console.log(loiCuoi + ' – thử mô hình khác.'); continue ngoai; }
+      if (r.status === 429 || r.status >= 500) { loiCuoi = (r.status === 429 ? 'Gemini báo hết hạn mức miễn phí / quá nhiều yêu cầu' : 'Gemini đang lỗi máy chủ') + ' (' + r.status + ' ' + tt + ').'; if (lan < 3) { await cho(lan * 20000); continue; } break ngoai; }
+      console.error('Gemini báo lỗi ' + r.status + ' ' + tt + ': ' + tb); process.exit(5);
+    }
+  }
+  if (!kq) { console.error(loiCuoi || 'Không gọi được AI Gemini.'); process.exit(5); }
+  const j = kq.j, ung = (j.candidates || [])[0];
+  if (j.promptFeedback && j.promptFeedback.blockReason) { console.error('Gemini chặn yêu cầu (' + j.promptFeedback.blockReason + ').'); process.exit(4); }
+  noiDung = ((ung && ung.content && ung.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+  if (!noiDung) { console.error('Gemini không trả về nội dung (' + ((ung && ung.finishReason) || 'không rõ') + ').'); process.exit(4); }
+  if (ung.finishReason === 'MAX_TOKENS') noiDung += '\n\n(Bản tin dài vượt giới hạn, phần cuối có thể bị cắt.)';
+  moHinh = j.modelVersion || kq.mh; const u = j.usageMetadata || {};
+  console.log('Mô hình:', moHinh, '· token vào:', u.promptTokenCount, '· token ra:', u.candidatesTokenCount, '· token suy nghĩ:', u.thoughtsTokenCount || 0);
 } else {
+  /* ---- Claude (khóa console.anthropic.com) ---- */
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic();
   try {
     const stream = client.beta.messages.stream({
-      model: MO_HINH, max_tokens: 32000,
+      model: MO_HINH_CLAUDE, max_tokens: 32000,
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',   // AI từ chối thì máy chủ tự chuyển mô hình dự phòng
       output_config: { effort: 'high' },
       system: HE_THONG,
@@ -94,13 +130,13 @@ if (process.env.THU_NGHIEM) {
     noiDung = msg.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
     if (!noiDung) { console.error('AI không trả về nội dung.'); process.exit(4); }
     if (msg.stop_reason === 'max_tokens') noiDung += '\n\n(Bản tin dài vượt giới hạn, phần cuối có thể bị cắt.)';
-    dung = msg.usage || {};
+    dung = msg.usage || {}; moHinh = msg.model || MO_HINH_CLAUDE;
     console.log('Mô hình:', msg.model, '· token vào:', dung.input_tokens, '· token ra:', dung.output_tokens);
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) console.error('Khóa AI (ANTHROPIC_API_KEY) không đúng hoặc đã bị thu hồi.');
     else if (e instanceof Anthropic.PermissionDeniedError) console.error('Khóa AI không có quyền dùng mô hình này.');
     else if (e instanceof Anthropic.RateLimitError) console.error('AI đang quá tải hoặc hết hạn mức – thử lại sau ít phút.');
-    else if (e instanceof Anthropic.BadRequestError) console.error('Yêu cầu không hợp lệ:', e.message);
+    else if (e instanceof Anthropic.BadRequestError) console.error('Yêu cầu không hợp lệ (tài khoản hết tiền cũng báo lỗi này):', e.message);
     else if (e instanceof Anthropic.APIError) console.error('Lỗi dịch vụ AI', e.status, e.message);
     else console.error('Không gọi được AI:', e.message);
     process.exit(5);
@@ -113,7 +149,7 @@ let ds = [];
 if (existsSync(ra)) { try { const o = JSON.parse(readFileSync(ra, 'utf8')); const buf = Buffer.from(o.du, 'base64');
   const dc = createDecipheriv('aes-256-gcm', khoa(Buffer.from(o.salt, 'base64')), Buffer.from(o.iv, 'base64')); dc.setAuthTag(buf.subarray(buf.length - 16));
   const cu = JSON.parse(Buffer.concat([dc.update(buf.subarray(0, buf.length - 16)), dc.final()]).toString('utf8')); if (Array.isArray(cu.ban_tin)) ds = cu.ban_tin; } catch { /* tệp cũ lỗi hoặc đổi mật khẩu: bắt đầu lại */ } }
-const moi = { ky, ten_ky: K.ten, tu: K.tu, den: K.den, luc: new Date().toISOString(), mo_hinh: process.env.THU_NGHIEM ? 'thu-nghiem' : MO_HINH, so_van_ban: trongKy.length, noi_dung: noiDung };
+const moi = { ky, ten_ky: K.ten, tu: K.tu, den: K.den, luc: new Date().toISOString(), mo_hinh: moHinh, so_van_ban: trongKy.length, noi_dung: noiDung };
 ds = [moi, ...ds.filter(b => !(b.ky === ky && b.tu === K.tu))].slice(0, GIU);
 const salt = randomBytes(16), iv = randomBytes(12); const c = createCipheriv('aes-256-gcm', khoa(salt), iv);
 const ct = Buffer.concat([c.update(JSON.stringify({ phien_ban: 1, ban_tin: ds }), 'utf8'), c.final(), c.getAuthTag()]);

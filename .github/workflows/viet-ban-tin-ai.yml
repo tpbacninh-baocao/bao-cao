@@ -1,6 +1,6 @@
 name: Viết bản tin AI
 
-# Quản trị bấm "Run workflow" khi cần (không chạy tự động). AI đọc văn bản đến của kỳ đã chọn,
+# Quản trị bấm "Run workflow" khi cần (không chạy tự động). AI (Gemini nếu có secret GEMINI_API_KEY, nếu không thì Claude) đọc văn bản đến của kỳ đã chọn,
 # viết bản tin kiểu báo cáo giao ban, khóa bằng mật khẩu xem rồi ghi ban-tin-ai.mahoa.json.
 # App mở mục "📚 Tổng hợp" → "🤖 Bản tin AI" để đọc, in, chép vào báo cáo tuần/tháng.
 on:
@@ -22,6 +22,8 @@ concurrency:
 jobs:
   viet:
     runs-on: ubuntu-latest
+    env:
+      CO_GEMINI: ${{ secrets.GEMINI_API_KEY != '' && '1' || '' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -43,12 +45,15 @@ jobs:
             -o "$RUNNER_TEMP/van-ban-den.json" \
             "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
 
-      - name: Cài thư viện AI
+      - name: Cài thư viện AI Claude (chỉ khi dùng khóa Anthropic)
+        if: ${{ env.CO_GEMINI == '' }}
         working-directory: cong-cu
         run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.14.0
 
       - name: AI viết bản tin
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
         run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "${{ inputs.ky }}" ban-tin-ai.mahoa.json

@@ -34,7 +34,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - **Không đưa vào kho:** số liệu thật (kể cả số tổng hợp dùng khi thử), mã số thuế, tên người nộp thuế, nội dung văn bản đến, mật khẩu, khóa API, link thư mục Drive, email cá nhân. Không ghi các thứ đó vào `TIEN_DO.md`, tin commit.
 - Kiểm thử bằng **dữ liệu giả**, để ngoài kho. Biểu mẫu thật người dùng đính kèm chỉ đọc trong thư mục tạm, không commit.
 - Số liệu báo cáo nằm trên Google Drive, đã khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng). Mật khẩu quản trị chỉ lưu dạng băm.
-- Không dùng CDN. Không gọi dịch vụ ngoài, trừ Google Drive API đã có. Ngoại lệ đã duyệt (12/12/2026): tác vụ `viet-ban-tin-ai.yml` (quản trị bấm tay) gọi API AI Anthropic bằng secret `ANTHROPIC_API_KEY` để viết bản tin giao ban; không gửi văn bản mật; kết quả khóa bằng mật khẩu xem.
+- Không dùng CDN. Không gọi dịch vụ ngoài, trừ Google Drive API đã có. Ngoại lệ đã duyệt (12/12/2026): tác vụ `viet-ban-tin-ai.yml` (quản trị bấm tay) gọi API AI Google Gemini (secret `GEMINI_API_KEY`, ưu tiên) hoặc Anthropic (secret `ANTHROPIC_API_KEY`) để viết bản tin giao ban; không gửi văn bản mật; kết quả khóa bằng mật khẩu xem.
 - Trang Văn bản đến chỉ mở link Google Drive/Docs; văn bản mật chỉ hiện nhãn.
 
 ## Phân quyền (mật khẩu)

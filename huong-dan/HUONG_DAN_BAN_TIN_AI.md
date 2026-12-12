@@ -4,20 +4,40 @@ Trang **Văn bản đến → 📚 Tổng hợp → 🤖 Bản tin AI** hiện c
 (I. Tình hình tiếp nhận; II. Chỉ đạo quan trọng; III. Nhiệm vụ theo đơn vị chủ trì; IV. Lịch họp, mốc hạn; V. Đề xuất chỉ đạo).
 
 - Phần "Bản tin chỉ đạo" (không AI, không tốn phí) vẫn là mặc định, dùng tóm tắt đã quét sẵn.
-- Bản tin AI chỉ viết **khi quản trị bấm**, mỗi lần tốn phí gọi AI (ước tính: bản tin tuần khoảng 10–20 nghìn đồng, bản tin tháng khoảng 30–50 nghìn đồng).
-- Bản tin được khóa bằng **mật khẩu xem**, chỉ mở được trong app. Văn bản mật không gửi cho AI.
+- Bản tin AI chỉ viết **khi quản trị bấm**.
+- Bản tin được khóa bằng **mật khẩu xem**, chỉ mở được trong app. **Văn bản mật không gửi cho AI.**
 - AI chỉ dựa trên dữ liệu đã quét; vẫn phải **đối chiếu văn bản gốc** trước khi đưa vào báo cáo chính thức.
 
-## Cài đặt một lần (quản trị)
+## Chọn khóa AI
 
-1. Tạo khóa AI:
-   - Vào **console.anthropic.com**, đăng nhập (hoặc tạo tài khoản của cơ quan), nạp tiền ở mục **Billing**.
-   - Vào **API Keys → Create Key**, đặt tên "Ban tin van ban den", bấm tạo, **chép khóa** (chỉ hiện một lần).
-2. Dán khóa vào kho GitHub:
-   - Mở kho `bao-cao` → **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `ANTHROPIC_API_KEY`; Secret: dán khóa vừa chép → **Add secret**.
-   - Không dán khóa vào chỗ nào khác (không gửi qua Zalo, mail, không ghi vào tệp).
-3. Các secret `VANBAN_TOKEN`, `MAT_KHAU_XEM` đã có sẵn (dùng chung với tác vụ "Lấy văn bản đến").
+App dùng được 2 loại khóa. Có khóa Gemini thì dùng Gemini; không có thì dùng khóa Anthropic.
+
+| | Google AI Studio (Gemini) – khuyên dùng lúc này | Anthropic (Claude) |
+|---|---|---|
+| Secret trên GitHub | `GEMINI_API_KEY` | `ANTHROPIC_API_KEY` |
+| Chi phí | Có **mức miễn phí** (giới hạn số lần/ngày, đủ cho vài bản tin/tuần) | Phải nạp tiền trước |
+| Lưu ý dữ liệu | Ở mức **miễn phí**, Google có thể dùng nội dung gửi lên để cải tiến sản phẩm và người của Google có thể đọc. Muốn tránh: bật thanh toán (Billing) cho dự án Google, khi đó nội dung không bị dùng. | Không dùng nội dung để huấn luyện |
+
+## Cách 1 – Khóa Google AI Studio (Gemini)
+
+1. Vào **aistudio.google.com** bằng tài khoản Google của cơ quan.
+2. Bấm **Get API key** (hoặc biểu tượng 🔑) → **Create API key** → chọn một dự án Google Cloud (hoặc để tự tạo dự án mới) → bấm tạo.
+3. **Chép khóa** (dạng `AIza…`).
+   - Đây là khóa **riêng cho AI**, khác khóa Google Drive đang nhập trong ⚙ của app. Không dùng lẫn hai khóa.
+4. Mở kho `bao-cao` trên GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+   - Name: `GEMINI_API_KEY`
+   - Secret: dán khóa → **Add secret**.
+5. (Không bắt buộc) Đổi mô hình: cùng trang đó, thẻ **Variables → New repository variable**, Name `GEMINI_MODEL`, Value tên mô hình (ví dụ `gemini-2.5-pro`). Không đặt thì app tự dùng mô hình Flash mới nhất.
+
+## Cách 2 – Khóa Anthropic (khi tài khoản đã nạp tiền)
+
+1. Vào **console.anthropic.com** → **Billing** nạp tiền → **API Keys → Create Key** → chép khóa.
+2. Thêm secret `ANTHROPIC_API_KEY` như bước 4 ở trên.
+3. Muốn chuyển hẳn sang Claude thì xóa secret `GEMINI_API_KEY`.
+
+Ước tính phí khi dùng Claude: bản tin tuần khoảng 10–20 nghìn đồng, bản tin tháng khoảng 30–50 nghìn đồng.
+
+Không dán khóa vào chỗ nào khác (không gửi qua Zalo, mail, không ghi vào tệp). Các secret `VANBAN_TOKEN`, `MAT_KHAU_XEM` đã có sẵn.
 
 ## Viết một bản tin
 
@@ -35,10 +55,13 @@ Bấm vào lần chạy → bước **AI viết bản tin** để xem dòng báo
 
 | Báo lỗi | Cách xử lý |
 |---|---|
-| Chưa đặt secret ANTHROPIC_API_KEY | Làm bước 2 phần Cài đặt |
-| Khóa AI không đúng hoặc đã bị thu hồi | Tạo khóa mới, dán lại secret |
-| AI đang quá tải hoặc hết hạn mức | Kiểm tra tiền trong Billing; chạy lại sau ít phút |
+| Chưa đặt khóa AI | Làm Cách 1 (hoặc Cách 2) |
+| Khóa Gemini không đúng | Tạo lại khóa ở aistudio.google.com, dán lại secret `GEMINI_API_KEY` |
+| Google từ chối khóa Gemini | Kiểm tra khóa tạo ở AI Studio (không phải khóa Drive), dự án còn hoạt động |
+| Gemini báo hết hạn mức miễn phí | Chờ sang ngày hôm sau, hoặc bật Billing cho dự án Google |
+| Không có mô hình … | Xóa hoặc sửa biến `GEMINI_MODEL` |
+| Khóa AI (ANTHROPIC_API_KEY) không đúng / tài khoản hết tiền | Nạp tiền, tạo khóa mới, hoặc chuyển sang Gemini |
 | Kỳ … chưa có văn bản đến nào | Chọn kỳ khác |
-| AI từ chối viết bản tin | Chạy lại; nếu vẫn lỗi, báo người hỗ trợ |
+| AI từ chối / Gemini chặn yêu cầu | Chạy lại; nếu vẫn lỗi, báo người hỗ trợ |
 
 Đổi mật khẩu xem: chạy lại tác vụ để viết bản tin mới bằng mật khẩu mới (bản tin cũ khóa bằng mật khẩu cũ sẽ không mở được).
