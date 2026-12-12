@@ -3028,8 +3028,8 @@ const VBD={dl:null, full:null, loi:null, dang:false, luc:0, mkThu:''};
 function homNayVN(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }catch(e){ return todayIso(); } }
 function tomTatVBD(d){   // cùng cách tính hạn với trang Văn bản đến
   const hom=homNayVN(); let quaHan=0, sap=0, khan=0;
-  for(const v of d.van_ban||[]){ if(v.mat) continue; if(/khẩn|hỏa tốc/i.test(v.do_khan||'')) khan++; if(v.trang_thai==='Hoàn thành') continue;
-    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const sau=hs.filter(h=>h>=hom); if(!sau.length) continue; const c=diffDays(hom,sau[0]); if(c<=3) sap++; }   // hạn đã qua: không tính quá hạn
+  for(const v of d.van_ban||[]){ if(v.mat) continue; if(v.trang_thai==='Hoàn thành') continue;
+    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const sau=hs.filter(h=>h>=hom); if(!sau.length) continue; if(/khẩn|hỏa tốc/i.test(v.do_khan||'')) khan++; const c=diffDays(hom,sau[0]); if(c<=3) sap++; }   // hạn đã qua: không tính quá hạn
   const homNayN=((d.theo_ngay||[]).find(n=>n.ngay===hom)||{}).so_luong||0;
   return {tong:d.tong_so||(d.van_ban||[]).length, quaHan, sap, khan, homNay:homNayN, capNhat:d.cap_nhat_luc||null};
 }

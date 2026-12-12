@@ -404,6 +404,7 @@ dongHo(); setInterval(dongHo,15000);
 /* ---------- chuẩn bị dữ liệu: tình trạng hạn tính lại theo hôm nay ---------- */
 const laKhan=v=>/khẩn|hỏa tốc/i.test(v.do_khan||'');
 const laKhanCao=v=>/thượng khẩn|hỏa tốc/i.test(v.do_khan||'');
+const khanConHan=v=>!!v._khan&&['hom-nay','s1-3','xa'].includes(v._t.ma);   // khẩn, hỏa tốc CÒN HẠN phải thực hiện (đã qua hạn, chỉ để biết, không hạn: không đếm)
 function hopCua(v){ const c=v.cuoc_hop; if(!c||!c.thoi_gian) return null; const s=String(c.thoi_gian); let ngay='', gio='';
   let m=/(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(s);
   if(m){ ngay=m[1]+'-'+m[2]+'-'+m[3]; if(m[4]) gio=m[4].padStart(2,'0')+':'+m[5]; }
@@ -438,12 +439,12 @@ const NHANH={
   moi:{nhan:'Nhận hôm nay', i:'🆕', kc:'#7dd3fc', f:v=>v.ngay_nhan===HOM},
   conhan:{nhan:'Còn hạn phải làm', i:'📌', kc:'#86efac', f:v=>['hom-nay','s1-3','xa'].includes(v._t.ma)},
   sap:{nhan:'Hạn trong 3 ngày', i:'⌛', kc:'#ffb020', f:v=>v._t.ma==='hom-nay'||v._t.ma==='s1-3'},
-  khan:{nhan:'Khẩn / Hỏa tốc', i:'⚡', kc:'#c4b5fd', f:v=>v._khan},
+  khan:{nhan:'Khẩn / Hỏa tốc còn hạn', i:'⚡', kc:'#c4b5fd', f:khanConHan},
   hop:{nhan:'Lịch họp sắp tới', i:'🗓', kc:'#5eead4', f:v=>v._hop&&v._hop.ngay>=HOM},
   rasoat:{nhan:'Chưa đọc / cần rà soát', i:'🔎', kc:'#fde68a', f:v=>!v.mat&&(!v.da_doc||v.can_ra_soat)},
 };
 const TEN_LOC={lv:'Lĩnh vực', ng:'Nơi gửi', dv:'Đơn vị chủ trì', ma:'Đơn vị', tt:'Tình trạng', ngay:'Ngày nhận', tg:'Thời gian', q:'Tìm'};
-const TEN_TT={'sap':'Hạn trong 3 ngày','co-han':'Còn hạn','het':'Hết hạn (không theo dõi)','khong-han':'Không có hạn','xong':'Hoàn thành','khan':'Khẩn / Hỏa tốc','moi':'Giấy mời, cuộc họp','chua-doc':'Chưa đọc nội dung'};
+const TEN_TT={'sap':'Hạn trong 3 ngày','co-han':'Còn hạn','het':'Hết hạn (không theo dõi)','khong-han':'Không có hạn','xong':'Hoàn thành','khan':'Khẩn / Hỏa tốc còn hạn','moi':'Giấy mời, cuộc họp','chua-doc':'Chưa đọc nội dung'};
 const TEN_TG={hom:'Hôm nay','7':'7 ngày gần đây','30':'30 ngày gần đây'};
 const dvCua=v=>v.don_vi_chu_tri||'Chưa phân';
 const lvCua=v=>v.linh_vuc||'Chưa phân loại';
@@ -464,7 +465,7 @@ function loc(bo){
       if(F.tt==='co-han'&&!['hom-nay','s1-3','xa'].includes(t)) return false;
       if(F.tt==='khong-han'&&t!=='khong-han') return false;
       if(F.tt==='xong'&&t!=='xong') return false;
-      if(F.tt==='khan'&&!v._khan) return false;
+      if(F.tt==='khan'&&!khanConHan(v)) return false;
       if(F.tt==='moi'&&(v.mat||!laMoi(v))) return false;
       if(F.tt==='chua-doc'&&(v.mat||v.da_doc)) return false; }
     if(q&&v._q.indexOf(q)<0) return false;
@@ -523,7 +524,7 @@ function veKPI(){
   const hqua=DS.filter(v=>v.ngay_nhan===congNgay(HOM,-1)).length, d7=DS.filter(v=>v.ngay_nhan&&soNgay(HOM,v.ngay_nhan)>=0&&soNgay(HOM,v.ngay_nhan)<7).length;
   const hopHom=DS.filter(v=>v._hop&&v._hop.ngay===HOM).length, hop7=DS.filter(v=>v._hop&&soNgay(v._hop.ngay,HOM)>=0&&soNgay(v._hop.ngay,HOM)<7).length;
   const nbQua=DS.filter(v=>!v.mat&&v._t.ma!=='xong'&&v._nb&&v._nb<HOM&&v._t.ma!=='het').length;
-  const phu={tat:d7+' văn bản trong 7 ngày', moi:'Hôm qua '+hqua+' văn bản', conhan:nbQua?nbQua+' văn bản đã qua hạn nội bộ':'hạn từ hôm nay trở đi', sap:'kể cả hạn hôm nay', khan:'Thượng khẩn, hỏa tốc: '+DS.filter(laKhanCao).length,
+  const phu={tat:d7+' văn bản trong 7 ngày', moi:'Hôm qua '+hqua+' văn bản', conhan:nbQua?nbQua+' văn bản đã qua hạn nội bộ':'hạn từ hôm nay trở đi', sap:'kể cả hạn hôm nay', khan:'Thượng khẩn, hỏa tốc: '+DS.filter(v=>khanConHan(v)&&laKhanCao(v)).length,
     hop:'Hôm nay '+hopHom+' · 7 ngày tới '+hop7, rasoat:'đối chiếu tệp gốc'};
   const coHan=DS.filter(v=>!v.mat&&(v._t.han||v._t.ma==='xong'));
   const seg=[{nhan:'Hạn trong 3 ngày',gt:coHan.filter(v=>v._t.ma==='hom-nay'||v._t.ma==='s1-3').length,mau:'#ffb020'},
@@ -652,7 +653,7 @@ function veLich(kieu){
 /* ---------- 5. Ma trận ưu tiên ---------- */
 function veMT(){
   const con=DS.filter(v=>!v.mat&&v._t.ma!=='xong'&&v._t.ma!=='het');
-  const gap=v=>v._t.ma==='hom-nay'||v._t.ma==='s1-3'||laKhanCao(v)||(v._hop&&soNgay(v._hop.ngay,HOM)>=0&&soNgay(v._hop.ngay,HOM)<=2);
+  const gap=v=>v._t.ma==='hom-nay'||v._t.ma==='s1-3'||(laKhanCao(v)&&!!v._t.han)||(v._hop&&soNgay(v._hop.ngay,HOM)>=0&&soNgay(v._hop.ngay,HOM)<=2);
   const qt=v=>v.trang_thai!=='Chỉ để biết'&&(coViec(v)||!!v._hop);
   const q=[con.filter(v=>gap(v)&&qt(v)),con.filter(v=>!gap(v)&&qt(v)),con.filter(v=>gap(v)&&!qt(v)),con.filter(v=>!gap(v)&&!qt(v))];
   q.forEach(a=>a.sort((x,y)=>(x._t.han||x._hop&&x._hop.ngay||'9999')<(y._t.han||y._hop&&y._hop.ngay||'9999')?-1:1));
