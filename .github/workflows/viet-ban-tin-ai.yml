@@ -1,0 +1,65 @@
+name: Viết bản tin AI
+
+# Quản trị bấm "Run workflow" khi cần (không chạy tự động). AI đọc văn bản đến của kỳ đã chọn,
+# viết bản tin kiểu báo cáo giao ban, khóa bằng mật khẩu xem rồi ghi ban-tin-ai.mahoa.json.
+# App mở mục "📚 Tổng hợp" → "🤖 Bản tin AI" để đọc, in, chép vào báo cáo tuần/tháng.
+on:
+  workflow_dispatch:
+    inputs:
+      ky:
+        description: 'Kỳ bản tin'
+        type: choice
+        default: tuan-nay
+        options: [tuan-nay, tuan-truoc, thang-nay, thang-truoc]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: viet-ban-tin-ai
+  cancel-in-progress: false
+
+jobs:
+  viet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tải văn bản đến từ kho riêng tư
+        env:
+          VANBAN_TOKEN: ${{ secrets.VANBAN_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$VANBAN_TOKEN" || { echo "Chưa đặt secret VANBAN_TOKEN"; exit 1; }
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $VANBAN_TOKEN" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o "$RUNNER_TEMP/van-ban-den.json" \
+            "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
+
+      - name: Cài thư viện AI
+        working-directory: cong-cu
+        run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.14.0
+
+      - name: AI viết bản tin
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+        run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "${{ inputs.ky }}" ban-tin-ai.mahoa.json
+
+      - name: Lưu vào kho
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ban-tin-ai.mahoa.json
+          if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
+          git commit -m "Cập nhật bản tin AI"
+          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
+          exit 1

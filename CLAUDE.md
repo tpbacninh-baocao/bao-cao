@@ -21,11 +21,11 @@ nguon/ban_do_99_xa.json     bản đồ 99 xã, phường (tinhthanhpho.com, CC 
 dong_goi.py                 đóng gói ra index.html, van-ban-den.html
 thu-vien/                   danh sách thư viện (package.json, package-lock.json)
 huong-dan/                  hướng dẫn sử dụng, cài đặt; huong-dan/tac-vu/ là tệp tác vụ mẫu
-.github/workflows/          dong-goi.yml (tự đóng gói), lay-van-ban-den.yml (lấy văn bản đến), lay-tin-tuc.yml (bản tin)
+.github/workflows/          dong-goi.yml (tự đóng gói), lay-van-ban-den.yml (lấy văn bản đến), lay-tin-tuc.yml (bản tin), viet-ban-tin-ai.yml (bản tin AI)
 cong-cu/                    ma-hoa-van-ban-den.mjs, lay-tin-tuc.mjs (đọc Sheet, khóa), apps-script-dong-bo.gs (dán vào Apps Script của Sheet),
                             don-vi.mjs (danh sách, khóa đơn vị – đọc chính nguon/van_ban_den_chung.js), goi-van-ban-don-vi.mjs
 index.html, van-ban-den.html   KẾT QUẢ ĐÓNG GÓI – không sửa tay
-cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don-vi/, chu_ky.mahoa.json   tệp đã khóa – không sửa, không xóa (chu_ky.mahoa.json: chữ ký người ký, khóa bằng mật khẩu quản trị)
+cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don-vi/, chu_ky.mahoa.json, ban-tin-ai.mahoa.json   tệp đã khóa – không sửa, không xóa (chu_ky.mahoa.json: chữ ký người ký, khóa bằng mật khẩu quản trị)
 ```
 - Đóng gói để thử: `cd thu-vien && npm ci --ignore-scripts && cd .. && python dong_goi.py`.
 - Trên GitHub, `dong-goi.yml` tự đóng gói khi `nguon/`, `dong_goi.py` hoặc thư viện đổi.
@@ -34,7 +34,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - **Không đưa vào kho:** số liệu thật (kể cả số tổng hợp dùng khi thử), mã số thuế, tên người nộp thuế, nội dung văn bản đến, mật khẩu, khóa API, link thư mục Drive, email cá nhân. Không ghi các thứ đó vào `TIEN_DO.md`, tin commit.
 - Kiểm thử bằng **dữ liệu giả**, để ngoài kho. Biểu mẫu thật người dùng đính kèm chỉ đọc trong thư mục tạm, không commit.
 - Số liệu báo cáo nằm trên Google Drive, đã khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng). Mật khẩu quản trị chỉ lưu dạng băm.
-- Không dùng CDN. Không gọi dịch vụ ngoài, trừ Google Drive API đã có.
+- Không dùng CDN. Không gọi dịch vụ ngoài, trừ Google Drive API đã có. Ngoại lệ đã duyệt (12/12/2026): tác vụ `viet-ban-tin-ai.yml` (quản trị bấm tay) gọi API AI Anthropic bằng secret `ANTHROPIC_API_KEY` để viết bản tin giao ban; không gửi văn bản mật; kết quả khóa bằng mật khẩu xem.
 - Trang Văn bản đến chỉ mở link Google Drive/Docs; văn bản mật chỉ hiện nhãn.
 
 ## Phân quyền (mật khẩu)

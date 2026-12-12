@@ -17,7 +17,7 @@
 - **Phần 9. Thông tin truyền thông:** tin từ Sheet "Bản tin nhanh" (tác vụ `lay-tin-tuc.yml` 2 giờ/lần, đã khóa); điểm tin, thống kê, lọc; đánh giá của tác vụ AI (trang DanhGia) hoặc phân loại sơ bộ theo từ khóa; nút Chỉ đạo → trang Chidao; ảnh Phiếu chỉ đạo, ảnh Điểm tin.
 - **Mật khẩu đơn vị** (21 phòng, Thuế cơ sở): mỗi đơn vị chỉ thấy kết quả, thứ hạng của mình, văn bản chủ trì/phối hợp, lịch họp, chỉ đạo liên quan, bản tin (không chỉ đạo). **Nhật ký đăng nhập, sử dụng** (⬇ Xuất → 📜).
 - **Đồng bộ Google Sheet** qua Apps Script (`cong-cu/apps-script-dong-bo.gs`): ghi LichHop, Chidao; chưa cài thì lưu trên máy. Phần 7 hiện chỉ đạo, cuộc họp giao đơn vị.
-- **Văn bản đến:** thẻ số bấm để lọc, Danh sách, Điều hành nhanh, Báo cáo nhanh, Hôm nay cần làm, Lịch họp (có tệp .ics), Lịch hạn, Ma trận ưu tiên, Theo đơn vị, Thống kê; tự kiểm tra 2 phút/lần, báo văn bản mới.
+- **Văn bản đến:** thẻ số bấm để lọc, Danh sách, Điều hành nhanh, Tổng hợp (theo nơi phát hành, kỳ; sơ đồ, lộ trình; bản tin AI), Báo cáo nhanh, Hôm nay cần làm, Lịch họp (có tệp .ics), Lịch hạn, Ma trận ưu tiên, Theo đơn vị, Thống kê; tự kiểm tra 2 phút/lần, báo văn bản mới.
 - Chung: xuất Ảnh, PDF, Excel, bản chia sẻ, sao lưu; thu gọn nội dung dài; giao diện điện thoại; đọc số liệu trực tuyến từ Google Drive.
 
 ## 2. Nhật ký
@@ -37,7 +37,9 @@
 - 26/11/2026: (1) Trang Văn bản đến: khung chi tiết luôn vừa màn hình điện thoại (link, tên tệp dài tự xuống dòng). (2) Nhập số liệu, Xuất báo cáo, Cài đặt chỉ hiện khi đăng nhập quản trị (ℹ → 🔐 Đăng nhập quản trị, hoặc chạm logo 5 lần); lãnh đạo, đơn vị không thấy. (3) Lịch họp: soạn nhanh Thông báo / Giấy mời ra file Word đúng thể thức NĐ 30/2020, chia sẻ trên điện thoại; chèn chữ ký người ký (file chu_ky.mahoa.json khóa bằng mật khẩu quản trị). Hướng dẫn `huong-dan/HUONG_DAN_SOAN_THONG_BAO.md`.
 - 27/11/2026: Sửa lỗi điện thoại tự thu nhỏ trang Văn bản đến (chi tiết văn bản nằm lệch bên phải): nhãn đơn vị, lĩnh vực, trạng thái dài nay tự xuống dòng, trang không còn rộng hơn màn hình; chi tiết văn bản mở toàn màn hình. Áp dụng tương tự cho nhãn ở trang chính.
 - 12/12/2026: Văn bản đến: bỏ trạng thái "quá hạn" (xác nhận hoàn thành làm tay trên Sổ theo dõi, hay sót): văn bản đã qua hạn ghi "Hết hạn" màu xám, không đưa vào việc phải làm, không đếm, không cảnh báo; thẻ "Quá hạn" đổi thành "Còn hạn phải làm". Văn bản đến bỏ khỏi xếp hạng đơn vị (Phần 7). Báo cáo nhanh thêm mẫu "Danh sách nhiệm vụ có hạn theo đơn vị chủ trì" (gộp hoặc mỗi đơn vị một trang; in, Word, Excel). Phát hiện ở kho theo-doi-van-ban: một lệnh sửa cũ ghi đè lệnh "Hoàn thành" mới hơn của 1378/TCCB-VBNB (lỗi trước bản sửa 05/12), cần sửa ở kho đó.
-- 12/12/2026: Thẻ "Khẩn / Hỏa tốc" chỉ đếm văn bản khẩn, hỏa tốc CÒN HẠN phải thực hiện (bỏ văn bản đã qua hạn, chỉ để biết, không có hạn); áp dụng cả lọc, ma trận ưu tiên, nhận định. Đang chờ người dùng duyệt phương án "Tổng hợp văn bản theo nơi phát hành, theo kỳ".
+- 12/12/2026: Thẻ "Khẩn / Hỏa tốc" chỉ đếm văn bản khẩn, hỏa tốc CÒN HẠN phải thực hiện (bỏ văn bản đã qua hạn, chỉ để biết, không có hạn); áp dụng cả lọc, ma trận ưu tiên, nhận định. Người dùng đã duyệt phương án "Tổng hợp văn bản theo nơi phát hành, theo kỳ".
+- 12/12/2026: Trang Văn bản đến thêm tab **📚 Tổng hợp**: chọn kỳ (hôm nay, tuần, tháng, quý, năm, tùy chọn), lọc nơi phát hành (Trung ương, Cục Thuế, Thuế tỉnh, UBND tỉnh, UBND thành phố, Sở Tài chính, Sở ngành khác, Kho bạc, Cơ quan khác), lĩnh vực, đơn vị, loại; 5 cách xem: Bản tin chỉ đạo (tóm tắt đã quét, không tốn phí, văn bản chỉ để biết gom cuối), Sơ đồ luồng (nơi phát hành → lĩnh vực → đơn vị, bấm để lọc), Lộ trình thời gian (thanh từ ngày nhận đến hạn theo đơn vị, có lịch họp), Đơn vị phải làm gì, Bản tin AI. Kết xuất In/PDF, Word, Excel, sao chép, in mỗi đơn vị một trang.
+- 12/12/2026: **Bản tin AI giao ban** (quản trị bấm khi cần): tác vụ `viet-ban-tin-ai.yml` + `cong-cu/viet-ban-tin-ai.mjs` đọc văn bản đến của kỳ (tuần này/trước, tháng này/trước) và nhiệm vụ còn hạn 30 ngày tới, gọi AI viết theo bố cục I–V, khóa thành `ban-tin-ai.mahoa.json` (giữ 10 bản). Ngoại lệ gọi dịch vụ ngoài đã ghi trong CLAUDE.md. Hướng dẫn `huong-dan/HUONG_DAN_BAN_TIN_AI.md`.
 ## 3. Việc còn lại (người dùng làm trên GitHub)
 - [ ] Tải ảnh chữ ký người ký trong ⚙ (đăng nhập quản trị) → tạo `chu_ky.mahoa.json` → tải lên kho (xem `huong-dan/HUONG_DAN_SOAN_THONG_BAO.md`).
 - [ ] Làm theo `huong-dan/HUONG_DAN_MAT_KHAU_DON_VI.md`: dán Apps Script mới + `MA_NHAT_KY`; tạo mã gốc, mật khẩu đơn vị; secret `MA_GOC_DON_VI`; tải `khoa_don_vi.json`, `cau_hinh.json`; xuất kết quả đơn vị lên Drive.
@@ -47,6 +49,8 @@
 - [x] 21/11/2026: đã gắn connector Composio cho tác vụ “Đánh giá tin thuế”; chạy thử ghi được 30 đánh giá vào trang DanhGia.
 - [ ] Đóng yêu cầu gộp số 1 (nhánh `claude/cool-pasteur-yjowui`), **không Merge**: bản cũ.
 - [ ] Bước 7 trong `huong-dan/HUONG_DAN_TRUC_TUYEN.md`: để Sổ theo dõi báo sang ngay khi có văn bản mới.
+- [ ] Tạo khóa AI và secret `ANTHROPIC_API_KEY` theo `huong-dan/HUONG_DAN_BAN_TIN_AI.md` để dùng Bản tin AI.
+- [ ] Sửa 1378/TCCB-VBNB trên Sổ theo dõi (chọn lại Hoàn thành) hoặc để Claude sửa ở kho theo-doi-van-ban.
 - [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì đổi cả secret `MAT_KHAU_XEM`.
 
 ## 4. Cần xác nhận
