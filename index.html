@@ -3532,7 +3532,7 @@ function homNayVN(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia
 function tomTatVBD(d){   // cùng cách tính hạn với trang Văn bản đến
   const hom=homNayVN(); let quaHan=0, sap=0, khan=0;
   for(const v of d.van_ban||[]){ if(v.mat) continue; if(/khẩn|hỏa tốc/i.test(v.do_khan||'')) khan++; if(v.trang_thai==='Hoàn thành') continue;
-    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const c=diffDays(hom,hs[0]); if(c<0) quaHan++; else if(c<=3) sap++; }
+    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const sau=hs.filter(h=>h>=hom); if(!sau.length) continue; const c=diffDays(hom,sau[0]); if(c<=3) sap++; }   // hạn đã qua: không tính quá hạn
   const homNayN=((d.theo_ngay||[]).find(n=>n.ngay===hom)||{}).so_luong||0;
   return {tong:d.tong_so||(d.van_ban||[]).length, quaHan, sap, khan, homNay:homNayN, capNhat:d.cap_nhat_luc||null};
 }
@@ -3880,7 +3880,7 @@ function ttHan(han,xong,hom){
   if(xong) return {ma:'xong', nhan:'Hoàn thành', lop:'good'};
   if(!han) return {ma:'khong-han', nhan:'Không nêu hạn', lop:'vien'};
   const c=soNgay(han,hom);
-  if(c<0) return {ma:'qua-han', nhan:'Quá hạn '+(-c)+' ngày', c, lop:'bad'};
+  if(c<0) return {ma:'het', nhan:'Hết hạn', c, lop:'vien'};   // hạn đã qua: không theo dõi, không báo quá hạn (xác nhận hoàn thành làm tay, hay sót)
   if(c===0) return {ma:'hom-nay', nhan:'Hạn hôm nay', c, lop:'cam'};
   if(c<=3) return {ma:'s1-3', nhan:'Còn '+c+' ngày', c, lop:'warn'};
   if(c<=7) return {ma:'tuan', nhan:'Còn '+c+' ngày', c, lop:'xanh'};
@@ -3903,6 +3903,7 @@ function dsViec(DS,hom){
       ls=[{nd:(v.viec_phai_lam||[])[0]||((v.noi_dung_bao_cao||[])[0]&&('Báo cáo: '+v.noi_dung_bao_cao[0].noi_dung))||('Tham mưu xử lý văn bản: '+(v.trich_yeu||soKH(v))), han:v.han||null, nb:v.han_noi_bo||null, chung:true}];
     ls.forEach((n,k)=>{
       let nb=n.nb, nbTinh=false; if(!nb&&n.han&&v.han_noi_bo&&n.han===v.han) nb=v.han_noi_bo; if(!nb&&n.han){ nb=luiNgayLam(n.han,2); if(nb<(v.ngay_nhan||'')) nb=n.han; nbTinh=true; }
+      if(!xong&&n.han&&n.han<hom) return;   // đã qua hạn: không đưa vào danh sách việc phải làm
       const t=ttHan(n.han,xong,hom);
       out.push({id:v._i+'.'+k, v, nd:n.nd, han:n.han, nb, nbTinh, chung:!!n.chung, xong, deBiet, t, ma:v._ma, dv:v._dv, xn:!!v.chu_tri_da_xac_nhan, khan:v._khan, khanCao:laKhanCao(v),
         quaNB:!xong&&nb&&nb<hom&&(!n.han||n.han>=hom)});
@@ -3966,17 +3967,18 @@ function lichViec(tasks,hops,hom,tu,n){
 function tenKhoa(k,dv){ if(!k||k==='X:chua-phan') return 'Chưa phân đơn vị'; if(TEN_DV[k]) return TEN_DV[k]; return dv||k.replace(/^X:/,''); }
 function thongKeDV(tasks,hops,hom){
   hom=hom||homNay(); const tuanDen=cuoiTuan(hom); const m={};
-  const lay=(k,dv)=>m[k]=m[k]||{ma:k, ten:tenKhoa(k,dv), dv:dv||'', tong:0, dang:0, xong:0, qua:0, hom:0, s3:0, tuan:0, coHan:0, dungHan:0, khan:0, chuaXN:0, hop:0, nbQua:0, diem:0, vb:new Set()};
+  const lay=(k,dv)=>m[k]=m[k]||{ma:k, ten:tenKhoa(k,dv), dv:dv||'', tong:0, dang:0, xong:0, qua:0, con:0, hom:0, s3:0, tuan:0, coHan:0, dungHan:0, khan:0, chuaXN:0, hop:0, nbQua:0, diem:0, vb:new Set()};
   for(const t of tasks){ const o=lay(t.ma||'X:chua-phan',t.dv); o.tong++; o.vb.add(t.v._i);
     if(t.xong) o.xong++; else { o.dang++; o.diem+=t.diem; }
     if(t.han){ o.coHan++; if(t.t.ma!=='qua-han') o.dungHan++; }
     if(t.t.ma==='qua-han') o.qua++; else if(t.t.ma==='hom-nay') o.hom++; else if(t.t.ma==='s1-3') o.s3++;
     if(!t.xong&&t.han&&t.han>=hom&&t.han<=tuanDen) o.tuan++;
+    if(!t.xong&&t.han&&t.han>=hom) o.con++;
     if(!t.xong&&t.khan) o.khan++; if(!t.xn) o.chuaXN++; if(t.quaNB) o.nbQua++; }
   for(const h of hops||[]){ if(h.ngay<hom) continue; const o=lay(h.ma||'X:chua-phan',h.dv); o.hop++; }
   return Object.values(m).map(o=>{ o.soVB=o.vb.size; delete o.vb; o.tlDung=o.coHan?o.dungHan/o.coHan:null;
     o.muc=o.qua>0?'bad':(o.hom+o.s3+o.nbQua)>0?'warn':o.dang>0?'info':'good'; return o; })
-    .sort((a,b)=>(a.ma==='X:chua-phan')-(b.ma==='X:chua-phan')||b.qua-a.qua||(b.hom+b.s3)-(a.hom+a.s3)||b.dang-a.dang);
+    .sort((a,b)=>(a.ma==='X:chua-phan')-(b.ma==='X:chua-phan')||(b.hom+b.s3)-(a.hom+a.s3)||b.con-a.con||b.dang-a.dang);
 }
 
 /* ---------- nhận định nhanh cho lãnh đạo ---------- */
@@ -3997,8 +3999,8 @@ function nhanDinh(DS,tasks,hops,hom){
   // ngày dồn nhiều hạn trong 7 ngày tới
   const dem={}; mo.forEach(t=>{ if(t.han&&t.han>hom&&soNgay(t.han,hom)<=7) dem[t.han]=(dem[t.han]||0)+1; });
   const dinh=Object.entries(dem).sort((a,b)=>b[1]-a[1])[0]; if(dinh&&dinh[1]>=3) out.push({lv:'info', t:'Hạn dồn nhiều vào <b>'+thu(dinh[0])+' '+dmy(dinh[0])+'</b> ('+dinh[1]+' nhiệm vụ) – nên nhắc các đơn vị chủ động hoàn thành sớm.'});
-  const tai=tk.filter(o=>o.ma!=='X:chua-phan'&&o.dang>0).sort((a,b)=>b.diem-a.diem)[0]; if(tai&&tai.dang>=5) out.push({lv:'info', t:'Đơn vị nhiều việc nhất: <b>'+esc(tai.ten)+'</b> – '+tai.dang+' nhiệm vụ đang xử lý'+(tai.qua?', '+tai.qua+' quá hạn':'')+'.'});
-  if(!out.length) out.push({lv:'good', t:'Không có nhiệm vụ quá hạn hoặc đến hạn gấp. Tiếp tục theo dõi theo kế hoạch.'});
+  const tai=tk.filter(o=>o.ma!=='X:chua-phan'&&o.con>0).sort((a,b)=>b.con-a.con)[0]; if(tai&&tai.con>=5) out.push({lv:'info', t:'Đơn vị nhiều việc có hạn nhất: <b>'+esc(tai.ten)+'</b> – '+tai.con+' nhiệm vụ còn hạn phải làm.'});
+  if(!out.length) out.push({lv:'good', t:'Không có nhiệm vụ đến hạn gấp. Tiếp tục theo dõi theo kế hoạch.'});
   return out;
 }
 
@@ -4009,7 +4011,8 @@ const LOAI_BC={
   tonghop:'Báo cáo tổng hợp điều hành văn bản đến',
   giaoviec:'Phiếu theo dõi, đôn đốc nhiệm vụ',
   ngay:'Báo cáo công việc trong ngày',
-  tuan:'Kế hoạch công việc trong tuần'
+  tuan:'Kế hoạch công việc trong tuần',
+  theodv:'Danh sách nhiệm vụ có hạn theo đơn vị chủ trì'
 };
 /* opts: {loai, ky:{tu,den,ten}, dv:''|khóa đơn vị|'*' (mỗi đơn vị một phiếu), DS, hom, nguoiLap, capNhat} → {html, text, csv:[[...]]} */
 function baoCao(opts){
@@ -4040,6 +4043,24 @@ function bangViec(ds,hom,coDV,coGoiY){
       '<td '+TD+'><b>'+esc(t.nd)+'</b>'+(coGoiY?'<div style="margin-top:3px;font-size:10pt">'+goiY(t,hom).map(esc).join('<br>')+'</div>':'')+'</td>'+
       '<td '+TD+' align="center">'+(t.nb?dmy(t.nb)+(t.nbTinh?'<br><i style="font-size:9pt">(tính lùi)</i>':''):'–')+'</td><td '+TD+' align="center"><b>'+(t.han?dmy(t.han):'–')+'</b></td><td '+TD+' align="center">'+tagIn(t.t)+'</td></tr>').join('')+'</tbody></table>';
 }
+/* Danh sách nhiệm vụ có hạn (còn hạn) nhóm theo đơn vị chủ trì – mỗi đơn vị một bảng, xếp theo hạn gần nhất */
+function bangTheoDV(ds,hom,dv,tk){
+  const g={}; ds.forEach(t=>{ const k=t.ma||'X:chua-phan'; (g[k]=g[k]||[]).push(t); });
+  const thuTu=(tk||[]).map(o=>o.ma); const ks=Object.keys(g).sort((a,b)=>(a==='X:chua-phan')-(b==='X:chua-phan')||(thuTu.indexOf(a)<0?999:thuTu.indexOf(a))-(thuTu.indexOf(b)<0?999:thuTu.indexOf(b)));
+  const conNgay=t=>{ const c=soNgay(t.han,hom); return c===0?'Hôm nay':'Còn '+c+' ngày'; };
+  let html=H2((dv?'':'Tổng hợp: ')+ds.length+' nhiệm vụ còn hạn phải làm'+(dv?'':' của '+ks.length+' đơn vị'))+(ds.length?'':'<p style="margin:4px 0 8px;font-style:italic">Không có nhiệm vụ còn hạn.</p>');
+  const text=['', 'NHIỆM VỤ CÒN HẠN PHẢI LÀM THEO ĐƠN VỊ CHỦ TRÌ ('+ds.length+'):'], csv=[];
+  ks.forEach((k,ki)=>{ const a=g[k].slice().sort((x,y)=>x.han<y.han?-1:x.han>y.han?1:y.diem-x.diem); const ten=tenKhoa(k,a[0].dv);
+    html+='<h3 style="font-size:12.5pt;margin:12px 0 4px">'+(ki+1)+'. '+esc(ten)+' <span style="font-weight:400">– '+a.length+' nhiệm vụ'+(a.some(t=>!t.xn)?' (đơn vị chủ trì có văn bản là dự kiến)':'')+'</span></h3>'+
+      '<table style="border-collapse:collapse;width:100%;margin:2px 0 8px"><thead><tr><th '+TH+'>STT</th><th '+TH+'>Văn bản</th><th '+TH+'>Nhiệm vụ / nội dung phải báo cáo</th><th '+TH+'>Hạn nội bộ</th><th '+TH+'>Hạn chính thức</th><th '+TH+'>Còn lại</th></tr></thead><tbody>'+
+      a.map((t,i)=>{ const bc=(t.v.noi_dung_bao_cao||[]).map(b=>'Báo cáo: '+(b.noi_dung||'')+(b.gui_ai?' – gửi '+b.gui_ai:'')+(b.hinh_thuc?' ('+b.hinh_thuc+')':''));
+        return '<tr><td '+TD+' align="center">'+(i+1)+'</td><td '+TD+'><b>'+esc(soKH(t.v))+'</b><br>'+esc(t.v.noi_gui||'')+'<br><i>'+esc(t.v.trich_yeu||'')+'</i></td><td '+TD+'><b>'+esc(t.nd)+'</b>'+(bc.length?'<div style="margin-top:3px;font-size:10pt">'+bc.map(esc).join('<br>')+'</div>':'')+'</td>'+
+          '<td '+TD+' align="center">'+(t.nb?dmy(t.nb):'–')+'</td><td '+TD+' align="center"><b>'+dmy(t.han)+'</b></td><td '+TD+' align="center">'+tagIn(t.t)+'</td></tr>'; }).join('')+'</tbody></table>';
+    text.push(''); text.push((ki+1)+'. '+ten+' ('+a.length+'):'); a.forEach((t,i)=>text.push('  '+(i+1)+') '+soKH(t.v)+' – '+t.nd+' – hạn '+dmy(t.han)+' ('+conNgay(t)+')'));
+    a.forEach(t=>csv.push([ten,t.v.so_ky_hieu||'',t.v.so_den||'',t.v.noi_gui||'',dmy(t.v.ngay_nhan),t.v.trich_yeu||'',t.nd,t.nb?dmy(t.nb):'',dmy(t.han),conNgay(t),(t.v.noi_dung_bao_cao||[]).map(b=>b.noi_dung).join(' | ')]));
+  });
+  return {html,text,csv};
+}
 function bangHop(ds){
   if(!ds.length) return '<p style="margin:4px 0 8px;font-style:italic">Không có cuộc họp.</p>';
   return '<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>Thời gian</th><th '+TH+'>Nội dung</th><th '+TH+'>Địa điểm</th><th '+TH+'>Chủ trì / thành phần</th><th '+TH+'>Đơn vị chuẩn bị</th></tr></thead><tbody>'+
@@ -4062,13 +4083,14 @@ function mucBaoCao(o){
   let h='', tx=[]; const csv=[];
   const tieu=(LOAI_BC[loai]||'Báo cáo')+(dv?'':'');
   const lichTu=loai==='ngay'?ky.tu:(ky.tu<hom&&ky.den>=hom?hom:ky.tu), lichN=Math.max(1,Math.min(14,soNgay(ky.den,lichTu)+1));
-  h+=dauVanBan(tieu, ky.ten+(opts.capNhat?' · số liệu cập nhật '+opts.capNhat:''), hom, dv?tenDV:(loai==='tonghop'?'Lãnh đạo Thuế thành phố':''));
+  h+=dauVanBan(tieu, (loai==='theodv'?'Các nhiệm vụ còn hạn tính từ ngày '+dmy(hom):ky.ten)+(opts.capNhat?' · số liệu cập nhật '+opts.capNhat:''), hom, dv?tenDV:(loai==='tonghop'?'Lãnh đạo Thuế thành phố':''));
   tx.push((LOAI_BC[loai]||'Báo cáo').toUpperCase()); tx.push(ky.ten+(dv?' – '+tenDV:'')); tx.push('');
   // I. Tình hình chung
-  const tom=[ 'Văn bản nhận trong kỳ: <b>'+vbKy.length+'</b>', 'Nhiệm vụ đang xử lý: <b>'+mo.length+'</b>', 'Quá hạn: <b style="color:#d92d20">'+qua.length+'</b>',
+  const conHan=mo.filter(t=>t.han&&t.han>=hom);
+  const tom=[ 'Văn bản nhận trong kỳ: <b>'+vbKy.length+'</b>', 'Nhiệm vụ đang xử lý: <b>'+mo.length+'</b>', 'Còn hạn phải làm: <b>'+conHan.length+'</b>',
     'Đến hạn trong kỳ: <b>'+denHan.length+'</b>', 'Cuộc họp trong kỳ: <b>'+hopKy.length+'</b>' ];
-  h+=H2('I. Tình hình chung')+'<p style="margin:0 0 6px">'+tom.join(' · ')+'.</p>';
-  tx.push('I. TÌNH HÌNH CHUNG: '+tom.map(s=>s.replace(/<[^>]+>/g,'')).join('; ')+'.');
+  if(loai!=='theodv'){ h+=H2('I. Tình hình chung')+'<p style="margin:0 0 6px">'+tom.join(' · ')+'.</p>';
+  tx.push('I. TÌNH HÌNH CHUNG: '+tom.map(s=>s.replace(/<[^>]+>/g,'')).join('; ')+'.'); }
   let so=1; const La=['II','III','IV','V','VI','VII','VIII'];
   const muc=(t)=>H2(La[so++ -1]+'. '+t);
   if(loai==='tonghop'&&!dv){
@@ -4076,13 +4098,12 @@ function mucBaoCao(o){
     h+=muc('Nhận định và đề xuất chỉ đạo')+'<ul style="margin:0 0 8px 18px;padding:0">'+nd.map(x=>'<li style="margin:2px 0">'+x.t+'</li>').join('')+'</ul>';
     tx.push(''); tx.push('NHẬN ĐỊNH, ĐỀ XUẤT:'); nd.forEach(x=>tx.push('- '+x.t.replace(/<[^>]+>/g,'')));
     const tk=o.tk.filter(x=>x.tong);
-    h+=muc('Tổng hợp theo đơn vị chủ trì')+'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>Đơn vị chủ trì</th><th '+TH+'>Đang xử lý</th><th '+TH+'>Quá hạn</th><th '+TH+'>Hạn hôm nay</th><th '+TH+'>Hạn 1–3 ngày</th><th '+TH+'>Hạn trong tuần</th><th '+TH+'>Họp sắp tới</th><th '+TH+'>Đã hoàn thành</th><th '+TH+'>Tỷ lệ chưa quá hạn</th></tr></thead><tbody>'+
-      tk.map(x=>'<tr><td '+TD+'><b>'+esc(x.ten)+'</b></td>'+[x.dang,x.qua,x.hom,x.s3,x.tuan,x.hop,x.xong].map((n,i)=>'<td '+(i===1&&n?TDDO:TD)+' align="center">'+(n||'–')+'</td>').join('')+'<td '+TD+' align="center">'+(x.tlDung==null?'–':Math.round(x.tlDung*100)+'%')+'</td></tr>').join('')+'</tbody></table>';
-    tx.push(''); tx.push('THEO ĐƠN VỊ CHỦ TRÌ:'); tk.forEach(x=>tx.push('- '+x.ten+': đang xử lý '+x.dang+(x.qua?', quá hạn '+x.qua:'')+(x.hom+x.s3?', hạn ≤3 ngày '+(x.hom+x.s3):'')+(x.hop?', họp '+x.hop:'')));
+    h+=muc('Tổng hợp theo đơn vị chủ trì')+'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>Đơn vị chủ trì</th><th '+TH+'>Đang xử lý</th><th '+TH+'>Còn hạn phải làm</th><th '+TH+'>Hạn hôm nay</th><th '+TH+'>Hạn 1–3 ngày</th><th '+TH+'>Hạn trong tuần</th><th '+TH+'>Họp sắp tới</th><th '+TH+'>Đã hoàn thành</th></tr></thead><tbody>'+
+      tk.map(x=>'<tr><td '+TD+'><b>'+esc(x.ten)+'</b></td>'+[x.dang,x.con,x.hom,x.s3,x.tuan,x.hop,x.xong].map(n=>'<td '+TD+' align="center">'+(n||'–')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    tx.push(''); tx.push('THEO ĐƠN VỊ CHỦ TRÌ:'); tk.forEach(x=>tx.push('- '+x.ten+': đang xử lý '+x.dang+(x.con?', còn hạn '+x.con:'')+(x.hom+x.s3?', hạn ≤3 ngày '+(x.hom+x.s3):'')+(x.hop?', họp '+x.hop:'')));
   }
-  if(loai!=='tuan'){
-    h+=muc('Nhiệm vụ quá hạn cần đôn đốc')+bangViec(qua,hom,coDV,loai==='giaoviec');
-    tx.push(''); tx.push('NHIỆM VỤ QUÁ HẠN ('+qua.length+'):'); qua.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+' – '+t.nd+' – hạn '+dmy(t.han)+' ('+t.t.nhan+')'+(coDV?' – '+tenKhoa(t.ma,t.dv):'')));
+  if(loai==='theodv'){ const r=bangTheoDV(conHan,hom,dv,o.tk); h+=r.html; tx.push(...r.text); r.csv.forEach(x=>csv.push(x)); }
+  if(loai!=='tuan'&&loai!=='theodv'){
     h+=muc('Nhiệm vụ đến hạn trong kỳ')+bangViec(denHan,hom,coDV,loai==='giaoviec'||loai==='ngay');
     tx.push(''); tx.push('ĐẾN HẠN TRONG KỲ ('+denHan.length+'):'); denHan.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+' – '+t.nd+' – hạn nội bộ '+(t.nb?dmy(t.nb):'–')+', hạn '+(t.han?dmy(t.han):'–')+(coDV?' – '+tenKhoa(t.ma,t.dv):'')));
   }
@@ -4092,16 +4113,16 @@ function mucBaoCao(o){
     tx.push(''); tx.push('LỊCH CÔNG VIỆC:'); lich.forEach(d=>{ tx.push(thu(d.ngay)+' '+dmy(d.ngay)+':'); if(!d.ds.length) tx.push('  (không có việc theo hạn)'); d.ds.forEach(x=>{ const v=x.t?x.t.v:x.h.v; tx.push('  - '+x.text+': '+soKH(v)+' – '+(x.t?x.t.nd:(v.trich_yeu||''))+(coDV?' ['+tenKhoa(x.t?x.t.ma:x.h.ma,x.t?x.t.dv:x.h.dv)+']':'')); }); });
   }
   if(loai==='tuan'){ h+=muc('Nhiệm vụ cần thực hiện trong tuần (chi tiết)')+bangViec([...qua,...denHan],hom,coDV,true); }
-  h+=muc('Lịch họp trong kỳ')+bangHop(hopKy);
-  tx.push(''); tx.push('LỊCH HỌP ('+hopKy.length+'):'); hopKy.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dmy(x.ngay)+(x.dd?' tại '+x.dd:'')+': '+(x.v.trich_yeu||soKH(x.v))));
+  if(loai!=='theodv'){ h+=muc('Lịch họp trong kỳ')+bangHop(hopKy);
+  tx.push(''); tx.push('LỊCH HỌP ('+hopKy.length+'):'); hopKy.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dmy(x.ngay)+(x.dd?' tại '+x.dd:'')+': '+(x.v.trich_yeu||soKH(x.v)))); }
   if(loai==='giaoviec'&&(sau.length||khongHan.length)){ h+=muc('Nhiệm vụ đang theo dõi (hạn sau kỳ hoặc không nêu hạn)')+bangViec([...sau,...khongHan].slice(0,40),hom,coDV,false); }
   if(loai==='tonghop'||loai==='ngay'){
     h+=muc('Văn bản nhận trong kỳ')+(vbKy.length?'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>STT</th><th '+TH+'>Ngày nhận</th><th '+TH+'>Số ký hiệu – Nơi gửi</th><th '+TH+'>Trích yếu</th><th '+TH+'>Đơn vị chủ trì</th><th '+TH+'>Hạn</th></tr></thead><tbody>'+
       vbKy.slice().sort((a,b)=>a.ngay_nhan<b.ngay_nhan?1:-1).slice(0,120).map((v,i)=>'<tr><td '+TD+' align="center">'+(i+1)+'</td><td '+TD+' align="center">'+dm(v.ngay_nhan)+'</td><td '+TD+'><b>'+esc(soKH(v))+'</b><br>'+esc(v.noi_gui||'')+'</td><td '+TD+'>'+(v.mat?'<i>'+esc(v.nhan||'Văn bản mật')+'</i>':esc(v.trich_yeu||''))+'</td><td '+TD+'>'+(v.mat?'':esc(v.don_vi_chu_tri||'Chưa phân')+(v.don_vi_chu_tri&&!v.chu_tri_da_xac_nhan?' <i>(dự kiến)</i>':''))+'</td><td '+TD+' align="center">'+(v._han?dmy(v._han):'–')+'</td></tr>').join('')+'</tbody></table>'+(vbKy.length>120?'<p><i>… và '+(vbKy.length-120)+' văn bản khác.</i></p>':''):'<p style="margin:4px 0 8px;font-style:italic">Không có.</p>');
   }
-  if(loai==='giaoviec') h+='<p style="margin:12px 0 0">Đề nghị '+(dv?'<b>'+esc(tenDV)+'</b>':'các đơn vị chủ trì')+' chủ động triển khai các nhiệm vụ trên, trình lãnh đạo theo hạn nội bộ và báo cáo kết quả về Văn phòng đúng hạn. Trường hợp không kịp hạn, báo cáo lãnh đạo trước hạn ít nhất 01 ngày làm việc.</p>';
+  if(loai==='giaoviec'||loai==='theodv') h+='<p style="margin:12px 0 0">Đề nghị '+(dv?'<b>'+esc(tenDV)+'</b>':'các đơn vị chủ trì')+' chủ động triển khai các nhiệm vụ trên, trình lãnh đạo theo hạn nội bộ và báo cáo kết quả về Văn phòng đúng hạn. Trường hợp không kịp hạn, báo cáo lãnh đạo trước hạn ít nhất 01 ngày làm việc.</p>';
   h+='<table style="width:100%;border:0;margin-top:18px"><tr><td style="border:0;vertical-align:top;font-size:10.5pt;width:50%"><b><i>Nơi nhận:</i></b><br>- '+(dv?esc(tenDV):'Lãnh đạo Thuế thành phố')+';<br>- Lưu: VP.</td><td style="border:0;text-align:center;vertical-align:top"><b>'+(opts.nguoiLap?esc(opts.nguoiLap):'NGƯỜI LẬP')+'</b><br><br><br><br><i style="font-size:10pt">(Lập tự động từ trang Văn bản đến, '+dmy(hom)+')</i></td></tr></table>';
-  [...qua,...denHan,...(loai==='giaoviec'?[...sau,...khongHan]:[])].forEach(t=>csv.push([tenKhoa(t.ma,t.dv),t.v.so_ky_hieu||'',t.v.so_den||'',t.v.noi_gui||'',dmy(t.v.ngay_nhan),t.v.trich_yeu||'',t.nd,t.nb?dmy(t.nb):'',t.han?dmy(t.han):'',t.t.nhan||'',goiY(t,hom).join(' | ')]));
+  if(loai!=='theodv') [...qua,...denHan,...(loai==='giaoviec'?[...sau,...khongHan]:[])].forEach(t=>csv.push([tenKhoa(t.ma,t.dv),t.v.so_ky_hieu||'',t.v.so_den||'',t.v.noi_gui||'',dmy(t.v.ngay_nhan),t.v.trich_yeu||'',t.nd,t.nb?dmy(t.nb):'',t.han?dmy(t.han):'',t.t.nhan||'',goiY(t,hom).join(' | ')]));
   return {html:h, text:tx.join('\n'), csv};
 }
 /* Bọc thành một trang hoàn chỉnh (in, lưu PDF, mở bằng Word) */
@@ -4191,11 +4212,8 @@ dangKyNguonKQ({ma:'no', ten:'Nợ thuế', tenDay:'Công tác quản lý nợ th
   return {ngay:M.n0, ct:[{ma:'no.TT', ten:'Tổng nợ / tổng thu (thấp là tốt)', cao:false, dd:'pct2', gt:a, tp:M.T&&!M.T.na?M.T.noTT:null, moc:cd.cucNoTT, mocTen:'mục tiêu Cục'},
     {ma:'no.TH', ten:'Thu hồi nợ so kế hoạch', cao:true, dd:'pct', gt:b, tp:M.T&&!M.T.na?M.T.pThuHoi:null, moc:M.tg, mocTen:'tiến độ thời gian'},
     {ma:'no.R', ten:'Tổng nợ so chỉ tiêu giao (thấp là tốt)', cao:false, dd:'pct', gt:c, tp:M.T&&!M.T.na?M.T.rNo:null, moc:1, mocTen:'chỉ tiêu'}]}; }});
-dangKyNguonKQ({ma:'vbd', ten:'Văn bản đến', tenDay:'Xử lý nhiệm vụ từ văn bản đến (đơn vị chủ trì dự kiến)', mau:'--accent', icon:'📥', lay(){
-  const K=vbdCT(); if(!K) return null; const a={}, b={};
-  K.tk.forEach(o=>{ if(o.ma==='X:chua-phan'||!o.tong) return; if(o.coHan) ganG(a,o.ma,o.tlDung,o.tlDung>=1?'good':o.tlDung>=.8?'warn':'bad',`${o.dang} đang xử lý · ${o.qua} quá hạn`); ganG(b,o.ma,o.qua,o.qua?'bad':'good',`${o.hom+o.s3} việc hạn ≤ 3 ngày`); });
-  const co=K.viec.filter(t=>t.han), tl=co.length?co.filter(t=>t.t.ma!=='qua-han').length/co.length:null;
-  return {ngay:K.ngay, ct:[{ma:'vbd.DH', ten:'Nhiệm vụ chưa quá hạn', cao:true, dd:'pct', gt:a, tp:tl},{ma:'vbd.QH', ten:'Số nhiệm vụ quá hạn (ít là tốt)', cao:false, dd:'so', gt:b, tp:K.viec.filter(t=>!t.xong&&t.t.ma==='qua-han').length}]}; }});
+/* Văn bản đến KHÔNG đưa vào xếp hạng đơn vị (12/12/2026): trạng thái hoàn thành xác nhận làm tay trên Sổ theo dõi, hay sót,
+   nên tỷ lệ "chưa quá hạn" không phản ánh đúng thực tế. Nhiệm vụ còn hạn của đơn vị vẫn hiện ở chi tiết đơn vị. */
 
 /* ---------- Văn bản đến: dữ liệu đầy đủ (đã giải mã ở taiVBD) → nhiệm vụ theo đơn vị ---------- */
 let VBDC_TAI=null;
@@ -4274,7 +4292,7 @@ function veSoDoDV(T){
     ${T.nguon.length?'':`<div class="banner warn" style="margin:10px 18px">Chưa có số liệu phần nào. Hãy nhập số liệu (hoặc bấm “Xem thử với dữ liệu giả lập” ở một phần) – sơ đồ sẽ tự tổng hợp.</div>`}
     <div class="tc-so" id="tcSo"><svg class="tc-day" id="tcDay" aria-hidden="true"></svg>
       <div class="tc-t1"><div class="tc-ben trai">${trai.map(nhanNguon).join('')}</div>
-        <button class="tc-nao" data-node="TP" data-dvxh title="Toàn thành phố – bấm để xem bảng xếp hạng">${svgThanhPho()}<span class="tn">CƠ QUAN ĐẦU NÃO · CHỈ ĐẠO, ĐIỀU HÀNH</span><h3>THUẾ THÀNH PHỐ BẮC NINH</h3>${k4?`<span class="k4">${k4}</span>`:''}${K?`<span class="k4"><span>Văn bản đến – quá hạn<b style="--sc:${K.viec.some(t=>!t.xong&&t.t.ma==='qua-han')?'#ff8a94':'#86ef5a'}">${K.viec.filter(t=>!t.xong&&t.t.ma==='qua-han').length} việc</b></span><span>Đang xử lý<b>${K.viec.filter(t=>!t.xong).length} việc</b></span></span>`:''}</button>
+        <button class="tc-nao" data-node="TP" data-dvxh title="Toàn thành phố – bấm để xem bảng xếp hạng">${svgThanhPho()}<span class="tn">CƠ QUAN ĐẦU NÃO · CHỈ ĐẠO, ĐIỀU HÀNH</span><h3>THUẾ THÀNH PHỐ BẮC NINH</h3>${k4?`<span class="k4">${k4}</span>`:''}${K?`<span class="k4"><span>Văn bản đến – còn hạn<b style="--sc:#86ef5a">${K.viec.filter(t=>!t.xong&&t.han&&t.han>=homNayVN()).length} việc</b></span><span>Đang xử lý<b>${K.viec.filter(t=>!t.xong).length} việc</b></span></span>`:''}</button>
         <div class="tc-ben phai">${phai.map(nhanNguon).join('')}</div></div>
       <div class="tc-tang tc-t2"><div class="tc-nen"></div><div class="tc-nhan">KHỐI PHÒNG CHỨC NĂNG <span>${nPhong} phòng</span></div><div class="tc-hang" style="--n:${nPhong<=6?nPhong:Math.ceil(nPhong/2)}">${T.phong.map(id=>oDV(T,id)).join('')}</div></div>
       <div class="tc-tang tc-t3"><div class="tc-nen"></div><div class="tc-nhan">KHỐI THUẾ CƠ SỞ <span>10 Thuế cơ sở</span></div><div class="tc-hang">${T.tcs.map(id=>oDV(T,id)).join('')}</div></div>
@@ -4365,8 +4383,8 @@ function veNhiemVuDV(id){
   const K=vbdCT();
   if(!K) return the({id:'k-dv-nv', tieu, body:`<p class="muted">${VBD.loi?esc(VBD.loi):'Đang tải danh sách văn bản đến…'}</p>`});
   const hom=K.hom, viec=K.viec.filter(t=>t.ma===id), hop=K.hop.filter(h=>h.ma===id);
-  const mo=viec.filter(t=>!t.xong).sort((a,b)=>b.diem-a.diem), v=K.tk.find(x=>x.ma===id)||{dang:0,qua:0,hom:0,s3:0,tuan:0,hop:0,xong:0,chuaXN:0};
-  const chip=`<div class="nv-chip">${[['đang xử lý',v.dang,''],['quá hạn',v.qua,'var(--bad)'],['hạn hôm nay',v.hom,'#c2410c'],['hạn 1–3 ngày',v.s3,'var(--warn)'],['hạn trong tuần',v.tuan,'var(--primary)'],['họp sắp tới',v.hop,'#0e7490'],['đã hoàn thành',v.xong,'var(--good)'],['chưa xác nhận chủ trì',v.chuaXN,'var(--muted)']].map(([t,n,c])=>`<span><b style="${c?'color:'+c:''}">${n||0}</b>${t}</span>`).join('')}</div>`;
+  const mo=viec.filter(t=>!t.xong).sort((a,b)=>b.diem-a.diem), v=K.tk.find(x=>x.ma===id)||{dang:0,qua:0,con:0,hom:0,s3:0,tuan:0,hop:0,xong:0,chuaXN:0};
+  const chip=`<div class="nv-chip">${[['đang xử lý',v.dang,''],['còn hạn phải làm',v.con,'var(--good)'],['hạn hôm nay',v.hom,'#c2410c'],['hạn 1–3 ngày',v.s3,'var(--warn)'],['hạn trong tuần',v.tuan,'var(--primary)'],['họp sắp tới',v.hop,'#0e7490'],['đã hoàn thành',v.xong,'var(--good)'],['chưa xác nhận chủ trì',v.chuaXN,'var(--muted)']].map(([t,n,c])=>`<span><b style="${c?'color:'+c:''}">${n||0}</b>${t}</span>`).join('')}</div>`;
   const nut=`<button class="btn sm" data-dvbc="in">🖨 Phiếu đôn đốc tuần (In/PDF)</button><button class="btn sm" data-dvbc="word">📄 Word</button><button class="btn sm" data-dvbc="chep">📋 Sao chép</button><a class="btn sm" href="van-ban-den.html#dv=${encodeURIComponent(id)}">📥 Mở văn bản đến của đơn vị</a>`;
   if(!viec.length&&!hop.length) return the({id:'k-dv-nv', tieu, tools:nut, body:chip+'<p class="muted">Chưa có văn bản đến nào giao đơn vị chủ trì (theo dự kiến trên Sổ theo dõi).</p>'});
   const lichHom=VBDC.lichViec(viec,hop,hom,hom,1)[0].ds;

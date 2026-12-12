@@ -3029,7 +3029,7 @@ function homNayVN(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia
 function tomTatVBD(d){   // cùng cách tính hạn với trang Văn bản đến
   const hom=homNayVN(); let quaHan=0, sap=0, khan=0;
   for(const v of d.van_ban||[]){ if(v.mat) continue; if(/khẩn|hỏa tốc/i.test(v.do_khan||'')) khan++; if(v.trang_thai==='Hoàn thành') continue;
-    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const c=diffDays(hom,hs[0]); if(c<0) quaHan++; else if(c<=3) sap++; }
+    const hs=[v.han,...(v.nhiem_vu||[]).map(n=>n.han)].filter(Boolean).sort(); if(!hs.length) continue; const sau=hs.filter(h=>h>=hom); if(!sau.length) continue; const c=diffDays(hom,sau[0]); if(c<=3) sap++; }   // hạn đã qua: không tính quá hạn
   const homNayN=((d.theo_ngay||[]).find(n=>n.ngay===hom)||{}).so_luong||0;
   return {tong:d.tong_so||(d.van_ban||[]).length, quaHan, sap, khan, homNay:homNayN, capNhat:d.cap_nhat_luc||null};
 }
@@ -3324,11 +3324,8 @@ dangKyNguonKQ({ma:'no', ten:'Nợ thuế', tenDay:'Công tác quản lý nợ th
   return {ngay:M.n0, ct:[{ma:'no.TT', ten:'Tổng nợ / tổng thu (thấp là tốt)', cao:false, dd:'pct2', gt:a, tp:M.T&&!M.T.na?M.T.noTT:null, moc:cd.cucNoTT, mocTen:'mục tiêu Cục'},
     {ma:'no.TH', ten:'Thu hồi nợ so kế hoạch', cao:true, dd:'pct', gt:b, tp:M.T&&!M.T.na?M.T.pThuHoi:null, moc:M.tg, mocTen:'tiến độ thời gian'},
     {ma:'no.R', ten:'Tổng nợ so chỉ tiêu giao (thấp là tốt)', cao:false, dd:'pct', gt:c, tp:M.T&&!M.T.na?M.T.rNo:null, moc:1, mocTen:'chỉ tiêu'}]}; }});
-dangKyNguonKQ({ma:'vbd', ten:'Văn bản đến', tenDay:'Xử lý nhiệm vụ từ văn bản đến (đơn vị chủ trì dự kiến)', mau:'--accent', icon:'📥', lay(){
-  const K=vbdCT(); if(!K) return null; const a={}, b={};
-  K.tk.forEach(o=>{ if(o.ma==='X:chua-phan'||!o.tong) return; if(o.coHan) ganG(a,o.ma,o.tlDung,o.tlDung>=1?'good':o.tlDung>=.8?'warn':'bad',`${o.dang} đang xử lý · ${o.qua} quá hạn`); ganG(b,o.ma,o.qua,o.qua?'bad':'good',`${o.hom+o.s3} việc hạn ≤ 3 ngày`); });
-  const co=K.viec.filter(t=>t.han), tl=co.length?co.filter(t=>t.t.ma!=='qua-han').length/co.length:null;
-  return {ngay:K.ngay, ct:[{ma:'vbd.DH', ten:'Nhiệm vụ chưa quá hạn', cao:true, dd:'pct', gt:a, tp:tl},{ma:'vbd.QH', ten:'Số nhiệm vụ quá hạn (ít là tốt)', cao:false, dd:'so', gt:b, tp:K.viec.filter(t=>!t.xong&&t.t.ma==='qua-han').length}]}; }});
+/* Văn bản đến KHÔNG đưa vào xếp hạng đơn vị (12/12/2026): trạng thái hoàn thành xác nhận làm tay trên Sổ theo dõi, hay sót,
+   nên tỷ lệ "chưa quá hạn" không phản ánh đúng thực tế. Nhiệm vụ còn hạn của đơn vị vẫn hiện ở chi tiết đơn vị. */
 
 /* ---------- Văn bản đến: dữ liệu đầy đủ (đã giải mã ở taiVBD) → nhiệm vụ theo đơn vị ---------- */
 let VBDC_TAI=null;
@@ -3407,7 +3404,7 @@ function veSoDoDV(T){
     ${T.nguon.length?'':`<div class="banner warn" style="margin:10px 18px">Chưa có số liệu phần nào. Hãy nhập số liệu (hoặc bấm “Xem thử với dữ liệu giả lập” ở một phần) – sơ đồ sẽ tự tổng hợp.</div>`}
     <div class="tc-so" id="tcSo"><svg class="tc-day" id="tcDay" aria-hidden="true"></svg>
       <div class="tc-t1"><div class="tc-ben trai">${trai.map(nhanNguon).join('')}</div>
-        <button class="tc-nao" data-node="TP" data-dvxh title="Toàn thành phố – bấm để xem bảng xếp hạng">${svgThanhPho()}<span class="tn">CƠ QUAN ĐẦU NÃO · CHỈ ĐẠO, ĐIỀU HÀNH</span><h3>THUẾ THÀNH PHỐ BẮC NINH</h3>${k4?`<span class="k4">${k4}</span>`:''}${K?`<span class="k4"><span>Văn bản đến – quá hạn<b style="--sc:${K.viec.some(t=>!t.xong&&t.t.ma==='qua-han')?'#ff8a94':'#86ef5a'}">${K.viec.filter(t=>!t.xong&&t.t.ma==='qua-han').length} việc</b></span><span>Đang xử lý<b>${K.viec.filter(t=>!t.xong).length} việc</b></span></span>`:''}</button>
+        <button class="tc-nao" data-node="TP" data-dvxh title="Toàn thành phố – bấm để xem bảng xếp hạng">${svgThanhPho()}<span class="tn">CƠ QUAN ĐẦU NÃO · CHỈ ĐẠO, ĐIỀU HÀNH</span><h3>THUẾ THÀNH PHỐ BẮC NINH</h3>${k4?`<span class="k4">${k4}</span>`:''}${K?`<span class="k4"><span>Văn bản đến – còn hạn<b style="--sc:#86ef5a">${K.viec.filter(t=>!t.xong&&t.han&&t.han>=homNayVN()).length} việc</b></span><span>Đang xử lý<b>${K.viec.filter(t=>!t.xong).length} việc</b></span></span>`:''}</button>
         <div class="tc-ben phai">${phai.map(nhanNguon).join('')}</div></div>
       <div class="tc-tang tc-t2"><div class="tc-nen"></div><div class="tc-nhan">KHỐI PHÒNG CHỨC NĂNG <span>${nPhong} phòng</span></div><div class="tc-hang" style="--n:${nPhong<=6?nPhong:Math.ceil(nPhong/2)}">${T.phong.map(id=>oDV(T,id)).join('')}</div></div>
       <div class="tc-tang tc-t3"><div class="tc-nen"></div><div class="tc-nhan">KHỐI THUẾ CƠ SỞ <span>10 Thuế cơ sở</span></div><div class="tc-hang">${T.tcs.map(id=>oDV(T,id)).join('')}</div></div>
@@ -3498,8 +3495,8 @@ function veNhiemVuDV(id){
   const K=vbdCT();
   if(!K) return the({id:'k-dv-nv', tieu, body:`<p class="muted">${VBD.loi?esc(VBD.loi):'Đang tải danh sách văn bản đến…'}</p>`});
   const hom=K.hom, viec=K.viec.filter(t=>t.ma===id), hop=K.hop.filter(h=>h.ma===id);
-  const mo=viec.filter(t=>!t.xong).sort((a,b)=>b.diem-a.diem), v=K.tk.find(x=>x.ma===id)||{dang:0,qua:0,hom:0,s3:0,tuan:0,hop:0,xong:0,chuaXN:0};
-  const chip=`<div class="nv-chip">${[['đang xử lý',v.dang,''],['quá hạn',v.qua,'var(--bad)'],['hạn hôm nay',v.hom,'#c2410c'],['hạn 1–3 ngày',v.s3,'var(--warn)'],['hạn trong tuần',v.tuan,'var(--primary)'],['họp sắp tới',v.hop,'#0e7490'],['đã hoàn thành',v.xong,'var(--good)'],['chưa xác nhận chủ trì',v.chuaXN,'var(--muted)']].map(([t,n,c])=>`<span><b style="${c?'color:'+c:''}">${n||0}</b>${t}</span>`).join('')}</div>`;
+  const mo=viec.filter(t=>!t.xong).sort((a,b)=>b.diem-a.diem), v=K.tk.find(x=>x.ma===id)||{dang:0,qua:0,con:0,hom:0,s3:0,tuan:0,hop:0,xong:0,chuaXN:0};
+  const chip=`<div class="nv-chip">${[['đang xử lý',v.dang,''],['còn hạn phải làm',v.con,'var(--good)'],['hạn hôm nay',v.hom,'#c2410c'],['hạn 1–3 ngày',v.s3,'var(--warn)'],['hạn trong tuần',v.tuan,'var(--primary)'],['họp sắp tới',v.hop,'#0e7490'],['đã hoàn thành',v.xong,'var(--good)'],['chưa xác nhận chủ trì',v.chuaXN,'var(--muted)']].map(([t,n,c])=>`<span><b style="${c?'color:'+c:''}">${n||0}</b>${t}</span>`).join('')}</div>`;
   const nut=`<button class="btn sm" data-dvbc="in">🖨 Phiếu đôn đốc tuần (In/PDF)</button><button class="btn sm" data-dvbc="word">📄 Word</button><button class="btn sm" data-dvbc="chep">📋 Sao chép</button><a class="btn sm" href="van-ban-den.html#dv=${encodeURIComponent(id)}">📥 Mở văn bản đến của đơn vị</a>`;
   if(!viec.length&&!hop.length) return the({id:'k-dv-nv', tieu, tools:nut, body:chip+'<p class="muted">Chưa có văn bản đến nào giao đơn vị chủ trì (theo dự kiến trên Sổ theo dõi).</p>'});
   const lichHom=VBDC.lichViec(viec,hop,hom,hom,1)[0].ds;

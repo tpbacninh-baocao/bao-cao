@@ -7,7 +7,7 @@ Mở app là vào **Trang chủ**: 6 biểu tượng cho 6 chức năng, mỗi �
 - Máy tính: 6 biểu tượng xếp quanh vòng tròn. Điện thoại dọc: lưới 2 cột; xoay ngang hoặc máy tính bảng: lưới 3 cột.
 - Chuyển sang phần khác: thanh **Tab** phía trên (có tab **⌂ Trang chủ**), hoặc nút tròn **▦** ở góc dưới bên phải (luôn hiện khi đang xem một phần).
 - Nút **🗺 Màn hình điều hành 99 xã, phường** mở màn hình trình chiếu (xem dưới).
-- Nút **📥 Văn bản đến** (cũng có ở cuối thanh Tab và trong bảng ▦) mở trang Văn bản đến. Khi đã nhập mật khẩu xem, nút ghi luôn tổng số văn bản, số đến hôm nay, số **quá hạn** (đỏ) và **sắp hạn** trong 3 ngày (vàng); văn bản mật không tính. Nút chỉ hiện khi mở bằng link trang web (GitHub Pages); mở file trên máy thì ẩn vì không có trang Văn bản đến.
+- Nút **📥 Văn bản đến** (cũng có ở cuối thanh Tab và trong bảng ▦) mở trang Văn bản đến. Khi đã nhập mật khẩu xem, nút ghi luôn tổng số văn bản, số đến hôm nay và **sắp hạn** trong 3 ngày (vàng); văn bản mật không tính. App chỉ theo dõi việc **còn hạn**: văn bản đã qua hạn ghi "Hết hạn" (xám), không báo quá hạn (12/12/2026). Nút chỉ hiện khi mở bằng link trang web (GitHub Pages); mở file trên máy thì ẩn vì không có trang Văn bản đến.
 
 ## 6 phần chính
 | Phần | Nội dung | Biểu dùng |
@@ -53,11 +53,11 @@ Mở bằng nút **📥 Văn bản đến** (Trang chủ, cuối thanh Tab, bả
 - **Đầu trang:** đồng hồ, giờ cập nhật dữ liệu và 7 thẻ số: Tổng văn bản, Nhận hôm nay, Quá hạn, Hạn trong 3 ngày, Khẩn/Hỏa tốc, Lịch họp sắp tới, Chưa đọc/cần rà soát; vòng tròn tình trạng hạn. **Bấm vào thẻ số** thì danh sách bên dưới chỉ còn các văn bản đó (bấm lại hoặc ✕ để bỏ lọc).
 - **📋 Danh sách:** xếp theo ngày nhận (hoặc theo hạn gần nhất); tìm theo số ký hiệu, nơi gửi, trích yếu, tóm tắt (gõ không dấu được); lọc theo thời gian, tình trạng, lĩnh vực, nơi gửi, đơn vị chủ trì, ngày nhận; **⬇ Xuất Excel** danh sách đang lọc. Cột bên phải: việc cần chú ý ngay, biểu đồ văn bản nhận theo ngày (bấm cột để lọc), theo lĩnh vực, nơi gửi.
 - **Bấm một văn bản:** mở ngăn chi tiết – trích yếu, đếm ngược hạn (chính thức, nội bộ), cuộc họp, tóm tắt, nhiệm vụ và hạn, việc phải làm, nội dung phải báo cáo, đơn vị chủ trì (**dự kiến** hoặc ✔ đã xác nhận, có thể thay đổi), phối hợp, lĩnh vực, tệp văn bản trên Drive. Nút ‹ Trước / Sau › để xem lần lượt.
-- **⚡ Hôm nay cần làm:** quá hạn, đến hạn hôm nay, họp hôm nay và ngày mai, hạn nội bộ hôm nay/ngày mai, hạn 1–3 ngày tới, mới nhận hôm nay.
+- **⚡ Hôm nay cần làm:** đến hạn hôm nay, họp hôm nay và ngày mai, hạn nội bộ hôm nay/ngày mai, hạn 1–3 ngày tới, mới nhận hôm nay.
 - **🗓 Lịch họp:** chỉ các cuộc họp dự kiến lấy từ văn bản có lịch họp, giấy mời; lịch tháng + danh sách 30 ngày tới (giờ, địa điểm, chủ trì, thành phần). Chạm một ngày để xem riêng ngày đó. Nút **⬇ Thêm lịch họp vào điện thoại (.ics)** (cả lịch, hoặc từng cuộc họp trong ngăn chi tiết) – mở tệp trên điện thoại để đưa vào ứng dụng Lịch, tự nhắc trước 30 phút.
 - **⏰ Lịch hạn:** hạn chính thức (đỏ), hạn nội bộ (vàng) trên lịch tháng.
 - **🎯 Ma trận ưu tiên:** Làm ngay (gấp và quan trọng) · Lên kế hoạch · Xử lý nhanh · Để biết.
-- **🏢 Theo đơn vị:** số văn bản, quá hạn, hạn ≤ 3 ngày, họp của từng đơn vị chủ trì; bấm để xem danh sách.
+- **🏢 Theo đơn vị:** số văn bản, còn hạn, hạn ≤ 3 ngày, họp của từng đơn vị chủ trì; bấm để xem danh sách.
 - **📊 Thống kê:** văn bản nhận theo ngày, tình trạng hạn, lĩnh vực, nơi gửi, đơn vị, trạng thái xử lý, độ khẩn (bấm để lọc).
 - Văn bản mật chỉ hiện số, nơi gửi, ngày và nhãn, không hiện nội dung. Hạn luôn tính lại theo ngày hôm nay.
 - **Cập nhật kịp thời:** trang tự kiểm tra dữ liệu mới 2 phút/lần khi đang mở (và ngay khi quay lại trang). Có văn bản mới thì hiện thông báo "🔔 Có n văn bản mới" – bấm **Xem** để chỉ xem các văn bản đó; văn bản mới có nhãn đỏ **MỚI**. Dòng đầu trang ghi giờ quét và giờ về app. Cách để Sổ theo dõi đẩy văn bản sang ngay: Bước 7 trong `HUONG_DAN_TRUC_TUYEN.md`.
