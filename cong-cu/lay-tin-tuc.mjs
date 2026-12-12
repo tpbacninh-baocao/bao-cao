@@ -76,7 +76,7 @@ const tin = s1.map(o => {
 tin.forEach(t => { let h = 0; for (const c of t.link) h = (h * 31 + c.charCodeAt(0)) >>> 0; t.id = h.toString(36); });
 const lichHop = hop.filter(o => { const n = ngayISO(gt(o, 'Ngày họp')); return !n || n >= truNgay(homNay, 90); });
 const du = { phien_ban: 1, nguon: 'Google Sheet "Bản tin nhanh"', so_ngay: SO_NGAY, tin, lanh_dao: ld, lich_hop: lichHop, chi_dao: cd };
-console.log(`Tin ${SO_NGAY} ngày: ${tin.length} (có đánh giá: ${tin.filter(t => t.tom_tat).length}) · lãnh đạo: ${ld.length} · lịch họp: ${lichHop.length} · chỉ đạo: ${cd.length}`);
+console.log('Đã đọc Sheet (không in số lượng vì nhật ký tác vụ để công khai).');
 
 /* ---------- gói cho từng đơn vị (mật khẩu đơn vị): tin chung + lịch họp, chỉ đạo liên quan đơn vị; không gồm danh sách lãnh đạo ---------- */
 const goc = layGoc();

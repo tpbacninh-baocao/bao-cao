@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Báo cáo tiến độ điều hành – Thuế TP Bắc Ninh</title>
 <!--@@FONT@@-->
 <style>
@@ -946,7 +948,7 @@ body.che-dv [data-cdmo],body.che-dv .cd-f,body.che-dv [data-dvlui],body.che-dv .
     <form id="congForm" class="hidden" autocomplete="on">
       <input type="text" name="username" autocomplete="username" value="bao-cao-dieu-hanh" hidden>
       <input type="password" id="congMk" autocomplete="current-password" placeholder="Mật khẩu xem" aria-label="Mật khẩu xem">
-      <label><input type="checkbox" id="congNho" checked> Nhớ trên máy này (chỉ chọn khi dùng máy cá nhân)</label>
+      <label><input type="checkbox" id="congNho"> Nhớ trên máy này (chỉ chọn khi dùng máy cá nhân)</label>
       <button type="submit" id="congMo">🔓 Mở khóa</button>
       <div id="congLoi" class="cong-loi" role="alert"></div>
     </form>
@@ -1063,7 +1065,7 @@ body.che-dv [data-cdmo],body.che-dv .cd-f,body.che-dv [data-dvlui],body.che-dv .
     <div class="box-h"><h2 id="mkTieu">🔑 Mật khẩu</h2></div>
     <div class="box-b"><p id="mkMoTa" class="muted" style="margin-top:0"></p>
       <input type="password" id="mkO" style="width:100%" autocomplete="current-password">
-      <label id="mkNhoL" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="mkNho" checked> Nhớ trên máy này (không phải nhập lại)</label>
+      <label id="mkNhoL" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="mkNho"> Nhớ trên máy này (không phải nhập lại)</label>
       <div id="mkLoi" style="color:var(--bad);font-size:13px;margin-top:6px"></div></div>
     <div class="box-f"><button class="btn" id="mkHuy">Hủy</button><button class="btn primary" id="mkOk">Mở</button></div>
   </div>
@@ -1171,6 +1173,11 @@ const $ = (s,el=document)=>el.querySelector(s);
 const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
 const clone = o=>JSON.parse(JSON.stringify(o));
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Link lấy từ dữ liệu (Sheet, văn bản đến): chỉ nhận http(s), chặn javascript:, data:… */
+/* Mật khẩu mạnh: ≥ 12 ký tự, có ít nhất 3 trong 4 loại (chữ thường, chữ hoa, số, ký hiệu). Tệp khóa nằm công khai nên mật khẩu yếu có thể bị dò. */
+const mkManh = m=>String(m||'').length>=12&&[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(m)).length>=3;
+const CANH_MK='⚠ Mật khẩu này YẾU (nên ≥ 12 ký tự, có chữ hoa, chữ thường, số, ký hiệu).\n\nCác tệp đã khóa nằm công khai trên mạng, mật khẩu yếu có thể bị máy tính dò ra.\n\nBấm OK để vẫn dùng, Hủy để đặt lại.';
+const urlWeb = u=>/^https?:\/\/[^\s]+$/i.test(String(u??'').trim())?String(u).trim():'';
 const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function boDau(s){return String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');}
 function norm(s){return boDau(s).toLowerCase().replace(/\s+/g,' ').trim();}
@@ -3742,7 +3749,7 @@ function veLHChiTiet(h){
     <div class="lh-tt"><div><span>🕘 Thời gian</span><b>${esc(h.gio||h.gioTxt||'Chưa rõ giờ')}${h.gioTxt&&h.gio&&h.gioTxt!==h.gio?' <small>('+esc(h.gioTxt)+')</small>':''} · ${esc(VBDC.thu(h.ngay))}, ${fmtDate(h.ngay)}</b></div>
       <div><span>📍 Địa điểm</span><b>${esc(h.dd||'Chưa rõ')}</b></div>${h.ctHop?`<div><span>👤 Chủ trì cuộc họp</span><b>${esc(h.ctHop)}</b></div>`:''}${h.thanhPhan||h.thanhPhanSheet?`<div><span>👥 Thành phần mời</span><b>${esc(h.thanhPhan||h.thanhPhanSheet)}</b></div>`:''}${h.dvDuKien?`<div><span>🏢 Đơn vị chủ trì văn bản (dự kiến)</span><b>${esc(h.dvDuKien)}</b></div>`:''}</div>
     ${h.tomTat?`<div class="lh-tom"><b>Tóm tắt nhanh</b><p>${esc(h.tomTat)}</p></div>`:''}
-    <div class="lh-link">${h.gm?`<a href="${esc(h.gm)}" target="_blank" rel="noopener noreferrer">📄 Giấy mời / văn bản gốc</a>`:''}${h.soDen?`<a href="van-ban-den.html#vb=${encodeURIComponent(h.soDen)}">📥 Xem trong Văn bản đến</a>`:''}<button class="btn sm" data-lhics1>🗓 Thêm vào lịch (.ics)</button></div>
+    <div class="lh-link">${urlWeb(h.gm)?`<a href="${esc(urlWeb(h.gm))}" target="_blank" rel="noopener noreferrer">📄 Giấy mời / văn bản gốc</a>`:''}${h.soDen?`<a href="van-ban-den.html#vb=${encodeURIComponent(h.soDen)}">📥 Xem trong Văn bản đến</a>`:''}<button class="btn sm" data-lhics1>🗓 Thêm vào lịch (.ics)</button></div>
     <div class="lh-pc" data-hop="${esc(h.id)}"><h4>✍ Phân công, chỉ đạo ${h.pc.dongBo===false?'<span class="tag" style="background:var(--warn-soft);color:var(--warn)">⏳ chưa đồng bộ</span>':h.pc.luc?`<span class="muted" style="font-weight:500;font-size:12px">cập nhật ${esc(fmtLuc(h.pc.luc))}${h.pc.nguoi?' – '+esc(h.pc.nguoi):''}</span>`:''}</h4>
       <div class="lh-f"><span>Lãnh đạo dự họp</span><div class="chips">${ld.length?ld.map(o=>`<label class="chip${chonLD.has(o.ten)?' on':''}${/^trưởng/i.test(o.cv)?' truong':''}"><input type="checkbox" data-pcld value="${esc(o.ten)}" ${chonLD.has(o.ten)?'checked':''}>${esc(o.ten)}<small>${esc(o.cv.replace(/Thuế tỉnh|Thuế thành phố/i,'').trim())}</small></label>`).join(''):'<span class="muted">Chưa có danh sách lãnh đạo (trang LĐ của Sheet) – gõ tên vào ô bên dưới.</span>'}</div>
         <input type="text" data-pcldkhac placeholder="Lãnh đạo khác / dự thay (gõ tên, cách nhau dấu ;)" value="${esc(ldKhac.join('; '))}"></div>
@@ -4144,7 +4151,7 @@ function veBangChiDao(cd){
   datXL('ttCD',{phan:'tt', ten:'9_Chi_dao', tieuDe:'CHỈ ĐẠO CỦA LÃNH ĐẠO TỪ THÔNG TIN TRUYỀN THÔNG', hdr:['Mã','Lãnh đạo chỉ đạo','Tin / văn bản gốc','Nội dung chỉ đạo','Đơn vị chủ trì','Phối hợp','Hạn','Đã tiếp nhận','Đã hoàn thành','Thời gian giao','Link'], fmt:[],
     rows:cd.map(c=>[c.id,c.ld,c.goc,c.nd,c.ct,c.ph,c.han,c.tn,c.ht,c.luc,c.link])});
   return the({id:'k-tt-cd', tieu:laDV()?'✍ Chỉ đạo của lãnh đạo giao đơn vị':'✍ Chỉ đạo đã giao', phu:'Đồng bộ với trang Chidao của Google Sheet; đơn vị cập nhật cột “đã tiếp nhận”, “đã hoàn thành” trên Sheet.', xl:'ttCD',
-    body:`<div class="table-wrap"><table class="rpt ke"><thead><tr><th>Thời gian giao</th><th>Lãnh đạo</th><th>Tin / văn bản gốc</th><th>Nội dung chỉ đạo</th><th>Chủ trì</th><th>Hạn</th><th>Tiến độ</th></tr></thead><tbody>${cd.slice(0,60).map(c=>`<tr><td class="c">${esc(fmtLuc(c.luc))}${c.dongBo===false?'<br><span class="tag" style="background:var(--warn-soft);color:var(--warn)">chưa đồng bộ</span>':''}</td><td class="wrap" style="min-width:140px">${esc(c.ld)}</td><td class="wrap">${c.link?`<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${esc(c.goc||c.link)}</a>`:esc(c.goc)}</td><td class="wrap">${esc(c.nd)}</td><td class="wrap" style="min-width:120px">${esc(c.ct)}${c.ph?`<br><small class="muted">PH: ${esc(c.ph)}</small>`:''}</td><td class="c">${esc(c.han)}</td><td class="wrap" style="min-width:120px">${c.ht?tag('good','✔ '+esc(c.ht)):c.tn?tag('info','Đã nhận: '+esc(c.tn)):tag('warn','Chưa tiếp nhận')}</td></tr>`).join('')}</tbody></table></div>`});
+    body:`<div class="table-wrap"><table class="rpt ke"><thead><tr><th>Thời gian giao</th><th>Lãnh đạo</th><th>Tin / văn bản gốc</th><th>Nội dung chỉ đạo</th><th>Chủ trì</th><th>Hạn</th><th>Tiến độ</th></tr></thead><tbody>${cd.slice(0,60).map(c=>`<tr><td class="c">${esc(fmtLuc(c.luc))}${c.dongBo===false?'<br><span class="tag" style="background:var(--warn-soft);color:var(--warn)">chưa đồng bộ</span>':''}</td><td class="wrap" style="min-width:140px">${esc(c.ld)}</td><td class="wrap">${c.link?`<a href="${esc(urlWeb(c.link))}" target="_blank" rel="noopener noreferrer">${esc(c.goc||c.link)}</a>`:esc(c.goc)}</td><td class="wrap">${esc(c.nd)}</td><td class="wrap" style="min-width:120px">${esc(c.ct)}${c.ph?`<br><small class="muted">PH: ${esc(c.ph)}</small>`:''}</td><td class="c">${esc(c.han)}</td><td class="wrap" style="min-width:120px">${c.ht?tag('good','✔ '+esc(c.ht)):c.tn?tag('info','Đã nhận: '+esc(c.tn)):tag('warn','Chưa tiếp nhận')}</td></tr>`).join('')}</tbody></table></div>`});
 }
 /* ---------- Chi tiết tin, chỉ đạo ---------- */
 let TIN_CHON=null;
@@ -4160,7 +4167,7 @@ function moTin(id){ const t=dsTin().find(x=>String(x.id)===String(id)); if(!t) r
   const ndMac=`Giao ${p.dx.replace(/^Các /,'các ')} chủ trì nghiên cứu nội dung “${t.tieu_de.slice(0,120)}”; ${p.viec.charAt(0).toLowerCase()+p.viec.slice(1)} Báo cáo kết quả về Văn phòng.`;
   $('#mTin .box').innerHTML=`<div class="box-h"><h2>📰 Thông tin truyền thông</h2><button class="btn icon ghost" data-close>✕</button></div><div class="box-b">
     <div class="tin-d1" style="margin-bottom:6px"><i class="loai" style="--lc:${MAU_LOAI[p.loai]}">${esc(p.loai)}</i>${p.ct?'<i class="ct">✔ Nguồn chính thống</i>':''}<i class="muc">${esc(p.muc)}</i>${p.ai?'<i class="ai">Đã đánh giá (AI)</i>':'<i class="sb">Phân loại sơ bộ</i>'}</div>
-    <h3 class="tin-tieu">${esc(t.tieu_de)}</h3><p class="muted" style="margin:0 0 12px">${esc(t.nguon||p.host)} · ${t.ngay?fmtDate(t.ngay):''} · <a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">Mở bài gốc ↗</a></p>
+    <h3 class="tin-tieu">${esc(t.tieu_de)}</h3><p class="muted" style="margin:0 0 12px">${esc(t.nguon||p.host)} · ${t.ngay?fmtDate(t.ngay):''} · <a href="${esc(urlWeb(t.link))}" target="_blank" rel="noopener noreferrer">Mở bài gốc ↗</a></p>
     ${p.ai?'':'<div class="banner info" style="margin:0 0 12px">Tin này chưa được tác vụ AI đánh giá. Các mục dưới là <b>gợi ý sơ bộ theo từ khóa</b> – hãy mở bài gốc để đọc trước khi chỉ đạo.</div>'}
     ${muc('Tóm tắt',t.tom_tat)}${muc('Căn cứ, văn bản liên quan',t.can_cu)}${muc('Trích dẫn quan trọng',t.trich_dan,'trich')}${muc('Hiệu lực, mốc thời gian',t.hieu_luc)}
     ${muc('Ảnh hưởng đến người nộp thuế',t.anh_huong_nnt,'ah')}${muc('Việc cơ quan thuế phải làm'+(p.viecTu?' (gợi ý)':''),p.viec,'viec')}${muc('Đề xuất đơn vị chủ trì'+(p.dxTu?' (gợi ý)':''),p.dx+(t.han_de_xuat?' · hạn đề xuất: '+t.han_de_xuat:''))}
@@ -5275,10 +5282,10 @@ function ganSuKien(){
     else if(b.id==='sDbXoa'){ xoaLS(DB_KEY); DB.du=null; moCaiDat(); toast('Đã bỏ cấu hình đồng bộ trên máy này.'); }
     else if(b.id==='sDriveFile'){ const c=cauHinhTuO(); if(!c) return; (async()=>{
         const mkXem=$('#sMkXem').value, mkQT=$('#sMkQT').value; let qt=BM().qt||TT.qt||null;
-        if(mkQT){ if(mkQT.length<8){ toast('Mật khẩu quản trị cần ít nhất 8 ký tự.','warn'); return; } qt=await bamMK(mkQT); }
+        if(mkQT){ if(mkQT.length<8){ toast('Mật khẩu quản trị cần ít nhất 8 ký tự.','warn'); return; } if(!mkManh(mkQT)&&!confirm(CANH_MK)) return; qt=await bamMK(mkQT); }
         if(!qt&&!confirm('Chưa có MẬT KHẨU QUẢN TRỊ – ai mở trang cũng vào được Cài đặt, Nhập số liệu. Vẫn tạo file?')) return;
         const o=Object.assign({},c,qt?{qt}:{}); let out; { const url=$('#sDbUrl').value.trim(), ma=$('#sDbMa').value.trim(); if(url&&ma) o.dongBo={url,ma}; const g=($('#sDvGoc')||{}).value; if(g&&g.trim()) o.dvGoc=g.trim(); }
-        if(mkXem){ if(mkXem.length<8){ toast('Mật khẩu xem cần ít nhất 8 ký tự.','warn'); return; } loading(true,'Đang khóa cấu hình…'); try{ out=await maHoa(JSON.stringify(o),mkXem); }finally{ loading(false); } }
+        if(mkXem){ if(mkXem.length<8){ toast('Mật khẩu xem cần ít nhất 8 ký tự.','warn'); return; } if(!mkManh(mkXem)&&!confirm(CANH_MK)) return; loading(true,'Đang khóa cấu hình…'); try{ out=await maHoa(JSON.stringify(o),mkXem); }finally{ loading(false); } }
         else { if(!confirm('Chưa có MẬT KHẨU XEM – file cau_hinh.json sẽ KHÔNG khóa, ai cũng đọc được link Drive và khóa API. Vẫn tạo file?')) return; out=o; }
         taiXuong(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),'cau_hinh.json');
         { const bm=BM(); if(mkXem){ bm.mkXem=mkXem; TT.mkXem=mkXem; } if(qt) bm.qt=qt; ghiLS(BM_KEY,JSON.stringify(bm)); }   // để “Xuất file cho Google Drive” tự khóa bằng đúng mật khẩu này

@@ -41,6 +41,7 @@
 - 12/12/2026: Trang Văn bản đến thêm tab **📚 Tổng hợp**: chọn kỳ (hôm nay, tuần, tháng, quý, năm, tùy chọn), lọc nơi phát hành (Trung ương, Cục Thuế, Thuế tỉnh, UBND tỉnh, UBND thành phố, Sở Tài chính, Sở ngành khác, Kho bạc, Cơ quan khác), lĩnh vực, đơn vị, loại; 5 cách xem: Bản tin chỉ đạo (tóm tắt đã quét, không tốn phí, văn bản chỉ để biết gom cuối), Sơ đồ luồng (nơi phát hành → lĩnh vực → đơn vị, bấm để lọc), Lộ trình thời gian (thanh từ ngày nhận đến hạn theo đơn vị, có lịch họp), Đơn vị phải làm gì, Bản tin AI. Kết xuất In/PDF, Word, Excel, sao chép, in mỗi đơn vị một trang.
 - 12/12/2026: **Bản tin AI giao ban** (quản trị bấm khi cần): tác vụ `viet-ban-tin-ai.yml` + `cong-cu/viet-ban-tin-ai.mjs` đọc văn bản đến của kỳ (tuần này/trước, tháng này/trước) và nhiệm vụ còn hạn 30 ngày tới, gọi AI viết theo bố cục I–V, khóa thành `ban-tin-ai.mahoa.json` (giữ 10 bản). Ngoại lệ gọi dịch vụ ngoài đã ghi trong CLAUDE.md. Hướng dẫn `huong-dan/HUONG_DAN_BAN_TIN_AI.md`.
 - 12/12/2026: Rà soát khóa API: app chỉ dùng khóa Google Cloud để đọc Google Drive (nhập trong ⚙, không nằm trong kho); không có khóa Gemini/AI nào khác; kho theo-doi-van-ban không dùng khóa AI (quét bằng tác vụ Claude theo gói). Bản tin AI thêm lựa chọn **Google Gemini** (khóa Google AI Studio, ưu tiên khi có secret `GEMINI_API_KEY`) vì tài khoản Anthropic chưa nạp tiền.
+- 12/12/2026: **Rà soát bảo mật** toàn bộ (lịch sử kho mọi nhánh, tệp công khai, cách khóa, Apps Script, tác vụ GitHub, thử chèn mã độc vào dữ liệu): lịch sử sạch, dữ liệu đều đã khóa. Đã sửa: lọc link chỉ nhận http(s); mặc định không nhớ mật khẩu trên máy; cảnh báo khi đặt mật khẩu xem/quản trị yếu (< 12 ký tự, thiếu loại ký tự); bỏ số lượng văn bản, tin khỏi nhật ký tác vụ công khai; trang chính chặn máy tìm kiếm. Báo cáo chi tiết gửi riêng cho người dùng (không đưa lên kho).
 ## 3. Việc còn lại (người dùng làm trên GitHub)
 - [ ] Tải ảnh chữ ký người ký trong ⚙ (đăng nhập quản trị) → tạo `chu_ky.mahoa.json` → tải lên kho (xem `huong-dan/HUONG_DAN_SOAN_THONG_BAO.md`).
 - [ ] Làm theo `huong-dan/HUONG_DAN_MAT_KHAU_DON_VI.md`: dán Apps Script mới + `MA_NHAT_KY`; tạo mã gốc, mật khẩu đơn vị; secret `MA_GOC_DON_VI`; tải `khoa_don_vi.json`, `cau_hinh.json`; xuất kết quả đơn vị lên Drive.
@@ -52,6 +53,7 @@
 - [ ] Bước 7 trong `huong-dan/HUONG_DAN_TRUC_TUYEN.md`: để Sổ theo dõi báo sang ngay khi có văn bản mới.
 - [ ] Tạo khóa Google AI Studio và secret `GEMINI_API_KEY` (hoặc `ANTHROPIC_API_KEY`) theo `huong-dan/HUONG_DAN_BAN_TIN_AI.md` để dùng Bản tin AI.
 - [ ] Sửa 1378/TCCB-VBNB trên Sổ theo dõi (chọn lại Hoàn thành) hoặc để Claude sửa ở kho theo-doi-van-ban.
+- [ ] Bảo mật: bật 2FA tài khoản GitHub; mật khẩu xem, quản trị ≥ 12 ký tự mạnh; thư mục Drive chỉ chứa file đã khóa, giới hạn khóa API; `VANBAN_TOKEN` chỉ đọc; xóa nhánh cũ `claude/cool-pasteur-yjowui`.
 - [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì đổi cả secret `MAT_KHAU_XEM`.
 
 ## 4. Cần xác nhận

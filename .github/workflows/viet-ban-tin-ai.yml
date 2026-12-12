@@ -56,7 +56,8 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
-        run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "${{ inputs.ky }}" ban-tin-ai.mahoa.json
+          KY: ${{ inputs.ky }}
+        run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "$KY" ban-tin-ai.mahoa.json
 
       - name: Lưu vào kho
         run: |

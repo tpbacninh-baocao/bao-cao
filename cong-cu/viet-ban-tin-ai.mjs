@@ -155,4 +155,4 @@ const salt = randomBytes(16), iv = randomBytes(12); const c = createCipheriv('ae
 const ct = Buffer.concat([c.update(JSON.stringify({ phien_ban: 1, ban_tin: ds }), 'utf8'), c.final(), c.getAuthTag()]);
 writeFileSync(ra, JSON.stringify({ maHoa: 'AES-GCM', kdf: 'PBKDF2-SHA256', lap: LAP, salt: salt.toString('base64'), iv: iv.toString('base64'), du: ct.toString('base64'),
   ghiChu: 'Bản tin văn bản đến do AI viết – đã khóa bằng mật khẩu xem, chỉ mở được bằng app Báo cáo điều hành' }) + '\n');
-console.log('Đã ghi bản tin', K.ten, '·', trongKy.length, 'văn bản trong kỳ ·', conHan.length, 'văn bản còn hạn nhận trước kỳ ·', ds.length, 'bản tin lưu giữ');
+console.log('Đã ghi bản tin', K.ten, '·', ds.length, 'bản tin lưu giữ');
