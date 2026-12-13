@@ -565,7 +565,7 @@ function veKPI(){
 const demLoc=()=>['q','tg','lv','ng','dv','ma','tt','ngay','vm'].filter(k=>F[k]).length;
 
 /* ---------- thẻ mục ---------- */
-const TABS=[['ds','📋 Danh sách'],['dh','🧭 Điều hành nhanh'],['th','📚 Tổng hợp'],['bc','📑 Báo cáo nhanh'],['hom','⚡ Hôm nay cần làm'],['hop','🗓 Lịch họp'],['han','⏰ Lịch hạn'],['mt','🎯 Ma trận ưu tiên'],['dv','🏢 Theo đơn vị'],['tk','📊 Thống kê']];
+const TABS=[['ds','📋 Danh sách'],['sang','☀ Báo cáo sáng'],['dh','🧭 Điều hành nhanh'],['th','📚 Tổng hợp'],['bc','📑 Báo cáo nhanh'],['hom','⚡ Hôm nay cần làm'],['hop','🗓 Lịch họp'],['han','⏰ Lịch hạn'],['mt','🎯 Ma trận ưu tiên'],['dv','🏢 Theo đơn vị'],['tk','📊 Thống kê']];
 function viecHomNay(){
   const ngMai=congNgay(HOM,1);
   return {
@@ -579,7 +579,7 @@ function veTabs(){
   const vh=viecHomNay(), nHom=vh.hom.length+vh.nb.length+vh.hop.length;
   const nHop=DS.filter(v=>v._hop&&v._hop.ngay>=HOM).length;
   const dem={hom:[nHom, vh.hom.length?'do':''], hop:[nHop,''], ds:[loc().length,'']};
-  $('#tabs').innerHTML=TABS.map(([k,t])=>'<button class="tab'+(UI.tab===k?' on':'')+'" data-tab="'+k+'">'+t+(dem[k]&&dem[k][0]?'<span class="dem '+dem[k][1]+'">'+dem[k][0]+'</span>':'')+'</button>').join('');
+  $('#tabs').innerHTML=TABS.filter(([k])=>!(DV&&k==='sang')).map(([k,t])=>'<button class="tab'+(UI.tab===k?' on':'')+'" data-tab="'+k+'">'+t+(dem[k]&&dem[k][0]?'<span class="dem '+dem[k][1]+'">'+dem[k][0]+'</span>':'')+'</button>').join('');
 }
 
 /* ---------- 1. Danh sách ---------- */
@@ -967,6 +967,39 @@ async function lamBTAI(kieu){ const b=BTAI&&BTAI.ds&&(BTAI.ds[TH.ai]||BTAI.ds[0]
   if(kieu==='in') VBDC.inTrang(ten,btGiayHTML(b)); else if(kieu==='word') VBDC.taiWord(ten,btGiayHTML(b));
   else if(kieu==='chep'){ const ok=await VBDC.saoChep('BẢN TIN VĂN BẢN ĐẾN – '+(b.ten_ky||'')+'\n\n'+String(b.noi_dung||'').replace(/\*\*/g,'')); thongBao(ok?'✔ Đã sao chép bản tin.':'Không sao chép được – dùng Tải Word.',4000); } }
 
+/* ---------- Báo cáo sáng: tác vụ GitHub "Báo cáo sáng" lập lúc 6h hằng ngày, khóa bằng mật khẩu xem ---------- */
+let BCS=null;            // {ds:[...]} | {dang} | {loi}
+const BS={chon:''};      // '' = mặc định; 'song' = tính theo số liệu mới nhất; số = báo cáo đã lưu
+async function taiBCS(lai){
+  if(DV||!MK) return; if(BCS&&!lai) return; BCS={dang:true};
+  try{ const r=await fetch('bao-cao-sang.mahoa.json?t='+Date.now(),{cache:'no-store'});
+    if(r.status===404) BCS={ds:[]}; else if(!r.ok) BCS={ds:[],loi:'Không tải được báo cáo đã lưu (mã '+r.status+').'};
+    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:Array.isArray(o.bao_cao)?o.bao_cao:[]}; } }
+  catch(e){ BCS={ds:[],loi:e.message==='SAI_MK'?'Báo cáo đã lưu được khóa bằng mật khẩu xem khác – vẫn xem được bản tính theo số liệu mới nhất.':'Không đọc được báo cáo đã lưu: '+e.message}; }
+  if(UI.tab==='sang') ve();
+}
+function bcsSong(){ const r=VBDC.baoCaoSang(C?C.DS:VBDC.chuanBi(DATA,HOM),HOM,{capNhat:gioVN(DATA.cap_nhat_luc),song:true}); return {ngay:HOM,luc:new Date().toISOString(),tieu:r.tieu,html:r.html,text:r.text,song:true}; }
+function bcsDangXem(){ const ds=(BCS&&BCS.ds)||[];
+  if(BS.chon==='song') return bcsSong();
+  if(BS.chon!==''&&ds[+BS.chon]) return ds[+BS.chon];
+  return ds.find(b=>b.ngay===HOM)||bcsSong(); }
+function veBCS(){
+  if(!BCS){ setTimeout(()=>taiBCS(true),0); BCS={dang:true}; }
+  const ds=(BCS&&BCS.ds)||[], b=bcsDangXem(), l=linkQuanTri();
+  const nut='<div class="bc-nut" style="margin:0 0 10px"><button class="nut" data-bcs="in">🖨 In / PDF</button><button class="nut" data-bcs="word">📄 Word</button><button class="nut" data-bcs="chep">📋 Sao chép</button><span class="gian"></span><button class="nut" data-bcs="tai">↻ Tải lại</button>'+
+    (l?'<a class="nut" href="'+esc(l.replace('lay-van-ban-den.yml','bao-cao-sang.yml'))+'" target="_blank" rel="noopener noreferrer" title="Dành cho quản trị: mở GitHub, bấm Run workflow để lập lại báo cáo">⚙ Lập lại (quản trị)</a>':'')+'</div>'+
+    '<p class="ghi">Báo cáo nhanh việc lãnh đạo cần nắm trong ngày: việc đến hạn, dự thảo cần duyệt, họp, văn bản mới, việc chưa phân. Tự lập lúc <b>6h sáng</b> hằng ngày từ Sổ theo dõi văn bản đến; bấm “Theo số liệu mới nhất” để tính lại tại thời điểm xem.</p>';
+  const chip=(k,ten,phu,on)=>'<button class="chip'+(on?' on':'')+'" data-bcschon="'+k+'">'+esc(ten)+'<small>'+esc(phu)+'</small></button>';
+  const dangSong=!!b.song;
+  const chips='<div class="th-xem">'+chip('song','⟳ Theo số liệu mới nhất','tính lúc xem',dangSong)+
+    ds.map((x,i)=>chip(i,VBDC.thu(x.ngay)+' '+dmy(x.ngay),'lập '+gioVN(x.luc),!dangSong&&b===x)).join('')+'</div>';
+  return nut+(BCS&&BCS.dang?'<div class="trong" style="margin-bottom:8px">Đang tải báo cáo đã lưu…</div>':'')+(BCS&&BCS.loi?'<div class="loi" style="margin-bottom:8px">'+esc(BCS.loi)+'</div>':'')+chips+
+    (dangSong&&!ds.some(x=>x.ngay===HOM)&&!(BCS&&BCS.dang)?'<p class="ghi" style="margin:0 0 8px">Chưa có báo cáo 6h sáng hôm nay – đang hiện bản tính theo số liệu mới nhất.</p>':'')+
+    '<div class="giay-w"><div class="giay">'+b.html+'</div></div>'; }
+async function lamBCS(kieu){ const b=bcsDangXem(), ten='Bao cao sang '+dmy(b.ngay).replace(/\//g,'-');
+  if(kieu==='in') VBDC.inTrang(ten,b.html); else if(kieu==='word') VBDC.taiWord(ten,b.html);
+  else if(kieu==='chep'){ const ok=await VBDC.saoChep(b.text); thongBao(ok?'✔ Đã sao chép báo cáo – dán vào Zalo, email.':'Không sao chép được – dùng Tải Word.',4000); } }
+
 /* ---------- Kết xuất: toàn cơ quan (theo bộ lọc) hoặc mỗi đơn vị một trang ---------- */
 const THx='style="border:1px solid #555;padding:4px 6px;background:#e8eef8;font-size:10.5pt"', TDx='style="border:1px solid #555;padding:4px 6px;vertical-align:top;font-size:10.5pt"';
 const bangX=(dau,hang)=>'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr>'+dau.map(t=>'<th '+THx+'>'+t+'</th>').join('')+'</tr></thead><tbody>'+hang.join('')+'</tbody></table>';
@@ -1016,13 +1049,15 @@ function xuLyTH(b){
   if(b.dataset.thx){ lamTH(b.dataset.thx); return true; }
   if(b.dataset.thai){ if(b.dataset.thai==='tai'){ BTAI=null; taiBTAI(true); ve(); } else lamBTAI(b.dataset.thai); return true; }
   if(b.dataset.thaichon!==undefined){ TH.ai=+b.dataset.thaichon; ve(); return true; }
+  if(b.dataset.bcs){ if(b.dataset.bcs==='tai'){ BCS=null; taiBCS(true); ve(); } else lamBCS(b.dataset.bcs); return true; }
+  if(b.dataset.bcschon!==undefined){ BS.chon=b.dataset.bcschon; ve(); return true; }
   return false; }
 
 /* ---------- vẽ ---------- */
 function ve(){
   veKPI(); veTabs();
   const v=$('#view');
-  v.innerHTML=({ds:veDS,dh:veDieuHanh,th:veTH,bc:veBC,hom:veHom,hop:()=>veLich('hop'),han:()=>veLich('han'),mt:veMT,dv:veDV,tk:veTK}[UI.tab]||veDS)();
+  v.innerHTML=({sang:()=>DV?veDS():veBCS(),ds:veDS,dh:veDieuHanh,th:veTH,bc:veBC,hom:veHom,hop:()=>veLich('hop'),han:()=>veLich('han'),mt:veMT,dv:veDV,tk:veTK}[UI.tab]||veDS)();
   if(UI.tab==='bc') veXemTruoc();
 }
 function veDau(){

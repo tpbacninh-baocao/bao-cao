@@ -1,0 +1,57 @@
+name: Báo cáo sáng
+
+# 6h sáng hằng ngày: lập "Báo cáo nhanh công việc trong ngày" cho lãnh đạo từ văn bản đến,
+# khóa bằng mật khẩu xem, ghi bao-cao-sang.mahoa.json (mở trên trang Văn bản đến → ☀ Báo cáo sáng).
+on:
+  schedule:
+    - cron: '40 22 * * *'   # 5:40 giờ Việt Nam (GitHub có thể chạy trễ 5–20 phút)
+  workflow_dispatch:
+    inputs:
+      ngay:
+        description: 'Ngày báo cáo (YYYY-MM-DD), để trống = hôm nay'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bao-cao-sang
+  cancel-in-progress: false
+
+jobs:
+  lap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tải văn bản đến từ kho riêng tư
+        env:
+          VANBAN_TOKEN: ${{ secrets.VANBAN_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$VANBAN_TOKEN" || { echo "Chưa đặt secret VANBAN_TOKEN"; exit 1; }
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "Authorization: Bearer $VANBAN_TOKEN" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o "$RUNNER_TEMP/van-ban-den.json" \
+            "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
+
+      - name: Lập báo cáo và khóa
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          NGAY: ${{ github.event.inputs.ngay }}
+        run: node cong-cu/bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json" bao-cao-sang.mahoa.json "$NGAY"
+
+      - name: Lưu vào kho nếu có thay đổi
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bao-cao-sang.mahoa.json
+          if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
+          git commit -m "Cập nhật báo cáo sáng"
+          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
+          exit 1
