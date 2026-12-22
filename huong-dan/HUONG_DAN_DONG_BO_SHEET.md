@@ -31,6 +31,8 @@
 >
 > **22/12/2026 – mục 🏛 Văn phòng:** dán lại toàn bộ `cong-cu/apps-script-dong-bo.gs` rồi triển khai **phiên bản mới** như trên. Apps Script tự tạo trang `VP_PhanCong` (bảng phân công cán bộ Văn phòng) và `VP_TheoDoi` (giao việc, tiến độ từng văn bản). Không sửa tay cột "Dữ liệu (app)".
 
+> **22/12/2026 – email giao việc:** dán lại toàn bộ `cong-cu/apps-script-dong-bo.gs` → Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới → Triển khai. Google hỏi quyền **"Gửi email thay bạn"** → chọn tài khoản → Nâng cao → Cho phép. Thư gửi từ tài khoản chủ Sheet, chỉ tới email có trong bảng phân công. Trang `VP_TheoDoi` tự thêm cột *Vai trò Văn phòng*, *Email đã gửi*, *Link văn bản* (cột cũ giữ nguyên).
+
 ## Bước 3. Cho tác vụ AI đánh giá tin (tùy chọn, nên làm)
 - Mở tác vụ đã lên lịch thu thập tin, thêm đoạn hướng dẫn trong `huong-dan/tac-vu/danh-gia-tin-tuc.md`.
 - Tác vụ ghi kết quả vào trang **`DanhGia`** (mỗi tin một dòng, khớp theo cột `link`). App tự hiện: tóm tắt, căn cứ, trích dẫn, ảnh hưởng đến NNT, việc cơ quan thuế phải làm, đơn vị đề xuất. Tin chưa đánh giá vẫn hiện, gắn nhãn **"sơ bộ"** (phân loại theo từ khóa).

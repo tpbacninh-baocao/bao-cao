@@ -16,10 +16,13 @@
  * Mục 🏛 Văn phòng (trang Văn bản đến, chỉ quản trị): tự tạo trang VP_PhanCong (bảng phân công cán bộ Văn phòng)
  * và VP_TheoDoi (giao việc, tiến độ từng văn bản Văn phòng chủ trì). Cập nhật tệp này: dán lại toàn bộ → Lưu →
  * Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản: Phiên bản mới → Triển khai (giữ nguyên URL).
+ * Email giao việc (22/12/2026) dùng MailApp: lần đầu triển khai Google hỏi quyền "Gửi email thay bạn" → Cho phép.
+ * Thư gửi từ tài khoản chủ Sheet, chỉ tới email trong bảng phân công; nội dung lấy từ trang VP_TheoDoi.
  */
 const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_TheoDoi', VPPC: 'VP_PhanCong' };
-const COT_VP = ['Khóa', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
-  'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
+const COT_VP = ['Khóa', 'Vai trò Văn phòng', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
+  'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Email đã gửi', 'Link văn bản', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
+const COT_JSON = 'Dữ liệu (app) – không sửa tay';
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -44,6 +47,7 @@ function doPost(e) {
       if (yc.loai === 'chidao') return traVe(ghiChiDao(yc.du || {}, yc.nguoi));
       if (yc.loai === 'ghi_vp') return traVe(ghiVP(yc.du, yc.nguoi));
       if (yc.loai === 'ghi_pc_vp') return traVe(ghiPCVP(yc.du || {}, yc.nguoi));
+      if (yc.loai === 'gui_mail_vp') return traVe(guiMailVP(yc.du || {}));
     } finally { khoa.releaseLock(); }
     return traVe({ ok: false, loi: 'Không rõ yêu cầu: ' + yc.loai });
   } catch (x) { return traVe({ ok: false, loi: 'Lỗi Apps Script: ' + x.message }); }
@@ -164,38 +168,103 @@ function trangVP(ten, dau) {
   if (!s) { s = ss.insertSheet(ten); if (dau) { s.getRange(1, 1, 1, dau.length).setValues([dau]).setFontWeight('bold'); s.setFrozenRows(1); } }
   return s;
 }
+/* Cột theo tên tiêu đề (trang cũ thiếu cột thì tự thêm) */
+function cotVP(s) { const m = {}; COT_VP.forEach(t => { m[t] = cot(s, t, true); }); return m; }
+function bangVP() {
+  const s = SpreadsheetApp.getActive().getSheetByName(TRANG.VP); if (!s || s.getLastRow() < 2) return { s: s, c: s ? cotVP(s) : null, hang: [] };
+  const c = cotVP(s), n = s.getLastColumn(); return { s: s, c: c, hang: s.getRange(2, 1, s.getLastRow() - 1, n).getValues() };
+}
 function docVP() {
-  const out = { ok: true, theo_doi: [], phan_cong: null };
-  const ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(TRANG.VP);
-  if (s && s.getLastRow() > 1) {
-    const n = s.getLastRow() - 1, c = COT_VP.length, v = s.getRange(2, c, n, 1).getValues();
-    v.forEach(r => { try { const o = JSON.parse(r[0]); if (o && o.k) out.theo_doi.push(o); } catch (x) {} });
-  }
-  const p = ss.getSheetByName(TRANG.VPPC);
-  if (p) { try { const o = JSON.parse(String(p.getRange(1, 2).getValue() || '')); if (o && Array.isArray(o.can_bo)) out.phan_cong = o; } catch (x) {} }
+  const out = { ok: true, theo_doi: [], phan_cong: docPC() };
+  const b = bangVP();
+  b.hang.forEach(r => { try { const o = JSON.parse(r[b.c[COT_JSON] - 1]); if (o && o.k) out.theo_doi.push(o); } catch (x) {} });
   return out;
+}
+function docPC() {
+  const p = SpreadsheetApp.getActive().getSheetByName(TRANG.VPPC); if (!p) return null;
+  try { const o = JSON.parse(String(p.getRange(1, 2).getValue() || '')); return o && Array.isArray(o.can_bo) ? o : null; } catch (x) { return null; }
 }
 function ghiVP(ds, nguoi) {
   if (!Array.isArray(ds) || !ds.length) return { ok: true, ghi: 0 };
   ds = ds.slice(0, 300);
-  const s = trangVP(TRANG.VP, COT_VP), c = COT_VP.length, n = s.getLastRow();
-  const khoa = n > 1 ? s.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
+  const s = trangVP(TRANG.VP, COT_VP), c = cotVP(s), w = s.getLastColumn();
+  const n = s.getLastRow(), khoa = n > 1 ? s.getRange(2, c['Khóa'], n - 1, 1).getValues().map(r => String(r[0])) : [];
   let ghi = 0;
   ds.forEach(o => {
     const r = o && o.rec, h = (o && o.hien) || {}; if (!r || !r.k) return;
     const json = JSON.stringify(r); if (json.length > 45000) return;
-    const dong = [String(r.k), h.so, h.ngay_nhan, h.trich_yeu, h.han, h.linh_vuc, h.lanh_dao, h.chu_tri, h.phoi_hop, h.han_giao, h.trang_thai, h.tien_do,
-      h.ghi_chu, h.nhac, r.nguoi || nguoi || '', r.luc ? new Date(r.luc) : new Date()].map((x, i) => i === 15 ? x : an(x == null ? '' : x)).concat([json]);
-    let i = khoa.indexOf(String(r.k)), hang;
+    const i = khoa.indexOf(String(r.k)); let hang, dong;
     if (i >= 0) {   // bản trên Sheet mới hơn thì giữ (hai máy sửa cùng lúc)
-      try { const cu = JSON.parse(s.getRange(i + 2, c).getValue()); if (cu && cu.luc && r.luc && String(cu.luc) > String(r.luc)) return; } catch (x) {}
-      hang = i + 2;
-    } else { hang = s.getLastRow() + 1; khoa.push(String(r.k)); }
-    s.getRange(hang, 1, 1, c).setValues([dong]); ghi++;
+      hang = i + 2; dong = s.getRange(hang, 1, 1, w).getValues()[0];
+      try { const cu = JSON.parse(dong[c[COT_JSON] - 1]); if (cu && cu.luc && r.luc && String(cu.luc) > String(r.luc)) return; } catch (x) {}
+    } else { hang = s.getLastRow() + 1; khoa.push(String(r.k)); dong = new Array(w).fill(''); }
+    const dat = (t, v) => { dong[c[t] - 1] = v; };
+    dat('Khóa', String(r.k)); dat('Vai trò Văn phòng', an(h.vai)); dat('Số ký hiệu', an(h.so)); dat('Ngày nhận', an(h.ngay_nhan)); dat('Trích yếu', an(h.trich_yeu));
+    dat('Hạn văn bản', an(h.han)); dat('Lĩnh vực', an(h.linh_vuc)); dat('Lãnh đạo phụ trách', an(h.lanh_dao)); dat('Cán bộ chủ trì', an(h.chu_tri)); dat('Phối hợp', an(h.phoi_hop));
+    dat('Hạn giao', an(h.han_giao)); dat('Trạng thái', an(h.trang_thai)); dat('Tiến độ (%)', an(h.tien_do)); dat('Kết quả, ghi chú', an(h.ghi_chu)); dat('Nhắc gần nhất', an(h.nhac));
+    dat('Link văn bản', /^https:\/\/(drive|docs)\.google\.com\//.test(h.link || '') ? h.link : '');
+    dat('Người cập nhật', an(r.nguoi || nguoi || '')); dat('Cập nhật lúc', r.luc ? new Date(r.luc) : new Date()); dat(COT_JSON, json);
+    s.getRange(hang, 1, 1, w).setValues([dong]); ghi++;
   });
-  if (s.getLastRow() > 1) s.getRange(2, 16, s.getLastRow() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  if (s.getLastRow() > 1) s.getRange(2, c['Cập nhật lúc'], s.getLastRow() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm');
   return { ok: true, ghi: ghi };
 }
+/* ---------- Gửi email giao việc / nhắc việc ----------
+   App chỉ gửi danh sách khóa văn bản; nội dung thư lấy từ trang VP_TheoDoi, người nhận chỉ lấy từ bảng phân công (VP_PhanCong).
+   Mỗi cán bộ chủ trì một thư gộp các văn bản; đồng gửi cán bộ phối hợp (và lãnh đạo phụ trách nếu bật). */
+const laEmail = e => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[a-z]{2,}$/i.test(String(e || '').trim());
+const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function guiMailVP(d) {
+  const ds = Array.isArray(d.ds) ? d.ds.slice(0, 60) : []; if (!ds.length) return { ok: true, gui: [], bo: [] };
+  const pc = docPC(); if (!pc) return { ok: false, loi: 'Chưa có bảng phân công trên Sheet (trang VP_PhanCong).' };
+  const cb = {}; pc.can_bo.forEach(x => { cb[x.ma] = x; });
+  const ccLD = !(pc.mail && pc.mail.cc_ld === false);
+  const b = bangVP(); if (!b.s) return { ok: false, loi: 'Chưa có trang VP_TheoDoi.' };
+  const theoKhoa = {}; b.hang.forEach((r, i) => { theoKhoa[String(r[b.c['Khóa'] - 1])] = { r: r, i: i }; });
+  const g = c => (o, t) => o.r[c[t] - 1];
+  const lay = g(b.c), bo = [], nhom = {};
+  ds.forEach(x => {
+    const o = theoKhoa[String(x.k)]; if (!o) { bo.push({ k: x.k, ly_do: 'văn bản chưa có trên Sheet' }); return; }
+    let rec = {}; try { rec = JSON.parse(lay(o, COT_JSON)) || {}; } catch (e) {}
+    const ct = cb[rec.cb]; if (!ct) { bo.push({ k: x.k, ly_do: 'chưa giao cán bộ' }); return; }
+    if (!laEmail(ct.email)) { bo.push({ k: x.k, ly_do: ct.ten + ' chưa có email' }); return; }
+    const kieu = x.kieu === 'nhac' ? 'nhac' : 'giao', key = kieu + '|' + rec.cb;
+    const n = nhom[key] = nhom[key] || { kieu: kieu, ct: ct, cc: {}, ds: [] };
+    (rec.ph || []).concat(ccLD && rec.ld ? [rec.ld] : []).forEach(m => { const p = cb[m]; if (p && laEmail(p.email) && p.ma !== ct.ma) n.cc[p.email.trim()] = 1; });
+    n.ds.push({ k: x.k, o: o, rec: rec });
+  });
+  const gui = []; let soThu = 0;
+  Object.keys(nhom).forEach(key => {
+    const n = nhom[key], cc = Object.keys(n.cc);
+    if (MailApp.getRemainingDailyQuota() < 1 + cc.length) { n.ds.forEach(x => bo.push({ k: x.k, ly_do: 'hết hạn mức gửi thư trong ngày của Google' })); return; }
+    const dong = n.ds.map((x, i) => {
+      const link = lay(x.o, 'Link văn bản');
+      return '<tr><td style="' + TD + ';text-align:center">' + (i + 1) + '</td><td style="' + TD + '"><b>' + escH(lay(x.o, 'Số ký hiệu')) + '</b><br><small>nhận ' + escH(chu(lay(x.o, 'Ngày nhận'))) + '</small>' +
+        (/^Phối hợp/.test(String(lay(x.o, 'Vai trò Văn phòng'))) ? '<br><i>Văn phòng ' + escH(lay(x.o, 'Vai trò Văn phòng')).toLowerCase() + '</i>' : '') + '</td>' +
+        '<td style="' + TD + '">' + escH(lay(x.o, 'Trích yếu')) + (link ? '<br><a href="' + escH(link) + '">Xem văn bản trên Drive</a>' : '') + '</td>' +
+        '<td style="' + TD + ';text-align:center">' + escH(chu(lay(x.o, 'Hạn giao')) || chu(lay(x.o, 'Hạn văn bản')) || 'Không nêu') + (chu(lay(x.o, 'Hạn văn bản')) && chu(lay(x.o, 'Hạn giao')) ? '<br><small>hạn VB: ' + escH(chu(lay(x.o, 'Hạn văn bản'))) + '</small>' : '') + '</td>' +
+        '<td style="' + TD + '">' + escH(lay(x.o, 'Phối hợp')) + '</td><td style="' + TD + '">' + escH(lay(x.o, 'Trạng thái')) + (n.kieu === 'nhac' ? ' · ' + escH(lay(x.o, 'Tiến độ (%)')) + '%' : '') + (lay(x.o, 'Kết quả, ghi chú') ? '<br><small>' + escH(lay(x.o, 'Kết quả, ghi chú')) + '</small>' : '') + '</td></tr>';
+    }).join('');
+    const hanSom = n.ds.map(x => String(chu(lay(x.o, 'Hạn giao')) || chu(lay(x.o, 'Hạn văn bản')) || '')).filter(String).map(t => t.split('/').reverse().join('-')).sort()[0];
+    const tieuDe = (n.kieu === 'nhac' ? '[Văn phòng] Nhắc việc: ' : '[Văn phòng] Giao việc: ') + n.ds.length + ' văn bản' + (hanSom ? ' – hạn sớm nhất ' + hanSom.split('-').reverse().slice(0, 2).join('/') : '');
+    const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">' +
+      '<p>Kính gửi đồng chí <b>' + escH(n.ct.ten) + '</b>,</p>' +
+      '<p>' + (n.kieu === 'nhac' ? 'Văn phòng nhắc đồng chí các việc đang được giao, đề nghị khẩn trương hoàn thành, cập nhật kết quả:' : 'Văn phòng giao đồng chí <b>chủ trì</b> tham mưu, xử lý các văn bản sau:') + '</p>' +
+      '<table style="border-collapse:collapse;width:100%;font-size:13px"><tr>' + ['STT', 'Văn bản', 'Trích yếu', 'Hạn hoàn thành', 'Phối hợp', 'Tình trạng'].map(t => '<th style="' + TD + ';background:#e5eeff">' + t + '</th>').join('') + '</tr>' + dong + '</table>' +
+      (cc.length ? '<p style="font-size:12.5px;color:#555">Đồng gửi: cán bộ phối hợp' + (ccLD ? ', lãnh đạo Văn phòng phụ trách' : '') + '.</p>' : '') +
+      '<p>Đề nghị đồng chí chủ động thực hiện, báo cáo kết quả, khó khăn vướng mắc về lãnh đạo Văn phòng trước hạn.</p>' +
+      '<p style="font-size:12px;color:#666">Thư gửi tự động từ mục Văn phòng – app Báo cáo điều hành, Thuế thành phố Bắc Ninh (' + Utilities.formatDate(new Date(), TZ, 'HH:mm dd/MM/yyyy') + ').</p></div>';
+    const vb = n.ds.map((x, i) => (i + 1) + '. ' + lay(x.o, 'Số ký hiệu') + ' – ' + lay(x.o, 'Trích yếu') + ' – hạn ' + (chu(lay(x.o, 'Hạn giao')) || chu(lay(x.o, 'Hạn văn bản')) || 'không nêu')).join('\n');
+    try {
+      MailApp.sendEmail({ to: n.ct.email.trim(), cc: cc.join(','), subject: tieuDe, htmlBody: html, body: 'Kính gửi đồng chí ' + n.ct.ten + ',\n' + vb, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
+      soThu++;
+      const luc = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' → ' + n.ct.email.trim() + (cc.length ? ' (cc ' + cc.length + ')' : '');
+      n.ds.forEach(x => { b.s.getRange(x.o.i + 2, b.c['Email đã gửi']).setValue(an(luc)); gui.push({ k: x.k, kieu: n.kieu, toi: n.ct.ten }); });
+    } catch (e) { n.ds.forEach(x => bo.push({ k: x.k, ly_do: 'Gmail báo lỗi: ' + e.message })); }
+  });
+  return { ok: true, gui: gui, bo: bo, so_thu: soThu, con_lai: MailApp.getRemainingDailyQuota() };
+}
+const TD = 'border:1px solid #9aa7b8;padding:5px 7px;vertical-align:top';
 function ghiPCVP(d, nguoi) {
   const pc = d.pc; if (!pc || !Array.isArray(pc.can_bo)) return { ok: false, loi: 'Bảng phân công không đúng khuôn dạng.' };
   const json = JSON.stringify(pc); if (json.length > 45000) return { ok: false, loi: 'Bảng phân công quá lớn.' };
@@ -205,7 +274,7 @@ function ghiPCVP(d, nguoi) {
   let hang = 3;
   const bang = (dau, ds) => { if (!ds || !ds.length) return; s.getRange(hang, 1, 1, dau.length).setValues([dau]).setFontWeight('bold');
     s.getRange(hang + 1, 1, ds.length, dau.length).setValues(ds.map(r => dau.map((_, j) => an(r[j] == null ? '' : r[j])))); hang += ds.length + 2; };
-  bang(['Mã', 'Họ và tên', 'Chức vụ', 'Vai trò'], (h.can_bo || []).slice(0, 200));
+  bang(['Mã', 'Họ và tên', 'Chức vụ', 'Vai trò', 'Email'], (h.can_bo || []).slice(0, 200));
   bang(['Mã lĩnh vực', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp'], (h.linh_vuc || []).slice(0, 100));
   return { ok: true };
 }
