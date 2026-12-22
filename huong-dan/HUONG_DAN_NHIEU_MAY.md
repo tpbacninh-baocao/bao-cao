@@ -42,3 +42,19 @@ Phiên đám mây không đọc được ổ `G:\`, `E:\` của máy: cần bi�
 
 - **Sửa xong mà link chưa đổi:** mở mục **Actions** của kho, xem "Đóng gói app" và "pages build and deployment" có dấu ✓ xanh không. Có dấu ✗ đỏ thì mở phiên Claude trên kho, nhờ xem lỗi.
 - **Muốn quay lại bản trước:** mở phiên Claude trên kho, nói "khôi phục app về bản ngày …".
+
+## 5. Máy để bàn trong mạng nội bộ (chặn trang web ngoài)
+App là **một trang web**. Mạng nội bộ chặn web ngoài thì chỉ cần nhờ quản trị mạng **cho phép (đưa vào danh sách trắng)** các địa chỉ dưới đây. Tất cả đều là HTTPS (cổng 443). App không dùng địa chỉ nào khác: không quảng cáo, không thư viện ngoài (CDN).
+
+| Địa chỉ (tên miền) | Để làm gì | Bắt buộc? |
+|---|---|---|
+| `tpbacninh-baocao.github.io` | Mở app, trang Văn bản đến; tải cấu hình, văn bản đến, bản tin (đều đã khóa bằng mật khẩu) | **Có** |
+| `www.googleapis.com` | Đọc số liệu trên Google Drive (đồng bộ 5 phút/lần) | **Có** |
+| `script.google.com`, `script.googleusercontent.com` | Google Sheet qua Apps Script: phân công, chỉ đạo, lịch họp, mục 🏛 Văn phòng, nhật ký đăng nhập | Có (nếu dùng các chức năng này) |
+| `drive.google.com`, `docs.google.com` | Bấm mở tệp văn bản gốc trên Drive | Nên có |
+
+Lưu ý:
+- Mạng vào được `drive.google.com` **chưa chắc** đã vào được `www.googleapis.com`. App đọc Drive qua `www.googleapis.com`, nên địa chỉ này phải được mở riêng.
+- Nếu mạng dùng máy chủ trung gian (proxy) có giải mã HTTPS, phải để trình duyệt tin chứng chỉ của proxy. Thường bộ phận CNTT đã cài sẵn chứng chỉ này.
+- Kiểm tra sau khi mở: trên máy để bàn, mở app → nhập mật khẩu xem. Thấy số liệu và dòng *"kiểm tra lúc …"* là đồng bộ Drive được. Mở trang Văn bản đến, thấy danh sách là được.
+- Mở thẳng tệp `index.html` từ ổ đĩa (không qua web) thì **chưa dùng được**: trình duyệt không cho trang đọc các tệp cấu hình, văn bản đến đi kèm.
