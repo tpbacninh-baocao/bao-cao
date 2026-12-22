@@ -43,6 +43,17 @@ jobs:
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
         run: node cong-cu/ma-hoa-van-ban-den.mjs "$RUNNER_TEMP/van-ban-den.json" van-ban-den.mahoa.json
 
+      # Tự giao việc cho cán bộ Văn phòng + gửi email (chỉ khi quản trị đã bật trong app; danh sách, email cán bộ nằm trên
+      # Google Sheet, không có trong kho). Nhật ký chỉ in số lượng. Lỗi ở bước này không làm hỏng việc lấy văn bản.
+      - name: Tự giao việc Văn phòng, gửi email
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
+        run: node cong-cu/tu-giao-van-phong.mjs "$RUNNER_TEMP/van-ban-den.json"
+
       - name: Gói văn bản cho từng đơn vị (mật khẩu đơn vị)
         env:
           MA_GOC_DON_VI: ${{ secrets.MA_GOC_DON_VI }}

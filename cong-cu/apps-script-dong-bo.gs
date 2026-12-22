@@ -16,13 +16,15 @@
  * Mục 🏛 Văn phòng (trang Văn bản đến, chỉ quản trị): tự tạo trang VP_PhanCong (bảng phân công cán bộ Văn phòng)
  * và VP_TheoDoi (giao việc, tiến độ từng văn bản Văn phòng chủ trì). Cập nhật tệp này: dán lại toàn bộ → Lưu →
  * Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản: Phiên bản mới → Triển khai (giữ nguyên URL).
- * Email giao việc (22/12/2026) dùng MailApp: lần đầu triển khai Google hỏi quyền "Gửi email thay bạn" → Cho phép.
+ * Email giao việc (22/12/2026) dùng MailApp: chọn hàm thuGuiEmail ở thanh trên → ▶ Chạy → Cho phép quyền "Gửi email thay bạn",
+ * rồi Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới (không làm bước này thì web app vẫn chạy bản cũ).
  * Thư gửi từ tài khoản chủ Sheet, chỉ tới email trong bảng phân công; nội dung lấy từ trang VP_TheoDoi.
  */
 const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_TheoDoi', VPPC: 'VP_PhanCong' };
 const COT_VP = ['Khóa', 'Vai trò Văn phòng', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
   'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Email đã gửi', 'Link văn bản', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
 const COT_JSON = 'Dữ liệu (app) – không sửa tay';
+const PHIEN_BAN = '2026-12-23';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -48,6 +50,7 @@ function doPost(e) {
       if (yc.loai === 'ghi_vp') return traVe(ghiVP(yc.du, yc.nguoi));
       if (yc.loai === 'ghi_pc_vp') return traVe(ghiPCVP(yc.du || {}, yc.nguoi));
       if (yc.loai === 'gui_mail_vp') return traVe(guiMailVP(yc.du || {}));
+      if (yc.loai === 'thu_mail_vp') return traVe(thuMailVP(yc.du || {}));
     } finally { khoa.releaseLock(); }
     return traVe({ ok: false, loi: 'Không rõ yêu cầu: ' + yc.loai });
   } catch (x) { return traVe({ ok: false, loi: 'Lỗi Apps Script: ' + x.message }); }
@@ -175,7 +178,7 @@ function bangVP() {
   const c = cotVP(s), n = s.getLastColumn(); return { s: s, c: c, hang: s.getRange(2, 1, s.getLastRow() - 1, n).getValues() };
 }
 function docVP() {
-  const out = { ok: true, theo_doi: [], phan_cong: docPC() };
+  const out = { ok: true, phien_ban: PHIEN_BAN, theo_doi: [], phan_cong: docPC() };
   const b = bangVP();
   b.hang.forEach(r => { try { const o = JSON.parse(r[b.c[COT_JSON] - 1]); if (o && o.k) out.theo_doi.push(o); } catch (x) {} });
   return out;
@@ -256,7 +259,7 @@ function guiMailVP(d) {
       '<p style="font-size:12px;color:#666">Thư gửi tự động từ mục Văn phòng – app Báo cáo điều hành, Thuế thành phố Bắc Ninh (' + Utilities.formatDate(new Date(), TZ, 'HH:mm dd/MM/yyyy') + ').</p></div>';
     const vb = n.ds.map((x, i) => (i + 1) + '. ' + lay(x.o, 'Số ký hiệu') + ' – ' + lay(x.o, 'Trích yếu') + ' – hạn ' + (chu(lay(x.o, 'Hạn giao')) || chu(lay(x.o, 'Hạn văn bản')) || 'không nêu')).join('\n');
     try {
-      MailApp.sendEmail({ to: n.ct.email.trim(), cc: cc.join(','), subject: tieuDe, htmlBody: html, body: 'Kính gửi đồng chí ' + n.ct.ten + ',\n' + vb, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
+      MailApp.sendEmail(Object.assign(cc.length ? { cc: cc.join(',') } : {}, { to: n.ct.email.trim(), subject: tieuDe, htmlBody: html, body: 'Kính gửi đồng chí ' + n.ct.ten + ',\n' + vb, name: 'Văn phòng – Thuế thành phố Bắc Ninh' }));
       soThu++;
       const luc = Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm') + ' → ' + n.ct.email.trim() + (cc.length ? ' (cc ' + cc.length + ')' : '');
       n.ds.forEach(x => { b.s.getRange(x.o.i + 2, b.c['Email đã gửi']).setValue(an(luc)); gui.push({ k: x.k, kieu: n.kieu, toi: n.ct.ten }); });
@@ -265,6 +268,23 @@ function guiMailVP(d) {
   return { ok: true, gui: gui, bo: bo, so_thu: soThu, con_lai: MailApp.getRemainingDailyQuota() };
 }
 const TD = 'border:1px solid #9aa7b8;padding:5px 7px;vertical-align:top';
+const THU_THU = 'Đây là thư thử của mục Văn phòng – app Báo cáo điều hành, Thuế thành phố Bắc Ninh. Nhận được thư này nghĩa là việc gửi email giao việc đã hoạt động.';
+/* App bấm "Gửi thư thử" cho một cán bộ trong bảng phân công */
+function thuMailVP(d) {
+  const pc = docPC(); if (!pc) return { ok: false, loi: 'Chưa có bảng phân công trên Sheet (trang VP_PhanCong).' };
+  const c = pc.can_bo.find(x => x.ma === d.ma); if (!c) return { ok: false, loi: 'Không thấy cán bộ trong bảng phân công trên Sheet.' };
+  if (!laEmail(c.email)) return { ok: false, loi: c.ten + ' chưa có email' };
+  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, loi: 'Hết hạn mức gửi thư trong ngày của Google.' };
+  MailApp.sendEmail({ to: c.email.trim(), subject: '[Văn phòng] Thư thử – email giao việc', body: 'Kính gửi đồng chí ' + c.ten + ',\n' + THU_THU, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
+  return { ok: true, toi: c.ten + ' (' + c.email.trim() + ')', con_lai: MailApp.getRemainingDailyQuota() };
+}
+/* Chạy tay trong trình soạn Apps Script (chọn thuGuiEmail → ▶ Chạy) để Google hỏi và cấp quyền gửi email,
+   đồng thời gửi một thư thử tới chính tài khoản chủ Sheet. */
+function thuGuiEmail() {
+  const toi = Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail({ to: toi, subject: '[Văn phòng] Thư thử – đã cấp quyền gửi email', body: THU_THU, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
+  Logger.log('Đã gửi thư thử tới ' + toi + '. Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' người nhận hôm nay.');
+}
 function ghiPCVP(d, nguoi) {
   const pc = d.pc; if (!pc || !Array.isArray(pc.can_bo)) return { ok: false, loi: 'Bảng phân công không đúng khuôn dạng.' };
   const json = JSON.stringify(pc); if (json.length > 45000) return { ok: false, loi: 'Bảng phân công quá lớn.' };

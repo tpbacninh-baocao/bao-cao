@@ -399,6 +399,8 @@ table.vp-pc details summary{cursor:pointer;color:var(--muted);font-size:11.5px;f
 .vp-o button.o-ct{border-color:var(--primary)}.vp-o button.o-ct b{color:var(--primary)}
 .vp-o button.o-ph{border-color:var(--tim);background:var(--tim-soft)}.vp-o button.o-ph b{color:var(--tim)}
 .vp-hop-than label.vp-mail{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-weight:650;background:var(--primary-soft);border-radius:10px;padding:8px 10px}
+div.vp-loi{border:1px solid var(--bad);background:var(--bad-soft);margin:0 0 12px;line-height:1.5}
+.vp-tg-bat{border:2px solid var(--good)}
 table.vp-pc input.sai{border-color:var(--bad);background:var(--bad-soft)}
 /* ---------- màn hẹp ---------- */
 @media (max-width:1250px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -1669,7 +1671,8 @@ const luuVPU=()=>lsSet(VP_KEY+'_ui',JSON.stringify({xem:VPU.xem,pv:VPU.pv,ky:VPU
 let VPD={pc:null, td:{}, cho:{}, pcCho:false, mailCho:{}};
 function napVPD(){ try{ const o=JSON.parse(ls(VP_KEY)||'null'); if(o&&typeof o==='object') VPD={pc:o.pc||null, td:o.td||{}, cho:o.cho||{}, pcCho:!!o.pcCho, mailCho:o.mailCho||{}}; }catch(e){} }
 const luuVPD=()=>lsSet(VP_KEY,JSON.stringify(VPD));
-const VPS={dang:false, luc:0, loi:'', lanDau:true};
+const VPS={dang:false, luc:0, loi:'', lanDau:true, mailLoi:'', mailOk:null, gsCu:false};
+const GS_CAN='2026-12-23';   // phiên bản Apps Script cần cho email, tự giao
 const LVC=new Map();   // lĩnh vực tự nhận của từng văn bản (tính một lần cho mỗi lần tải dữ liệu)
 
 /* ---------- quyền quản trị: băm mật khẩu quản trị lấy từ cau_hinh.json (khóa bằng mật khẩu xem) hoặc máy quản trị ---------- */
@@ -1715,18 +1718,28 @@ const coMail=()=>dsCB().some(c=>c.email);
 const mailTuDong=()=>coMail()&&!(PC().mail&&PC().mail.tu_dong===false);
 function xepMail(ks,kieu){ if(!cfgDB()||!ks.length) return; VPD.mailCho=VPD.mailCho||{}; ks.forEach(k=>{ VPD.mailCho[k]=kieu||'giao'; }); luuVPD(); }
 let dangMail=false;
+/* Lỗi email → lời dặn sửa cụ thể */
+function loiMail(m){ m=String(m||'');
+  if(/Không rõ yêu cầu|bản cũ/.test(m)) return 'Apps Script trên Google Sheet vẫn là bản cũ. Mở Apps Script → dán lại toàn bộ tệp cong-cu/apps-script-dong-bo.gs → Lưu → Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản: Phiên bản mới → Triển khai.';
+  if(/permission|quyền|authoriz|khuôn dạng|MailApp|script\.send_mail/i.test(m)) return 'Apps Script chưa được phép gửi email. Mở Apps Script → chọn hàm thuGuiEmail ở thanh trên → bấm ▶ Chạy → Xem xét quyền → chọn tài khoản → Nâng cao → Cho phép. Sau đó Triển khai phiên bản mới. ('+m.slice(0,120)+')';
+  if(/chưa có email/.test(m)) return m+' trên Google Sheet. Vào ⚙ Phân công, nhập email rồi bấm 💾 Lưu bảng phân công.';
+  return m; }
 async function guiMail(){
   const ds=Object.entries(VPD.mailCho||{}); if(!ds.length||dangMail) return; dangMail=true;
   try{
     const j=await goiSheet('gui_mail_vp',{ds:ds.slice(0,60).map(([k,kieu])=>({k,kieu}))});
+    if(!('so_thu' in j)) throw new Error('bản cũ');
     const luc=new Date().toISOString();
     (j.gui||[]).forEach(o=>{ delete VPD.mailCho[o.k]; const m={mail:luc,mailToi:o.toi||''}; if(o.kieu==='nhac') m.nhac=luc; ghiVP(o.k,m,true); });
     (j.bo||[]).forEach(o=>{ delete VPD.mailCho[o.k]; });
     luuVPD();
-    const n=(j.gui||[]).length, bo=(j.bo||[]);
-    if(n||bo.length) thongBao((n?'📧 Đã gửi email '+n+' việc'+(j.so_thu?' ('+j.so_thu+' thư)':'')+'.':'')+(bo.length?' ⚠ Không gửi được '+bo.length+' việc: '+esc([...new Set(bo.map(o=>o.ly_do))].join('; ')):''),bo.length?9000:4000);
+    const n=(j.gui||[]).length, bo=(j.bo||[]), toi=[...new Set((j.gui||[]).map(o=>o.toi).filter(Boolean))];
+    if(n) VPS.mailOk={luc, n, thu:j.so_thu||0, toi};
+    VPS.mailLoi=bo.length?loiMail([...new Set(bo.map(o=>o.ly_do))].join('; ')):'';
+    if(n||bo.length) thongBao((n?'📧 Google đã nhận gửi '+(j.so_thu||1)+' thư ('+n+' việc) tới '+esc(toi.join(', '))+'.':'')+(bo.length?' ⚠ Chưa gửi '+bo.length+' việc: '+esc(VPS.mailLoi):''),bo.length?12000:5000);
     if(n) setTimeout(()=>guiCho().catch(()=>{}),300);
-  }finally{ dangMail=false; }
+  }catch(e){ VPS.mailLoi=loiMail(e.message); thongBao('⚠ Email chưa gửi được: '+esc(VPS.mailLoi),15000); }
+  finally{ dangMail=false; if(UI.tab==='vp'&&!$('#vpHop:not(.hidden)')) ve(); }
 }
 async function dongBoVP(bao){
   if(!cfgDB()||VPS.dang) return; VPS.dang=true; veVPTT();
@@ -1736,6 +1749,7 @@ async function dongBoVP(bao){
     (j.theo_doi||[]).forEach(r=>{ if(r&&r.k){ const cu=VPD.td[r.k]; if(!cu||String(r.luc||'')>String(cu.luc||'')) VPD.td[r.k]=r; } });
     if(j.phan_cong&&j.phan_cong.can_bo&&(!VPD.pc||String(j.phan_cong.luc||'')>String(VPD.pc.luc||''))) VPD.pc=j.phan_cong;
     else if(!j.phan_cong&&VPD.pc){ VPD.pcCho=true; await guiCho(); }
+    VPS.gsCu=!(j.phien_ban&&j.phien_ban>=GS_CAN);
     luuVPD(); VPS.loi=''; VPS.luc=Date.now(); if(bao) thongBao('✔ Đã đồng bộ với Google Sheet.',3000);
   }catch(e){ VPS.loi=loiSheet(e); if(bao&&VPS.loi) thongBao('Chưa đồng bộ được: '+esc(VPS.loi),8000); }
   finally{ VPS.dang=false; if(UI.tab==='vp') ve(); }
@@ -1854,7 +1868,7 @@ function dongVP(x){
       (x.vai==='ph'?'<span class="vp-ctdv">Chủ trì: <b>'+esc(v.don_vi_chu_tri||'chưa xác định')+'</b></span>':'')+(laVP(v)&&!v.chu_tri_da_xac_nhan?'<span class="tag vien" title="Đơn vị chủ trì là dự kiến cho đến khi thư ký xác nhận trên Sổ theo dõi">dự kiến</span>':'')+'</div>'+
       '<div class="vp-ty">'+tTY(x)+'</div>'+
       '<div class="vp-d3"><span class="tag '+(tay?'tim':'vien')+'"'+lyDo+'>🏷 '+esc(lv.ten)+(tay?' (chọn tay)':x.tu.tin==='thap'&&x.lv!=='khac'?' (?)':'')+'</span>'+hanHtml(x)+hanGiaoHtml(x)+'</div></div>'+
-    '<div class="vp-c2">'+giao+'<div class="vp-tt">'+ttHtml(x)+ptHtml(x)+(x.lau?'<span class="tag cam" title="Hơn 5 ngày chưa cập nhật tiến độ">💤 lâu chưa cập nhật</span>':'')+(x.r&&x.r.nhac?'<span class="mu" title="Lần nhắc gần nhất">🔔 '+esc(gioVN(x.r.nhac).slice(0,5))+' '+esc(gioVN(x.r.nhac).slice(-10,-5))+'</span>':'')+(x.r&&x.r.mail?'<span class="mu" title="Đã gửi email cho cán bộ">📧 '+esc(gioVN(x.r.mail).slice(0,5))+' '+esc(gioVN(x.r.mail).slice(-10,-5))+'</span>':'')+(VPD.mailCho&&VPD.mailCho[x.k]?'<span class="tag warn" title="Email đang chờ gửi">📧 chờ gửi</span>':'')+'</div>'+
+    '<div class="vp-c2">'+giao+'<div class="vp-tt">'+ttHtml(x)+ptHtml(x)+(x.lau?'<span class="tag cam" title="Hơn 5 ngày chưa cập nhật tiến độ">💤 lâu chưa cập nhật</span>':'')+(x.r&&x.r.nhac?'<span class="mu" title="Lần nhắc gần nhất">🔔 '+esc(gioVN(x.r.nhac).slice(0,5))+' '+esc(gioVN(x.r.nhac).slice(-10,-5))+'</span>':'')+(x.r&&x.r.mail?'<span class="mu" title="Đã gửi email cho cán bộ">📧 '+esc(gioVN(x.r.mail).slice(0,5))+' '+esc(gioVN(x.r.mail).slice(-10,-5))+'</span>':'')+(x.r&&x.r.tu?'<span class="tag xanh" title="Hệ thống tự giao theo bảng phân công – kiểm tra, sửa nếu cần">🤖 tự giao</span>':'')+(VPD.mailCho&&VPD.mailCho[x.k]?'<span class="tag warn" title="Email đang chờ gửi">📧 chờ gửi</span>':'')+'</div>'+
       (x.r&&x.r.gc?'<div class="vp-gc">📝 '+esc(x.r.gc)+'</div>':'')+'</div>'+
     '<div class="vp-nut">'+(!x.cb&&x.gy.cb&&!x.xong&&!x.biet?'<button class="nut nho pri" data-vpgiao="'+esc(x.k)+'">✔ Giao theo gợi ý</button>':'')+
       '<button class="nut nho" data-vpsua="'+esc(x.k)+'">✎ '+(x.cb?'Cập nhật':'Giao việc')+'</button><button class="nut nho" data-vb="'+v._i+'">📄 Xem</button></div></div>';
@@ -1867,11 +1881,16 @@ function veVP(){
   if(VPS.lanDau){ VPS.lanDau=false; setTimeout(()=>dongBoVP(false),50); }
   const tat=vpTatCa();
   const h='<div class="vp-dau"><div><h2>🏛 Văn phòng – theo dõi, giao việc văn bản đến</h2><p class="mu">Văn bản Văn phòng chủ trì (dự kiến) → lĩnh vực → cán bộ theo thông báo phân công. Chỉ quản trị mở được mục này.</p></div>'+
-    '<div class="vp-tt0" id="vpTT">'+vpTTHtml()+'</div></div>'+
+    '<div class="vp-tt0" id="vpTT">'+vpTTHtml()+'</div></div>'+vpMailBao()+
     '<div class="chips vp-xem">'+VP_XEM.map(([k,t])=>'<button class="chip'+(VPU.xem===k?' on':'')+'" data-vpxem="'+k+'">'+t+(k==='dd'?'<small>'+tat.filter(x=>canXL(x)&&(x.gap||x.lau)).length+'</small>':'')+'</button>').join('')+'</div>';
   const f={tq:veVPTQ,vb:veVPVB,cb:veVPCB,dd:veVPDD,bc:veVPBC,pc:veVPPC}[VPU.xem]||veVPTQ;
   return h+f(tat);
 }
+function vpMailBao(){ if(!cfgDB()) return ''; const n=Object.keys(VPD.mailCho||{}).length; let h='';
+  if(VPS.gsCu&&VPS.luc) h+='<div class="pn vp-loi">⚠ <b>Apps Script trên Google Sheet là bản cũ</b> – chưa gửi được email, chưa tự giao việc. '+esc(loiMail('bản cũ'))+'</div>';
+  else if(VPS.mailLoi) h+='<div class="pn vp-loi">⚠ <b>Email chưa gửi được.</b> '+esc(VPS.mailLoi)+(n?' <button class="nut nho" data-vp="guimail">📧 Gửi lại ('+n+')</button>':'')+'</div>';
+  else if(n) h+='<div class="pn vp-nhac">📧 '+n+' việc đang chờ gửi email… <button class="nut nho" data-vp="guimail">Gửi ngay</button></div>';
+  return h; }
 function veVPKhoa(){
   if(!QT.h) return '<div class="pn vp-khoa"><h3>🔐 Mục dành cho Văn phòng (quản trị)</h3><p>Trang chưa có <b>mật khẩu quản trị</b> nên chưa mở được mục này. Quản trị vào app Báo cáo điều hành → ⚙ Cài đặt → đặt mật khẩu quản trị → <b>Tạo file cau_hinh.json</b> và đưa lên trang.</p></div>';
   return '<div class="pn vp-khoa"><h3>🔐 Mục dành cho Văn phòng (quản trị)</h3><p>Nhập <b>mật khẩu quản trị</b> (mật khẩu dùng cho Nhập số liệu, Cài đặt của app Báo cáo điều hành). Quyền mở đến khi đóng trình duyệt.</p>'+
@@ -2012,7 +2031,16 @@ function veVPPC(){
     '<div class="dang-loc" style="margin-top:8px"><button class="nut nho" data-vp="nhap">📂 Nhập từ tệp</button><button class="nut nho" data-vp="xuat">⬇ Xuất tệp (sao lưu cả theo dõi)</button>'+(VPD.pcSua?'<button class="nut nho pri" data-vp="luupc">💾 Lưu bảng phân công</button><button class="nut nho" data-vp="huypc">Hủy thay đổi</button>':'')+'<input type="file" id="vpTep" accept=".json,application/json" hidden></div></div>';
   const ml=p.mail||{}, nEm=cbs.filter(c=>laEmail(c.email)).length;
   h+='<div class="pn vp-nhac"><b>📧 Email giao việc</b> – gửi từ tài khoản Google chủ Sheet “Bản tin nhanh” (qua Apps Script), chỉ tới email có trong bảng dưới. '+(cfgDB()?'':'<b>Cần cài đồng bộ Google Sheet trước.</b> ')+'Đã có email: <b>'+nEm+'/'+cbs.length+'</b> cán bộ.'+
-    '<div class="dang-loc" style="margin-top:6px"><label class="vp-chk"><input type="checkbox" data-pcmail="tu_dong"'+(ml.tu_dong===false?'':' checked')+'> Tự gửi email khi giao việc</label><label class="vp-chk"><input type="checkbox" data-pcmail="cc_ld"'+(ml.cc_ld===false?'':' checked')+'> Đồng gửi lãnh đạo Văn phòng phụ trách</label></div></div>';
+    '<div class="dang-loc" style="margin-top:6px"><label class="vp-chk"><input type="checkbox" data-pcmail="tu_dong"'+(ml.tu_dong===false?'':' checked')+'> Gửi email khi giao việc trên app</label><label class="vp-chk"><input type="checkbox" data-pcmail="cc_ld"'+(ml.cc_ld===false?'':' checked')+'> Đồng gửi lãnh đạo Văn phòng phụ trách</label></div>'+
+    (VPD.pcSua?'<p class="ghi" style="color:var(--bad)">⚠ Bảng phân công có thay đổi <b>chưa lưu</b> (kể cả email mới nhập) – bấm <b>💾 Lưu bảng phân công</b> bên dưới thì Google Sheet mới có, mới gửi được thư.</p>':'')+
+    (cfgDB()&&nEm?'<div class="dang-loc"><select id="pcThu">'+cbs.filter(c=>laEmail(c.email)).map(c=>'<option value="'+esc(c.ma)+'">'+esc(c.ten)+'</option>').join('')+'</select><button class="nut nho" data-vp="thumail">📧 Gửi thư thử</button></div>':'')+
+    (VPS.mailOk?'<p class="ghi">✔ Lần gửi gần nhất: '+esc(gioVN(VPS.mailOk.luc))+' – '+VPS.mailOk.thu+' thư tới '+esc(VPS.mailOk.toi.join(', '))+'.</p>':'')+'</div>';
+  const tg=p.tu_giao||{};
+  h+='<div class="pn vp-nhac'+(tg.bat?' vp-tg-bat':'')+'"><b>🤖 Tự giao việc, tự gửi email</b> – khi có văn bản đến mới do Văn phòng chủ trì, hệ thống <b>tự giao</b> cho cán bộ chủ trì theo bảng lĩnh vực → người phụ trách dưới đây và <b>tự gửi email</b> (cán bộ đã có email), <b>không cần mở app</b>. Kiểm tra 20 phút/lần, từ 6h đến 23h. Văn bản chưa rõ người phụ trách vẫn để Chánh Văn phòng giao. Văn bản tự giao có nhãn 🤖, sửa lại được như thường.'+
+    '<div class="dang-loc" style="margin-top:6px"><label class="vp-chk"><input type="checkbox" data-pctg="bat"'+(tg.bat?' checked':'')+'> <b>Bật tự giao</b>'+(tg.bat&&tg.tu_ngay?' (văn bản nhận từ '+dmy(tg.tu_ngay)+')':'')+'</label>'+
+    '<label class="vp-chk"><input type="checkbox" data-pctg="xac_nhan"'+(tg.xac_nhan?' checked':'')+'> Chỉ khi thư ký đã xác nhận Văn phòng chủ trì</label>'+
+    '<label class="vp-chk"><input type="checkbox" data-pctg="chac"'+(tg.chac?' checked':'')+'> Chỉ khi nhận diện chắc chắn lĩnh vực</label></div>'+
+    (tg.bat&&!cfgDB()?'<p class="ghi" style="color:var(--bad)">Cần cài đồng bộ Google Sheet thì mới tự giao được.</p>':'')+'</div>';
   h+='<div class="pn"><h3>👥 Cán bộ Văn phòng <small>'+cbs.length+' người · '+lds.length+' lãnh đạo</small></h3><div class="vp-bang"><table class="vp-pc"><thead><tr><th>Họ và tên</th><th>Chức vụ</th><th>Email (nhận thư giao việc)</th><th title="Lãnh đạo Văn phòng (Chánh, Phó Chánh)">LĐ</th><th></th></tr></thead><tbody>'+
     cbs.map((c,i)=>'<tr><td><input data-pccb="'+i+'|ten" value="'+esc(c.ten)+'"></td><td><input data-pccb="'+i+'|cv" value="'+esc(c.cv||'')+'"></td><td><input type="email" data-pccb="'+i+'|email" value="'+esc(c.email||'')+'" placeholder="ten@…"'+(c.email&&!laEmail(c.email)?' class="sai" title="Email không đúng"':'')+'></td><td><input type="checkbox" data-pccb="'+i+'|ld"'+(c.ld?' checked':'')+'></td><td><button class="nut nho" data-pcxoa="'+i+'" title="Xóa">🗑</button></td></tr>').join('')+
     '<tr><td><input id="pcTen" placeholder="Thêm: họ và tên"></td><td><input id="pcCv" placeholder="Chức vụ"></td><td><input type="email" id="pcEm" placeholder="Email"></td><td><input type="checkbox" id="pcLd"></td><td><button class="nut nho pri" data-vp="themcb">＋</button></td></tr></tbody></table></div></div>';
@@ -2072,7 +2100,7 @@ function luuSuaVP(k,bo){
   const mail=!!(cb&&$('#vpMail')&&$('#vpMail').checked&&tt!=='xong'&&tt!=='biet');
   ghiVP(k,{lv:$('#vpLv').value, ld:$('#vpLd').value, cb, ph, han:$('#vpHan').value||'', tt, pt:+$('#vpPt').value||0, gc:$('#vpGc').value.trim()},mail);
   if(mail){ xepMail([k],'giao'); dayVP(); }
-  dongSuaVP(); ve(); thongBao('✔ Đã lưu'+(cfgDB()?' – đang gửi lên Google Sheet'+(mail?' và gửi email cho cán bộ':'')+'.':' trên máy này.'),3500);
+  dongSuaVP(); ve(); thongBao('✔ Đã lưu'+(cfgDB()?' – đang gửi lên Google Sheet'+(mail?'; email sẽ báo kết quả sau vài giây':'')+'.':' trên máy này.'),3500);
 }
 
 /* ---------- xử lý bấm, chọn ---------- */
@@ -2113,6 +2141,12 @@ function xuLyVP(b){
   if(d.vp==='nhap'){ const f=$('#vpTep'); if(f){ f.value=''; f.click(); } return true; }
   if(d.vp==='xuat'){ xuatTep(); return true; }
   if(d.vp==='luupc'){ luuPC(); ve(); return true; }
+  if(d.vp==='guimail'){ VPS.mailLoi=''; guiCho().then(()=>ve()).catch(e=>{ VPS.mailLoi=loiMail(e.message); ve(); }); return true; }
+  if(d.vp==='thumail'){ const ma=($('#pcThu')||{}).value; if(!ma) return true;
+    if(VPD.pcSua){ alert('Hãy bấm 💾 Lưu bảng phân công trước (để email mới nhập lên Google Sheet), rồi gửi thử.'); return true; }
+    b.disabled=true; thongBao('📧 Đang gửi thư thử…',4000);
+    goiSheet('thu_mail_vp',{ma}).then(j=>{ VPS.mailLoi=''; VPS.gsCu=false; alert('✔ Google đã gửi thư thử tới '+j.toi+'.\nMở hộp thư đó (xem cả mục Thư rác/Spam, Quảng cáo). Còn được gửi khoảng '+j.con_lai+' người nhận trong hôm nay.'); })
+      .catch(e=>{ VPS.mailLoi=loiMail(e.message); alert('Chưa gửi được thư thử:\n'+VPS.mailLoi); }).finally(()=>{ b.disabled=false; ve(); }); return true; }
   if(d.vp==='huypc'){ try{ VPD.pc=JSON.parse(VPD.pcGoc||'null'); }catch(e){} delete VPD.pcSua; delete VPD.pcGoc; ve(); return true; }
   if(d.vp==='themcb'){ const ten=$('#pcTen').value.trim(); if(!ten){ $('#pcTen').focus(); return true; } const p=pcSua(); p.can_bo.push({ma:maMoi(),ten,cv:$('#pcCv').value.trim(),email:$('#pcEm').value.trim().slice(0,120),ld:$('#pcLd').checked}); ve(); return true; }
   if(d.pcxoa!==undefined){ const p=pcSua(), c=p.can_bo[+d.pcxoa]; if(c&&confirm('Xóa '+c.ten+' khỏi bảng phân công?')){ p.can_bo.splice(+d.pcxoa,1); Object.values(p.linh_vuc).concat([p.mac_dinh]).forEach(x=>{ if(!x) return; if(x.lanh_dao===c.ma) x.lanh_dao=''; if(x.chu_tri===c.ma) x.chu_tri=''; x.phoi_hop=(x.phoi_hop||[]).filter(m=>m!==c.ma); }); } ve(); return true; }
@@ -2123,6 +2157,7 @@ function doiVP(t){
   const d=t.dataset||{};
   if(d.vpf){ if(d.vpf==='ph'){ VPU.ph=t.checked; if(!t.checked) VPU.vai=''; } else VPU[d.vpf]=t.value; if(d.vpf==='pv'||d.vpf==='ky'||d.vpf==='ph') luuVPU(); ve(); return true; }
   if(d.pccb){ const [i,f]=d.pccb.split('|'); const p=pcSua(), c=p.can_bo[+i]; if(c){ if(f==='ld') c.ld=t.checked; else c[f]=t.value.trim().slice(0,f==='email'?120:80); } ve(); return true; }
+  if(d.pctg){ const p=pcSua(); const o=Object.assign({},p.tu_giao||{}); o[d.pctg]=t.checked; if(d.pctg==='bat'&&t.checked) o.tu_ngay=HOM; p.tu_giao=o; ve(); return true; }
   if(d.pcmail){ const p=pcSua(); p.mail=Object.assign({},p.mail||{}); p.mail[d.pcmail]=t.checked; ve(); return true; }
   if(d.pcsel){ const [lv,f]=d.pcsel.split('|'); const p=pcSua(), x=lv==='khac'?p.mac_dinh:(p.linh_vuc[lv]=p.linh_vuc[lv]||{});
     if(f==='them'){ if(t.value) x.phoi_hop=(x.phoi_hop||[]).concat([t.value]); } else x[f]=t.value; ve(); return true; }

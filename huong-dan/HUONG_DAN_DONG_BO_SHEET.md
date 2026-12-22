@@ -33,6 +33,10 @@
 
 > **22/12/2026 – email giao việc:** dán lại toàn bộ `cong-cu/apps-script-dong-bo.gs` → Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới → Triển khai. Google hỏi quyền **"Gửi email thay bạn"** → chọn tài khoản → Nâng cao → Cho phép. Thư gửi từ tài khoản chủ Sheet, chỉ tới email có trong bảng phân công. Trang `VP_TheoDoi` tự thêm cột *Vai trò Văn phòng*, *Email đã gửi*, *Link văn bản* (cột cũ giữ nguyên).
 
+> **Cấp quyền gửi email (bắt buộc, làm 1 lần):** trong trình soạn Apps Script, ở thanh trên chọn hàm **thuGuiEmail** → bấm **▶ Chạy** → *Xem xét quyền* → chọn tài khoản → *Nâng cao* → *Đi tới … (không an toàn)* → **Cho phép**. Hộp thư của tài khoản chủ Sheet sẽ nhận "[Văn phòng] Thư thử". Sau đó **Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới → Triển khai** (bỏ bước này thì địa chỉ web app vẫn chạy mã cũ).
+
+> **Tự giao việc chạy trên GitHub** (tác vụ *Lấy văn bản đến*): lấy địa chỉ, mã Apps Script trong `cau_hinh.json` (đã khóa). Nếu nhật ký tác vụ báo *"Chưa có cấu hình đồng bộ"* thì thêm 2 secret của kho: `DONG_BO_URL` (địa chỉ web app) và `DONG_BO_MA` (mã bí mật đồng bộ).
+
 ## Bước 3. Cho tác vụ AI đánh giá tin (tùy chọn, nên làm)
 - Mở tác vụ đã lên lịch thu thập tin, thêm đoạn hướng dẫn trong `huong-dan/tac-vu/danh-gia-tin-tuc.md`.
 - Tác vụ ghi kết quả vào trang **`DanhGia`** (mỗi tin một dòng, khớp theo cột `link`). App tự hiện: tóm tắt, căn cứ, trích dẫn, ảnh hưởng đến NNT, việc cơ quan thuế phải làm, đơn vị đề xuất. Tin chưa đánh giá vẫn hiện, gắn nhãn **"sơ bộ"** (phân loại theo từ khóa).
