@@ -82,6 +82,7 @@ const b64e=buf=>{ const u=new Uint8Array(buf); let x=''; for(let i=0;i<u.length;
 let KHOA_DV_TEP=null;
 async function moKhoaDonVi(mk){
   if(!mk||!(window.crypto&&crypto.subtle)) return null;
+  if(NOI_BO) return null;   // bản nội bộ: chưa dùng mật khẩu đơn vị
   if(!KHOA_DV_TEP){ try{ const r=await fetch('khoa_don_vi.json?t='+Date.now(),{cache:'no-store'}); KHOA_DV_TEP=r.ok?await r.json():false; }catch(e){ return null; } }
   const o=KHOA_DV_TEP; if(!o||!Array.isArray(o.ds)) return null;
   const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveKey']);
@@ -89,7 +90,7 @@ async function moKhoaDonVi(mk){
   for(const e of o.ds){ try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},k,b64d(e.du)); const v=JSON.parse(new TextDecoder().decode(pt)); if(v&&v.ma&&v.khoa) return v; }catch(x){} }
   return null;
 }
-const coTepKhoaDV=async()=>{ if(KHOA_DV_TEP===null){ try{ const r=await fetch('khoa_don_vi.json?t='+Date.now(),{cache:'no-store'}); KHOA_DV_TEP=r.ok?await r.json():false; }catch(e){ return null; } } return !!(KHOA_DV_TEP&&KHOA_DV_TEP.ds); };
+const coTepKhoaDV=async()=>{ if(NOI_BO) return false; if(KHOA_DV_TEP===null){ try{ const r=await fetch('khoa_don_vi.json?t='+Date.now(),{cache:'no-store'}); KHOA_DV_TEP=r.ok?await r.json():false; }catch(e){ return null; } } return !!(KHOA_DV_TEP&&KHOA_DV_TEP.ds); };
 async function giaiMaKhoa(o,khoaB64){
   const k=await crypto.subtle.importKey('raw',b64d(khoaB64),{name:'AES-GCM'},false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.du)); return JSON.parse(new TextDecoder().decode(pt));
@@ -490,6 +491,64 @@ function goiYVP(v,pc,ma){
   const p=pc&&pc.linh_vuc||{}, md=pc&&pc.mac_dinh||{}; const r=p[lv.ma]||{};
   return {lv, ld:r.lanh_dao||md.lanh_dao||'', cb:r.chu_tri||md.chu_tri||'', ph:(r.phoi_hop||[]).filter(Boolean)};
 }
+/* ---------- Bản nội bộ: mở bằng tệp trên máy (mạng nội bộ chặn trang web, chỉ vào được Google) ----------
+   Tệp đóng gói bằng "python dong_goi.py --noi-bo <thư mục>": nhúng sẵn cau_hinh.json (đã khóa bằng mật khẩu xem).
+   Mở khóa xong lấy link thư mục Drive + khóa API, rồi đọc mọi tệp dữ liệu (đã khóa) trong thư mục con "du-lieu-app"
+   do tác vụ GitHub đưa lên (cong-cu/day-len-drive.mjs → Apps Script). Bản thường (trang web) không đổi gì. */
+const CAU_HINH_NHUNG=/*@@CAU_HINH@@*/null, BAN_APP=/*@@BAN@@*/'';
+const NOI_BO=!!CAU_HINH_NHUNG&&!/^https?:$/.test((g.location&&g.location.protocol)||'https:');
+const TM_APP='du-lieu-app', DAPI='https://www.googleapis.com/drive/v3/files';
+const NB={nguon:null, thuMuc:null, id:{}, cho:[]};
+function nguonMay(){ try{ const o=JSON.parse(g.localStorage.getItem('dashboardDieuHanhBacNinh2026_nguon')||'null'); return o&&o.link&&o.khoa?o:null; }catch(e){ return null; } }
+function datNguon(o){ if(!o||!o.link||!o.khoa) return; if(!NB.nguon||NB.nguon.link!==o.link){ NB.thuMuc=null; NB.id={}; } NB.nguon={link:o.link, khoa:o.khoa}; NB.cho.splice(0).forEach(f=>f()); }
+async function giaiMaMK(o,mk){ const c=crypto.subtle;
+  const k0=await c.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveKey']);
+  const k=await c.deriveKey({name:'PBKDF2',salt:b64d(o.salt),iterations:o.lap||250000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await c.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.du))); }
+/* Có nguồn Drive chưa: cài đặt trên máy này, hoặc mở cấu hình nhúng bằng mật khẩu xem */
+async function moNguon(mk){ if(NB.nguon) return true; const m=nguonMay(); if(m){ datNguon(m); return true; }
+  if(!mk||!CAU_HINH_NHUNG) return false;
+  try{ const o=JSON.parse(await giaiMaMK(CAU_HINH_NHUNG,mk)); if(o&&o.link&&o.khoa){ datNguon(o); return true; } }catch(e){} return false; }
+function maLinkDrive(x){ const s=String(x||'').trim(); let m=s.match(/\/folders\/([\w-]{10,})/); if(m) return {loai:'thuMuc',id:m[1]};
+  m=s.match(/\/file\/d\/([\w-]{10,})/)||s.match(/[?&]id=([\w-]{10,})/); if(m) return {loai:'file',id:m[1]};
+  return /^[\w-]{20,}$/.test(s)?{loai:'thuMuc',id:s}:null; }
+const khoaNB=()=>encodeURIComponent(NB.nguon.khoa);
+async function thuMucApp(){
+  if(NB.thuMuc) return NB.thuMuc; const k=khoaNB(), m=maLinkDrive(NB.nguon.link); if(!m) throw new Error('Link Google Drive không đúng.');
+  let cha=m.loai==='thuMuc'?m.id:null;
+  if(!cha){ const r=await fetch(DAPI+'/'+m.id+'?fields=id,mimeType,parents&supportsAllDrives=true&key='+k,{cache:'no-store'}); const f=r.ok?await r.json():{};
+    if(f.mimeType==='application/vnd.google-apps.folder') cha=f.id; else if(f.parents&&f.parents[0]) cha=f.parents[0];
+    else throw new Error('Không tìm được thư mục Google Drive – trong ⚙ hãy dùng link của THƯ MỤC.'); }
+  const q=encodeURIComponent("'"+cha+"' in parents and name='"+TM_APP+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const r=await fetch(DAPI+'?q='+q+'&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&key='+k,{cache:'no-store'});
+  if(!r.ok) throw new Error('Không đọc được Google Drive (mã '+r.status+').');
+  const f=((await r.json()).files||[])[0]; if(!f) throw new Error('Trên Google Drive chưa có thư mục "'+TM_APP+'" – tác vụ đưa dữ liệu lên Drive chưa chạy.');
+  return NB.thuMuc=f.id; }
+const tra404=()=>new Response('',{status:404});
+/* Lấy một tệp của trang: trang web → cùng chỗ với trang; bản nội bộ → thư mục du-lieu-app trên Drive. Trả về Response. */
+async function layTep(ten){
+  if(!NOI_BO) return fetch(ten+'?t='+Date.now(),{cache:'no-store'});
+  if(ten==='cau_hinh.json') return new Response(JSON.stringify(CAU_HINH_NHUNG),{status:200,headers:{'Content-Type':'application/json'}});
+  if(/[\/\\]/.test(ten)) return tra404();          // gói riêng từng đơn vị: chưa có ở bản nội bộ
+  if(!NB.nguon){ const m=nguonMay(); if(m) datNguon(m); }
+  if(!NB.nguon) await new Promise((res,rej)=>{ NB.cho.push(res); setTimeout(()=>rej(new Error('Chưa mở khóa – cần mật khẩu xem.')),30000); });
+  const k=khoaNB(); let id=NB.id[ten];
+  if(!id){ const tm=await thuMucApp(); const q=encodeURIComponent("'"+tm+"' in parents and name='"+ten.replace(/'/g,'')+"' and trashed=false");
+    const r=await fetch(DAPI+'?q='+q+'&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true&key='+k,{cache:'no-store'});
+    if(!r.ok) return r; const f=((await r.json()).files||[])[0]; if(!f) return tra404(); id=NB.id[ten]=f.id; }
+  const r=await fetch(DAPI+'/'+id+'?alt=media&supportsAllDrives=true&key='+k,{cache:'no-store'});
+  if(r.status===404) delete NB.id[ten]; return r; }
+/* Bản nội bộ cũ hơn bản trên Drive → hiện dải nhắc tải bản mới (6 giờ kiểm tra lại một lần) */
+async function baoBanMoi(){
+  if(!NOI_BO||!BAN_APP||!g.document) return;
+  const kiem=async()=>{ try{ const r=await layTep('phien-ban-app.json'); if(!r.ok) return; const o=await r.json();
+    if(!o||!o.ban||o.ban===BAN_APP||document.getElementById('nbBanMoi')) return;
+    const d=document.createElement('div'); d.id='nbBanMoi';
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#7c2d12;color:#fff;padding:10px 14px;border-radius:10px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)';
+    d.innerHTML='🆕 <b>Có bản app mới</b>'+(o.luc?' ('+esc(o.luc)+')':'')+'. Mở Google Drive → thư mục số liệu → <b>'+TM_APP+'</b> → tải <b>index.html</b> và <b>van-ban-den.html</b>, chép đè lên 2 tệp cũ trên máy rồi mở lại. <button style="margin-left:8px;border:0;border-radius:6px;padding:3px 10px;cursor:pointer">Để sau</button>';
+    d.querySelector('button').onclick=()=>d.remove(); document.body.appendChild(d); }catch(e){} };
+  setTimeout(kiem,4000); setInterval(kiem,6*3600e3); }
+
 /* Bọc thành một trang hoàn chỉnh (in, lưu PDF, mở bằng Word) */
 function trangIn(tieu,than,word){
   return '<!DOCTYPE html><html lang="vi"'+(word?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':'')+'><head><meta charset="utf-8"><title>'+esc(tieu)+'</title>'+
@@ -511,5 +570,5 @@ async function saoChep(t){ try{ await navigator.clipboard.writeText(t); return t
 
 g.VBDC={phienBan:1, esc, boDau, norm, homNay, dmy, dm, soNgay, congNgay, thu, THU, THU_N, ngayLam, luiNgayLam, dauTuan, cuoiTuan, kyBaoCao,
   maDV, khoaDV, tenKhoa, TEN_DV, DS_PHONG, DS_DON_VI, dvLienQuan, moKhoaDonVi, coTepKhoaDV, giaiMaKhoa, maHoaKhoa, khoaTuGoc, b64e, b64d, chuanBi, dsViec, dsHop, ttHan, goiY, ngayBatDau, lichViec, thongKeDV, nhanDinh, soKH, laKhanCao,
-  LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, LOAI_BC, baoCao, baoCaoSang, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
+  LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, NOI_BO, BAN_APP, layTep, moNguon, datNguon, baoBanMoi, TM_APP, LOAI_BC, baoCao, baoCaoSang, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
 })(window);

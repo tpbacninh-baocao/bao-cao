@@ -24,7 +24,7 @@ const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_T
 const COT_VP = ['Khóa', 'Vai trò Văn phòng', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
   'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Email đã gửi', 'Link văn bản', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
 const COT_JSON = 'Dữ liệu (app) – không sửa tay';
-const PHIEN_BAN = '2026-12-23';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
+const PHIEN_BAN = '2026-12-24';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -43,6 +43,7 @@ function doPost(e) {
     if (yc.loai === 'doc_nhatky') return traVe(docNhatKy());
     if (yc.loai === 'doc') return traVe(docTatCa());
     if (yc.loai === 'doc_vp') return traVe(docVP());
+    if (yc.loai === 'ds_tep_drive') return traVe(dsTepDrive(yc.du || {}));
     const khoa = LockService.getDocumentLock(); khoa.waitLock(20000);
     try {
       if (yc.loai === 'hop') return traVe(ghiHop(yc.du || {}, yc.nguoi));
@@ -51,6 +52,7 @@ function doPost(e) {
       if (yc.loai === 'ghi_pc_vp') return traVe(ghiPCVP(yc.du || {}, yc.nguoi));
       if (yc.loai === 'gui_mail_vp') return traVe(guiMailVP(yc.du || {}));
       if (yc.loai === 'thu_mail_vp') return traVe(thuMailVP(yc.du || {}));
+      if (yc.loai === 'luu_tep_drive') return traVe(luuTepDrive(yc.du || {}));
     } finally { khoa.releaseLock(); }
     return traVe({ ok: false, loi: 'Không rõ yêu cầu: ' + yc.loai });
   } catch (x) { return traVe({ ok: false, loi: 'Lỗi Apps Script: ' + x.message }); }
@@ -278,9 +280,43 @@ function thuMailVP(d) {
   MailApp.sendEmail({ to: c.email.trim(), subject: '[Văn phòng] Thư thử – email giao việc', body: 'Kính gửi đồng chí ' + c.ten + ',\n' + THU_THU, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
   return { ok: true, toi: c.ten + ' (' + c.email.trim() + ')', con_lai: MailApp.getRemainingDailyQuota() };
 }
+/* ---------- Bản nội bộ: tác vụ GitHub đưa tệp (đã khóa) lên thư mục con "du-lieu-app" của thư mục Drive số liệu ----------
+   Máy ở mạng nội bộ chặn trang web mở app bằng tệp, đọc các tệp này qua Google Drive. Chỉ nhận đúng các tên dưới;
+   tệp .json phải là bản đã khóa. Tệp mới được chia sẻ "Bất kỳ ai có đường liên kết – Người xem" (giống tệp số liệu). */
+const TM_APP = 'du-lieu-app';
+const TEP_APP = ['index.html', 'van-ban-den.html', 'phien-ban-app.json', 'van-ban-den.mahoa.json', 'tin-tuc.mahoa.json',
+  'bao-cao-sang.mahoa.json', 'ban-tin-ai.mahoa.json', 'chu_ky.mahoa.json'];
+function thuMucApp(d) {
+  const tm = d.thu_muc || {}; if (!/^[\w-]{10,}$/.test(tm.id || '')) throw new Error('Thiếu mã thư mục Drive.');
+  const cha = tm.loai === 'file' ? DriveApp.getFileById(tm.id).getParents().next() : DriveApp.getFolderById(tm.id);
+  const it = cha.getFoldersByName(TM_APP); if (it.hasNext()) return it.next();
+  const f = cha.createFolder(TM_APP);
+  f.setDescription('Dữ liệu cho bản nội bộ của app Báo cáo điều hành (tự động, đã khóa) – không sửa, không xóa.');
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  return f;
+}
+function dsTepDrive(d) {
+  const f = thuMucApp(d), out = {}; const it = f.getFiles();
+  while (it.hasNext()) { const t = it.next(); out[t.getName()] = t.getDescription() || ''; }
+  return { ok: true, phien_ban: PHIEN_BAN, tep: out };
+}
+function luuTepDrive(d) {
+  const ten = String(d.ten || ''), nd = String(d.noi_dung || ''), bam = String(d.bam || '').slice(0, 80);
+  if (TEP_APP.indexOf(ten) < 0) return { ok: false, loi: 'Tên tệp không được phép: ' + ten };
+  if (!nd || nd.length > 20 * 1024 * 1024) return { ok: false, loi: 'Tệp rỗng hoặc quá lớn.' };
+  if (/\.json$/.test(ten)) { let o; try { o = JSON.parse(nd); } catch (e) { return { ok: false, loi: 'Tệp JSON hỏng.' }; }
+    if (ten !== 'phien-ban-app.json' && !(o && (o.maHoa || o.salt))) return { ok: false, loi: 'Chỉ nhận tệp đã khóa.' }; }
+  const f = thuMucApp(d), it = f.getFilesByName(ten), kieu = /\.html$/.test(ten) ? 'text/html' : 'application/json';
+  let t;
+  if (it.hasNext()) { t = it.next(); if (bam && t.getDescription() === bam) return { ok: true, khong_doi: true }; t.setContent(nd); }
+  else { t = f.createFile(Utilities.newBlob(nd, kieu, ten)); try { t.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {} }
+  if (bam) t.setDescription(bam);
+  return { ok: true, id: t.getId() };
+}
 /* Chạy tay trong trình soạn Apps Script (chọn thuGuiEmail → ▶ Chạy) để Google hỏi và cấp quyền gửi email,
    đồng thời gửi một thư thử tới chính tài khoản chủ Sheet. */
 function thuGuiEmail() {
+  DriveApp.getRootFolder();   // để Google hỏi luôn quyền Google Drive (bản nội bộ)
   const toi = Session.getEffectiveUser().getEmail();
   MailApp.sendEmail({ to: toi, subject: '[Văn phòng] Thư thử – đã cấp quyền gửi email', body: THU_THU, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
   Logger.log('Đã gửi thư thử tới ' + toi + '. Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' người nhận hôm nay.');

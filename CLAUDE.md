@@ -21,8 +21,8 @@ nguon/ban_do_99_xa.json     bản đồ 99 xã, phường (tinhthanhpho.com, CC 
 dong_goi.py                 đóng gói ra index.html, van-ban-den.html
 thu-vien/                   danh sách thư viện (package.json, package-lock.json)
 huong-dan/                  hướng dẫn sử dụng, cài đặt; huong-dan/tac-vu/ là tệp tác vụ mẫu
-.github/workflows/          dong-goi.yml (tự đóng gói), lay-van-ban-den.yml (lấy văn bản đến), lay-tin-tuc.yml (bản tin), viet-ban-tin-ai.yml (bản tin AI), bao-cao-sang.yml (báo cáo sáng 6h)
-cong-cu/                    ma-hoa-van-ban-den.mjs, tu-giao-van-phong.mjs (tự giao việc Văn phòng + email, chạy trong lay-van-ban-den.yml), lay-tin-tuc.mjs (đọc Sheet, khóa), apps-script-dong-bo.gs (dán vào Apps Script của Sheet),
+.github/workflows/          dong-goi.yml (tự đóng gói), day-len-drive.yml (bản nội bộ + dữ liệu lên Drive), lay-van-ban-den.yml (lấy văn bản đến), lay-tin-tuc.yml (bản tin), viet-ban-tin-ai.yml (bản tin AI), bao-cao-sang.yml (báo cáo sáng 6h)
+cong-cu/                    ma-hoa-van-ban-den.mjs, day-len-drive.mjs (chép tệp đã khóa lên Drive/du-lieu-app qua Apps Script), tu-giao-van-phong.mjs (tự giao việc Văn phòng + email, chạy trong lay-van-ban-den.yml), lay-tin-tuc.mjs (đọc Sheet, khóa), apps-script-dong-bo.gs (dán vào Apps Script của Sheet),
                             don-vi.mjs (danh sách, khóa đơn vị – đọc chính nguon/van_ban_den_chung.js), goi-van-ban-don-vi.mjs
 index.html, van-ban-den.html   KẾT QUẢ ĐÓNG GÓI – không sửa tay
 cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don-vi/, chu_ky.mahoa.json, ban-tin-ai.mahoa.json, bao-cao-sang.mahoa.json   tệp đã khóa – không sửa, không xóa (chu_ky.mahoa.json: chữ ký người ký, khóa bằng mật khẩu quản trị)
@@ -36,6 +36,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - Số liệu báo cáo nằm trên Google Drive, đã khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng). Mật khẩu quản trị chỉ lưu dạng băm.
 - Không dùng CDN. Không gọi dịch vụ ngoài, trừ Google Drive API đã có. Ngoại lệ đã duyệt (12/12/2026): tác vụ `viet-ban-tin-ai.yml` (quản trị bấm tay) gọi API AI Google Gemini (secret `GEMINI_API_KEY`, ưu tiên) hoặc Anthropic (secret `ANTHROPIC_API_KEY`) để viết bản tin giao ban; không gửi văn bản mật; kết quả khóa bằng mật khẩu xem.
 - Trang Văn bản đến chỉ mở link Google Drive/Docs; văn bản mật chỉ hiện nhãn.
+- **Bản nội bộ** (24/12/2026, máy mạng nội bộ chặn web): `python dong_goi.py --noi-bo <thư mục>` nhúng `cau_hinh.json` đã khóa; mở bằng tệp, đọc mọi tệp qua Drive API (`VBDC.layTep`) trong thư mục con `du-lieu-app`. Chỉ đưa lên Drive tệp đã khóa + 2 tệp app (Apps Script `luu_tep_drive` kiểm tên, kiểm đã khóa). Bản web không đổi hành vi.
 
 ## Phân quyền (mật khẩu)
 - Mục **🏛 Văn phòng** (trang Văn bản đến) chỉ mở bằng mật khẩu quản trị. Tên cán bộ Văn phòng, bảng phân công, số liệu giao việc **không đưa vào kho**: chỉ ở máy quản trị và Google Sheet (VP_PhanCong, VP_TheoDoi).

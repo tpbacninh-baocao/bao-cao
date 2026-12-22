@@ -1025,7 +1025,7 @@ function veTHDonVi(km){
 let BTAI=null;   // {ds:[...]} | {chua:true} | {loi}
 async function taiBTAI(lai){
   if(DV||!MK) return; if(BTAI&&!lai) return; BTAI={dang:true};
-  try{ const r=await fetch('ban-tin-ai.mahoa.json?t='+Date.now(),{cache:'no-store'});
+  try{ const r=await VBDC.layTep('ban-tin-ai.mahoa.json');
     if(r.status===404) BTAI={chua:true}; else if(!r.ok) BTAI={loi:'Không tải được bản tin (mã '+r.status+').'};
     else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BTAI={ds:Array.isArray(o.ban_tin)?o.ban_tin:[]}; TH.ai=Math.min(TH.ai,Math.max(0,BTAI.ds.length-1)); } }
   catch(e){ BTAI={loi:e.message==='SAI_MK'?'Bản tin được khóa bằng mật khẩu xem khác – nhờ quản trị viết lại bản tin.':'Không đọc được bản tin: '+e.message}; }
@@ -1061,7 +1061,7 @@ let BCS=null;            // {ds:[...]} | {dang} | {loi}
 const BS={chon:''};      // '' = mặc định; 'song' = tính theo số liệu mới nhất; số = báo cáo đã lưu
 async function taiBCS(lai){
   if(DV||!MK) return; if(BCS&&!lai) return; BCS={dang:true};
-  try{ const r=await fetch('bao-cao-sang.mahoa.json?t='+Date.now(),{cache:'no-store'});
+  try{ const r=await VBDC.layTep('bao-cao-sang.mahoa.json');
     if(r.status===404) BCS={ds:[]}; else if(!r.ok) BCS={ds:[],loi:'Không tải được báo cáo đã lưu (mã '+r.status+').'};
     else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:Array.isArray(o.bao_cao)?o.bao_cao:[]}; } }
   catch(e){ BCS={ds:[],loi:e.message==='SAI_MK'?'Báo cáo đã lưu được khóa bằng mật khẩu xem khác – vẫn xem được bản tính theo số liệu mới nhất.':'Không đọc được báo cáo đã lưu: '+e.message}; }
@@ -1165,7 +1165,7 @@ const LVC=new Map();   // lĩnh vực tự nhận của từng văn bản (tính
 function taiQT(){
   if(QT.cho) return QT.cho;
   QT.cho=(async()=>{
-    try{ const r=await fetch('cau_hinh.json?t='+Date.now(),{cache:'no-store'}); if(r.ok){ let o=await r.json(); if(o&&o.maHoa){ try{ o=JSON.parse(await giaiMa(o,MK)); }catch(e){ o=null; } } if(o&&typeof o==='object') QT.cfg=o; } }catch(e){}
+    try{ const r=await VBDC.layTep('cau_hinh.json'); if(r.ok){ let o=await r.json(); if(o&&o.maHoa){ try{ o=JSON.parse(await giaiMa(o,MK)); }catch(e){ o=null; } } if(o&&typeof o==='object') QT.cfg=o; } }catch(e){}
     let bm={}; try{ bm=JSON.parse(ls(BM_KEY)||'{}')||{}; }catch(e){}
     const ok=h=>h&&typeof h.hash==='string'&&typeof h.salt==='string';
     QT.h=ok(QT.cfg&&QT.cfg.qt)?QT.cfg.qt:ok(bm.qt)?bm.qt:null;
@@ -1771,13 +1771,14 @@ let DV=null;   // đơn vị đang đăng nhập bằng mật khẩu đơn vị 
 async function tai(nen,bao){
   if(!DATA&&!nen){ $('#tb').classList.remove('hidden'); $('#tb').innerHTML='<div class="trong" style="margin-top:20px">Đang tải…</div>'; }
   let o, raw;
-  try{ const r=await fetch((DV?'don-vi/'+encodeURIComponent(DV.ma)+'.vbd.json':TEP)+'?t='+Date.now(),{cache:'no-store'});
+  if(VBDC.NOI_BO&&!DV&&!await moNguonNB()) return;
+  try{ const r=DV?await fetch('don-vi/'+encodeURIComponent(DV.ma)+'.vbd.json?t='+Date.now(),{cache:'no-store'}):await VBDC.layTep(TEP);
     if(nen&&!r.ok){ if(bao) thongBao('Chưa lấy được dữ liệu (mã lỗi '+r.status+'). Thử lại sau.'); return; }
     if(r.status===404&&DV) return hienLoi('Chưa có văn bản đến của đơn vị – liên hệ Văn phòng.');
-    if(r.status===404) return hienLoi('Chưa có dữ liệu văn bản đến. Tác vụ lấy dữ liệu chưa chạy lần nào – nhờ quản trị chạy “Lấy văn bản đến” trong mục Actions của kho.');
+    if(r.status===404) return hienLoi(VBDC.NOI_BO?'Trên Google Drive (thư mục '+VBDC.TM_APP+') chưa có tệp văn bản đến – tác vụ đưa dữ liệu lên Drive chưa chạy.':'Chưa có dữ liệu văn bản đến. Tác vụ lấy dữ liệu chưa chạy lần nào – nhờ quản trị chạy “Lấy văn bản đến” trong mục Actions của kho.');
     if(!r.ok) return hienLoi('Không tải được dữ liệu (mã lỗi '+r.status+'). Hãy thử lại sau.');
     raw=await r.text(); o=JSON.parse(raw); DONG_BO=r.headers.get('last-modified')||DONG_BO;
-  }catch(e){ if(nen){ if(bao) thongBao('Không kết nối được. Kiểm tra mạng rồi thử lại.'); return; } return hienLoi('Không tải được dữ liệu. Kiểm tra mạng rồi bấm “Làm mới”.'); }
+  }catch(e){ if(nen){ if(bao) thongBao('Không kết nối được. Kiểm tra mạng rồi thử lại.'); return; } return hienLoi(VBDC.NOI_BO&&e&&e.message&&!/fetch/i.test(e.message)?e.message:'Không tải được dữ liệu. Kiểm tra mạng'+(VBDC.NOI_BO?' (máy phải vào được www.googleapis.com)':'')+' rồi bấm “Làm mới”.'); }
   lanKT=Date.now();
   if(DATA&&raw===RAW){ veDau(); if(bao) thongBao('✔ Đã là dữ liệu mới nhất (quét lúc '+esc(gioVN(DATA.cap_nhat_luc))+').',4000); return; }
   if(DV){ try{ return void napDuLieu(await VBDC.giaiMaKhoa(o,DV.khoa),MK,false,raw); }catch(e){ return nen?undefined:hienLoi('Không mở được văn bản của đơn vị.'); } }
@@ -1785,6 +1786,19 @@ async function tai(nen,bao){
   for(const mk of cu){ if(mk&&await thuMo(o,mk,false,raw)) return; }
   for(const mk of cu){ if(mk&&await thuDonVi(mk,false)) return; }
   hoiMK(o,raw);
+}
+/* Bản nội bộ (mở bằng tệp): cần mật khẩu xem để mở cấu hình gói sẵn → biết thư mục Google Drive chứa dữ liệu */
+async function moNguonNB(){
+  const cu=[MK,ssGet(XEM_SS),ls(XEM_KEY)]; try{ cu.push((JSON.parse(ls(BM_KEY)||'{}')||{}).mkXem); }catch(e){}
+  for(const mk of cu){ if(await VBDC.moNguon(mk)){ if(mk&&!MK) MK=mk; return true; } }
+  $('#tb').classList.add('hidden'); $('#nd').classList.add('hidden'); $('#khoa').classList.remove('hidden'); $('#khoaLoi').textContent=''; $('#mk').value='';
+  setTimeout(()=>{ try{ $('#mk').focus(); }catch(e){} },50);
+  const xong=async()=>{ const v=$('#mk').value; if(!v){ $('#khoaLoi').textContent='Hãy nhập mật khẩu.'; return; }
+    $('#bMo').disabled=true; $('#khoaLoi').textContent='Đang mở khóa…'; const ok=await VBDC.moNguon(v); $('#bMo').disabled=false;
+    if(!ok){ $('#khoaLoi').textContent='Mật khẩu không đúng, hãy nhập lại.'; return; }
+    MK=v; if($('#nho').checked) lsSet(XEM_KEY,v); ssSet(XEM_SS,v); $('#khoa').classList.add('hidden'); tai(); };
+  $('#bMo').onclick=xong; $('#mk').onkeydown=e=>{ if(e.key==='Enter') xong(); };
+  return false;
 }
 /* Mật khẩu đơn vị: mở khóa thông tin đơn vị (khoa_don_vi.json) rồi tải văn bản của riêng đơn vị */
 async function thuDonVi(mk,nho){
@@ -1837,7 +1851,7 @@ function hoiMK(o,raw){
 setInterval(()=>{ if(DATA&&document.visibilityState==='visible') tai(true); },CHU_KY);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&DATA&&Date.now()-lanKT>60000) tai(true); });
 window.VBD_TEST={get DS(){return DS;}, get F(){return F;}, get UI(){return UI;}, ve, loc, moCT};
-tai();
+tai(); VBDC.baoBanMoi();
 })();
 </script>
 </body>

@@ -57,4 +57,5 @@ Lưu ý:
 - Mạng vào được `drive.google.com` **chưa chắc** đã vào được `www.googleapis.com`. App đọc Drive qua `www.googleapis.com`, nên địa chỉ này phải được mở riêng.
 - Nếu mạng dùng máy chủ trung gian (proxy) có giải mã HTTPS, phải để trình duyệt tin chứng chỉ của proxy. Thường bộ phận CNTT đã cài sẵn chứng chỉ này.
 - Kiểm tra sau khi mở: trên máy để bàn, mở app → nhập mật khẩu xem. Thấy số liệu và dòng *"kiểm tra lúc …"* là đồng bộ Drive được. Mở trang Văn bản đến, thấy danh sách là được.
-- Mở thẳng tệp `index.html` từ ổ đĩa (không qua web) thì **chưa dùng được**: trình duyệt không cho trang đọc các tệp cấu hình, văn bản đến đi kèm.
+- Mở thẳng tệp `index.html` thường từ ổ đĩa thì không đọc được văn bản đến.
+- **Quản trị mạng không mở được trang GitHub:** dùng **bản nội bộ** (2 tệp tải từ thư mục `du-lieu-app` trên Drive, mọi dữ liệu đọc qua Google Drive). Xem `huong-dan/HUONG_DAN_BAN_NOI_BO.md`. Chỉ cần máy vào được `www.googleapis.com` (và `drive.google.com` để tải tệp).

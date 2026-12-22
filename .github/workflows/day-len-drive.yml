@@ -1,0 +1,59 @@
+name: Bản nội bộ lên Google Drive
+
+# Bản nội bộ cho máy ở mạng nội bộ chặn trang web (chỉ vào được Google): đóng gói app có sẵn cấu hình đã khóa
+# (python dong_goi.py --noi-bo), rồi chép app + các tệp dữ liệu đã khóa lên thư mục "du-lieu-app" trong thư mục
+# Google Drive số liệu, qua Apps Script của Sheet. Dữ liệu văn bản đến còn được chép mỗi lần tác vụ
+# "Lấy văn bản đến" chạy (20 phút/lần). Tác vụ này chạy khi mã nguồn, cấu hình đổi; và 3 lần/ngày cho chắc.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'nguon/**'
+      - 'dong_goi.py'
+      - 'cau_hinh.json'
+      - 'chu_ky.mahoa.json'
+      - 'thu-vien/package.json'
+      - 'thu-vien/package-lock.json'
+      - 'cong-cu/day-len-drive.mjs'
+  schedule:
+    - cron: '15 23,5,10 * * *'   # 6:15, 12:15, 17:15 giờ Việt Nam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: day-len-drive
+  cancel-in-progress: true
+
+jobs:
+  day-len:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cài thư viện đúng phiên bản đã khóa
+        working-directory: thu-vien
+        run: npm ci --ignore-scripts
+
+      - name: Đóng gói bản nội bộ
+        run: python dong_goi.py --noi-bo "$RUNNER_TEMP/noi-bo"
+
+      - name: Đưa lên Google Drive
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
+        run: |
+          node cong-cu/day-len-drive.mjs "$RUNNER_TEMP/noi-bo/index.html" "$RUNNER_TEMP/noi-bo/van-ban-den.html" \
+            van-ban-den.mahoa.json tin-tuc.mahoa.json bao-cao-sang.mahoa.json ban-tin-ai.mahoa.json chu_ky.mahoa.json \
+            "$RUNNER_TEMP/noi-bo/phien-ban-app.json"

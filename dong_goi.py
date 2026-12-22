@@ -6,9 +6,17 @@ Tạo 2 tệp ở thư mục gốc của kho (GitHub Pages phục vụ trực ti
   van-ban-den.html  trang Văn bản đến
 
 Chạy:  cd thu-vien && npm ci --ignore-scripts && cd .. && python dong_goi.py
+
+Bản nội bộ (mở bằng tệp ở máy mạng nội bộ chặn trang web, dữ liệu lấy từ Google Drive):
+  python dong_goi.py --noi-bo <thư mục ra> [--cau-hinh <tệp cau_hinh.json>]
+  → <thư mục ra>/index.html, van-ban-den.html (nhúng cau_hinh.json đã khóa), phien-ban-app.json.
+  Không ghi đè 2 tệp ở thư mục gốc. Tác vụ day-len-drive.yml tạo và đưa bản này lên Drive.
 Trên GitHub, tác vụ .github/workflows/dong-goi.yml tự chạy khi mã nguồn trên nhánh main thay đổi.
 """
 import base64
+import datetime
+import hashlib
+import json
 import pathlib
 import sys
 
@@ -53,8 +61,23 @@ def gan_vbdc(html, ten):
     return html.replace(ma, doc(VBDC).replace("</script", "<\\/script"))
 
 
+def noi_bo(html, cau_hinh, ban):
+    """Chuyển một trang đã đóng gói thành bản nội bộ: nhúng cấu hình đã khóa, số hiệu bản."""
+    for ma, gt in (("/*@@CAU_HINH@@*/null", cau_hinh), ("/*@@BAN@@*/''", json.dumps(ban))):
+        assert html.count(ma) == 1, f"thiếu ô {ma}"
+        html = html.replace(ma, gt)
+    return html.replace("/*@@NOI_BO@@*/false", "true")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    ra_nb = cau_hinh_p = None
+    a = sys.argv[1:]
+    if "--noi-bo" in a:
+        ra_nb = pathlib.Path(a[a.index("--noi-bo") + 1]).resolve()
+        cau_hinh_p = pathlib.Path(a[a.index("--cau-hinh") + 1]) if "--cau-hinh" in a else GOC / "cau_hinh.json"
+        ch = json.loads(cau_hinh_p.read_text(encoding="utf-8"))
+        assert ch.get("maHoa") and ch.get("du"), "cau_hinh.json phải là bản đã khóa bằng mật khẩu xem"
     for p in [*THU_VIEN.values(), FONT_DIR]:
         if not p.exists():
             sys.exit(f"Thiếu thư viện: {p}. Hãy chạy: cd thu-vien && npm ci --ignore-scripts")
@@ -69,8 +92,18 @@ def main():
         ma = f"/*@@LIB:{ten}@@*/"
         assert ma in html, ma
         html = html.replace(ma, f"\n/* {ten} – {p.name} */\n" + js + "\n")
-    ghi(GOC / "index.html", html)
-    ghi(GOC / "van-ban-den.html", gan_vbdc(doc(NGUON / "van-ban-den.html"), "van-ban-den.html"))
+    vbd = gan_vbdc(doc(NGUON / "van-ban-den.html"), "van-ban-den.html")
+    if ra_nb is None:
+        ghi(GOC / "index.html", html)
+        ghi(GOC / "van-ban-den.html", vbd)
+        return
+    ch = json.dumps(json.loads(cau_hinh_p.read_text(encoding="utf-8")), separators=(",", ":")).replace("</", "<\\/")
+    ban = hashlib.sha256((html + vbd + ch).encode("utf-8")).hexdigest()[:12]
+    ra_nb.mkdir(parents=True, exist_ok=True)
+    ghi(ra_nb / "index.html", noi_bo(html, ch, ban))
+    ghi(ra_nb / "van-ban-den.html", noi_bo(vbd, ch, ban))
+    luc = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
+    ghi(ra_nb / "phien-ban-app.json", json.dumps({"ban": ban, "luc": luc.strftime("%H:%M %d/%m/%Y")}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
