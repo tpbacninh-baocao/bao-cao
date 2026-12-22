@@ -4,10 +4,11 @@ name: Lấy văn bản đến
 # rồi ghi van-ban-den.mahoa.json vào kho này để trang "Văn bản đến" đọc.
 on:
   schedule:
-    # Dự phòng: kho theo-doi-van-ban gọi ngay tác vụ này sau mỗi lần quét (9:40, 12:40, 16:40 giờ Việt Nam)
-    - cron: '10 3 * * *'    # 10:10 giờ Việt Nam
-    - cron: '10 6 * * *'    # 13:10 giờ Việt Nam
-    - cron: '10 10 * * *'   # 17:10 giờ Việt Nam
+    # Kho theo-doi-van-ban KHÔNG tự gọi tác vụ này, và lịch của GitHub hay chạy trễ nhiều giờ (22/12/2026: lịch
+    # 10:10 chưa chạy đến chiều). Vì vậy kiểm tra 20 phút/lần từ 6h đến 22h59 giờ Việt Nam; lần nào sổ không đổi
+    # thì bước mã hóa báo KHONG-DOI và không ghi gì vào kho (mỗi lần chạy chỉ vài giây).
+    - cron: '7,27,47 0-15 * * *'   # 7:07 → 22:47 giờ Việt Nam
+    - cron: '7,27,47 23 * * *'     # 6:07 → 6:47 giờ Việt Nam
   workflow_dispatch:
 
 permissions:
