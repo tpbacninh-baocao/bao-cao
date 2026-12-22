@@ -28,6 +28,8 @@
    - kéo xuống mục Google Drive → **📄 Tạo file cau_hinh.json** → tải tệp đó lên GitHub **thay tệp cũ** (để mọi máy dùng chung; tệp đã khóa bằng mật khẩu xem).
 
 > Sửa mã Apps Script sau này: **Triển khai → Quản lý các bản triển khai → ✏ → Phiên bản: Mới → Triển khai** (giữ nguyên URL).
+>
+> **22/12/2026 – mục 🏛 Văn phòng:** dán lại toàn bộ `cong-cu/apps-script-dong-bo.gs` rồi triển khai **phiên bản mới** như trên. Apps Script tự tạo trang `VP_PhanCong` (bảng phân công cán bộ Văn phòng) và `VP_TheoDoi` (giao việc, tiến độ từng văn bản). Không sửa tay cột "Dữ liệu (app)".
 
 ## Bước 3. Cho tác vụ AI đánh giá tin (tùy chọn, nên làm)
 - Mở tác vụ đã lên lịch thu thập tin, thêm đoạn hướng dẫn trong `huong-dan/tac-vu/danh-gia-tin-tuc.md`.

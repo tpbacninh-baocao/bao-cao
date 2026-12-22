@@ -13,8 +13,13 @@
  *  4. Trong app: ⚙ Cài đặt → Đồng bộ Google Sheet → dán URL và MA_BI_MAT → Thử kết nối → Tạo file cau_hinh.json.
  * Cột có danh sách thả xuống (VD Lãnh đạo chủ trì, Phòng chủ trì): tự chọn mục khớp; bản đầy đủ ghi ở cột “… (app)”.
  * Mã bí mật chỉ nằm trong cau_hinh.json đã khóa bằng mật khẩu xem – người không có mật khẩu xem không gọi được.
+ * Mục 🏛 Văn phòng (trang Văn bản đến, chỉ quản trị): tự tạo trang VP_PhanCong (bảng phân công cán bộ Văn phòng)
+ * và VP_TheoDoi (giao việc, tiến độ từng văn bản Văn phòng chủ trì). Cập nhật tệp này: dán lại toàn bộ → Lưu →
+ * Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản: Phiên bản mới → Triển khai (giữ nguyên URL).
  */
-const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy' };
+const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_TheoDoi', VPPC: 'VP_PhanCong' };
+const COT_VP = ['Khóa', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
+  'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -32,10 +37,13 @@ function doPost(e) {
     if (yc.loai === 'nhatky') return traVe(ghiNhatKy(yc.du));
     if (yc.loai === 'doc_nhatky') return traVe(docNhatKy());
     if (yc.loai === 'doc') return traVe(docTatCa());
+    if (yc.loai === 'doc_vp') return traVe(docVP());
     const khoa = LockService.getDocumentLock(); khoa.waitLock(20000);
     try {
       if (yc.loai === 'hop') return traVe(ghiHop(yc.du || {}, yc.nguoi));
       if (yc.loai === 'chidao') return traVe(ghiChiDao(yc.du || {}, yc.nguoi));
+      if (yc.loai === 'ghi_vp') return traVe(ghiVP(yc.du, yc.nguoi));
+      if (yc.loai === 'ghi_pc_vp') return traVe(ghiPCVP(yc.du || {}, yc.nguoi));
     } finally { khoa.releaseLock(); }
     return traVe({ ok: false, loi: 'Không rõ yêu cầu: ' + yc.loai });
   } catch (x) { return traVe({ ok: false, loi: 'Lỗi Apps Script: ' + x.message }); }
@@ -148,4 +156,56 @@ function docNhatKy() {
   const s = trangNK(); const n = s.getLastRow(); if (n < 2) return { ok: true, nhat_ky: [] };
   const tu = Math.max(2, n - 4999); const v = s.getRange(tu, 1, n - tu + 1, COT_NK.length).getValues();
   return { ok: true, nhat_ky: v.map(r => ({ luc: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), vai: r[1], dv: r[2], hd: r[3], ct: r[4], tb: r[5], td: r[6], ph: r[7] })) };
+}
+
+/* ---------- Văn phòng: theo dõi giao việc văn bản đến (VP_TheoDoi), bảng phân công (VP_PhanCong) ---------- */
+function trangVP(ten, dau) {
+  const ss = SpreadsheetApp.getActive(); let s = ss.getSheetByName(ten);
+  if (!s) { s = ss.insertSheet(ten); if (dau) { s.getRange(1, 1, 1, dau.length).setValues([dau]).setFontWeight('bold'); s.setFrozenRows(1); } }
+  return s;
+}
+function docVP() {
+  const out = { ok: true, theo_doi: [], phan_cong: null };
+  const ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(TRANG.VP);
+  if (s && s.getLastRow() > 1) {
+    const n = s.getLastRow() - 1, c = COT_VP.length, v = s.getRange(2, c, n, 1).getValues();
+    v.forEach(r => { try { const o = JSON.parse(r[0]); if (o && o.k) out.theo_doi.push(o); } catch (x) {} });
+  }
+  const p = ss.getSheetByName(TRANG.VPPC);
+  if (p) { try { const o = JSON.parse(String(p.getRange(1, 2).getValue() || '')); if (o && Array.isArray(o.can_bo)) out.phan_cong = o; } catch (x) {} }
+  return out;
+}
+function ghiVP(ds, nguoi) {
+  if (!Array.isArray(ds) || !ds.length) return { ok: true, ghi: 0 };
+  ds = ds.slice(0, 300);
+  const s = trangVP(TRANG.VP, COT_VP), c = COT_VP.length, n = s.getLastRow();
+  const khoa = n > 1 ? s.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
+  let ghi = 0;
+  ds.forEach(o => {
+    const r = o && o.rec, h = (o && o.hien) || {}; if (!r || !r.k) return;
+    const json = JSON.stringify(r); if (json.length > 45000) return;
+    const dong = [String(r.k), h.so, h.ngay_nhan, h.trich_yeu, h.han, h.linh_vuc, h.lanh_dao, h.chu_tri, h.phoi_hop, h.han_giao, h.trang_thai, h.tien_do,
+      h.ghi_chu, h.nhac, r.nguoi || nguoi || '', r.luc ? new Date(r.luc) : new Date()].map((x, i) => i === 15 ? x : an(x == null ? '' : x)).concat([json]);
+    let i = khoa.indexOf(String(r.k)), hang;
+    if (i >= 0) {   // bản trên Sheet mới hơn thì giữ (hai máy sửa cùng lúc)
+      try { const cu = JSON.parse(s.getRange(i + 2, c).getValue()); if (cu && cu.luc && r.luc && String(cu.luc) > String(r.luc)) return; } catch (x) {}
+      hang = i + 2;
+    } else { hang = s.getLastRow() + 1; khoa.push(String(r.k)); }
+    s.getRange(hang, 1, 1, c).setValues([dong]); ghi++;
+  });
+  if (s.getLastRow() > 1) s.getRange(2, 16, s.getLastRow() - 1, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  return { ok: true, ghi: ghi };
+}
+function ghiPCVP(d, nguoi) {
+  const pc = d.pc; if (!pc || !Array.isArray(pc.can_bo)) return { ok: false, loi: 'Bảng phân công không đúng khuôn dạng.' };
+  const json = JSON.stringify(pc); if (json.length > 45000) return { ok: false, loi: 'Bảng phân công quá lớn.' };
+  const s = trangVP(TRANG.VPPC, null), h = d.hien || {};
+  s.clear();
+  s.getRange(1, 1, 1, 3).setValues([['Dữ liệu (app) – không sửa tay', json, 'Cập nhật: ' + an(nguoi || '') + ' ' + Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm')]]);
+  let hang = 3;
+  const bang = (dau, ds) => { if (!ds || !ds.length) return; s.getRange(hang, 1, 1, dau.length).setValues([dau]).setFontWeight('bold');
+    s.getRange(hang + 1, 1, ds.length, dau.length).setValues(ds.map(r => dau.map((_, j) => an(r[j] == null ? '' : r[j])))); hang += ds.length + 2; };
+  bang(['Mã', 'Họ và tên', 'Chức vụ', 'Vai trò'], (h.can_bo || []).slice(0, 200));
+  bang(['Mã lĩnh vực', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp'], (h.linh_vuc || []).slice(0, 100));
+  return { ok: true };
 }

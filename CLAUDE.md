@@ -38,6 +38,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - Trang Văn bản đến chỉ mở link Google Drive/Docs; văn bản mật chỉ hiện nhãn.
 
 ## Phân quyền (mật khẩu)
+- Mục **🏛 Văn phòng** (trang Văn bản đến) chỉ mở bằng mật khẩu quản trị. Tên cán bộ Văn phòng, bảng phân công, số liệu giao việc **không đưa vào kho**: chỉ ở máy quản trị và Google Sheet (VP_PhanCong, VP_TheoDoi).
 - **Mật khẩu xem** = lãnh đạo (toàn bộ). **Mật khẩu đơn vị** (21 đơn vị, `VBDC.DS_DON_VI`) = chỉ dữ liệu đơn vị mình; không chỉ đạo, phân công, nhập, cài đặt. **Mật khẩu quản trị** = nhập, cài đặt, xuất.
 - Dữ liệu đơn vị khóa bằng khóa riêng = HMAC-SHA256(mã gốc, "bao-cao-don-vi|<MÃ>"); mã gốc ở secret `MA_GOC_DON_VI`, máy quản trị, `cau_hinh.json` (đã khóa). Không bao giờ đưa số liệu đơn vị khác vào gói của một đơn vị (chỉ giá trị của mình + thứ hạng, số đơn vị).
 - Nhật ký đăng nhập, sử dụng: trang NhatKy qua Apps Script (`MA_NHAT_KY` chỉ ghi được nhật ký).

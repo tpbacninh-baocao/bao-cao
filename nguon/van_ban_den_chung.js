@@ -433,6 +433,63 @@ function baoCaoSang(DS,hom,opts){
   h+='<p style="margin:12px 0 0;font-size:10pt;font-style:italic">'+(opts.song?'Báo cáo tính tại thời điểm xem':'Báo cáo tự lập lúc 6h sáng')+' từ Sổ theo dõi văn bản đến. Đơn vị chủ trì ghi "(dự kiến)" là chưa được Văn phòng xác nhận. Văn bản mật không nêu nội dung.</p>';
   return {tieu, html:h, text:tx.join('\n'), so};
 }
+/* ---------- VĂN PHÒNG: lĩnh vực công tác (QĐ 3736/QĐ-CT và thông báo phân công của Văn phòng) → gợi ý lãnh đạo, cán bộ ----------
+   Tên cán bộ KHÔNG nằm ở đây (kho công khai): danh sách cán bộ và bảng lĩnh vực → cán bộ nằm trong phan-cong-vp.mahoa.json (đã khóa).
+   pc = {can_bo:[{ma,ten,chuc_vu,lanh_dao}], linh_vuc:{<mã>:{lanh_dao,chu_tri,phoi_hop:[]}}, mac_dinh:{lanh_dao,chu_tri}} */
+const LV_VP=[
+  ['tong-hop','Tổng hợp, chương trình công tác, báo cáo giao ban, sơ kết, tổng kết',['chương trình công tác','kế hoạch công tác','giao ban','sơ kết','tổng kết','tình hình thực hiện nhiệm vụ','kết quả thực hiện nhiệm vụ','nhiệm vụ trọng tâm','phương hướng nhiệm vụ','tổng hợp báo cáo','đề cương báo cáo','bài phát biểu','tham luận','báo cáo chung']],
+  ['hop-hoi-nghi','Hội nghị, cuộc họp, lịch làm việc của lãnh đạo',['hội nghị','cuộc họp','giấy mời','lịch công tác','lịch làm việc','thông báo kết luận','kết luận cuộc họp','dự họp','chuẩn bị hội nghị']],
+  ['theo-doi','Theo dõi, đôn đốc nhiệm vụ lãnh đạo giao; đề án, chuyên đề',['ý kiến chỉ đạo','giao nhiệm vụ','đôn đốc','mức độ hoàn thành nhiệm vụ','khảo sát đánh giá','theo dõi tiến độ','đề án','chuyên đề','kết luận của']],
+  ['truyen-thong','Báo chí, truyền thông, trang thông tin điện tử',['báo chí','truyền thông','tuyên truyền','trang thông tin điện tử','cổng thông tin điện tử','phóng viên','thông cáo báo chí','đường dây nóng','phát thanh','truyền hình']],
+  ['chuyen-doi-so','Chuyển đổi số, cải cách hệ thống thuế đến năm 2030',['chuyển đổi số','đề án 06','cải cách hệ thống thuế','chính phủ số','hiện đại hóa','kinh tế số']],
+  ['cntt','Ứng dụng công nghệ thông tin của Văn phòng',['ứng dụng','phần mềm','biên lai điện tử','văn bản điện tử','chữ ký số','hệ thống thông tin','công nghệ thông tin','tài khoản người dùng','an toàn thông tin','an ninh mạng']],
+  ['cchc','Cải cách hành chính, kiểm soát thủ tục hành chính, PCI, DDCI',['cải cách hành chính','thủ tục hành chính','kiểm soát thủ tục','tthc','pci','ddci','năng lực cạnh tranh','môi trường đầu tư kinh doanh','môi trường kinh doanh','par index','sipas']],
+  ['pakn','Phản ánh, kiến nghị trên Cổng Dịch vụ công quốc gia',['phản ánh kiến nghị','cổng dịch vụ công quốc gia','dịch vụ công quốc gia','pakn']],
+  ['mot-cua','Bộ phận một cửa, tiếp nhận và trả kết quả hồ sơ',['một cửa','liên thông','tiếp nhận hồ sơ','trả kết quả','sự hài lòng','bộ phận tiếp nhận','dịch vụ công trực tuyến']],
+  ['noi-quy','Nội quy, quy chế làm việc, kỷ cương hành chính',['nội quy','quy chế làm việc','quy chế hoạt động','văn hóa công sở','kỷ luật kỷ cương','kỷ cương hành chính','đạo đức công vụ']],
+  ['van-thu','Văn thư, lưu trữ, hồ sơ công việc',['văn thư','lưu trữ','hồ sơ công việc','chỉnh lý','con dấu','sổ công văn','danh mục hồ sơ','tài liệu lưu trữ','nộp lưu']],
+  ['bao-mat','Bảo vệ bí mật nhà nước',['bí mật nhà nước','bảo vệ bí mật','tài liệu mật','độ mật']],
+  ['tai-chinh','Dự toán, quyết toán, kinh phí, chi ngân sách nội bộ',['dự toán chi','dự toán ngân sách','phân bổ dự toán','giao dự toán','kinh phí','quyết toán','chi ngân sách','giải ngân','kiểm soát chi','công khai tài chính','công khai dự toán','chi tiêu nội bộ','kế toán','kho bạc','báo cáo tài chính','tài chính nội bộ','chi thường xuyên','ngân sách nội bộ']],
+  ['luong','Tiền lương, thu nhập, phụ cấp của công chức',['tiền lương','bảng lương','nâng lương','phụ cấp','làm thêm giờ','thu nhập tăng thêm','chế độ chính sách','thuế thu nhập cá nhân của công chức']],
+  ['bhxh','Bảo hiểm xã hội, bảo hiểm y tế',['bảo hiểm xã hội','bhxh','bảo hiểm y tế','bhyt','bảo hiểm thất nghiệp']],
+  ['tiet-kiem','Thực hành tiết kiệm, chống lãng phí',['tiết kiệm','chống lãng phí','thực hành tiết kiệm','thtk','tiết kiệm điện','sử dụng năng lượng']],
+  ['tai-san','Tài sản công, công cụ dụng cụ, mua sắm, sửa chữa',['tài sản công','tài sản','công cụ dụng cụ','kiểm kê','thanh lý','điều chuyển tài sản','sắp xếp lại','xử lý tài sản','mua sắm','trang thiết bị','sửa chữa','máy móc thiết bị','nhà đất']],
+  ['xdcb','Đầu tư xây dựng cơ bản, đấu thầu, trụ sở',['xây dựng cơ bản','đầu tư xây dựng','dự án đầu tư','công trình','đấu thầu','nhà thầu','lựa chọn nhà thầu','quyết toán vốn đầu tư','vốn đầu tư công','đầu tư công','trụ sở làm việc','cải tạo','xdcb']],
+  ['an-chi','Ấn chỉ, tem điện tử rượu, thuốc lá',['ấn chỉ','tem điện tử','tem rượu','tem thuốc lá','biên lai thu','hóa đơn giấy','kho ấn chỉ']],
+  ['thi-dua','Thi đua, khen thưởng, kỷ luật',['thi đua','khen thưởng','danh hiệu','bằng khen','giấy khen','chiến sĩ thi đua','kỷ luật','đánh giá xếp loại','xếp loại']],
+  ['ke-khai','Kê khai tài sản, thu nhập',['kê khai tài sản','tài sản thu nhập','minh bạch tài sản']],
+  ['an-ninh','PCCC, phòng chống thiên tai, an ninh trật tự, quốc phòng',['phòng cháy','chữa cháy','pccc','thiên tai','lụt bão','cứu nạn','an ninh trật tự','an ninh tổ quốc','bảo vệ an ninh','ma túy','mại dâm','an toàn thực phẩm','vệ sinh thực phẩm','tác hại thuốc lá','cơ quan văn hóa','dân quân','tự vệ','quân sự','quốc phòng','nước sạch','bảo vệ môi trường','an toàn giao thông']],
+  ['hanh-chinh','Lễ tân, khánh tiết, hậu cần, nghỉ lễ, treo cờ, xe',['lễ tân','khánh tiết','treo cờ','nghỉ lễ','lịch nghỉ','nghỉ tết','trực tết','trực lễ','hiếu hỉ','trang phục','điều động xe','xe ô tô','bếp ăn','vệ sinh môi trường','đón tiếp','phòng họp','hội trường']],
+  ['iso','Áp dụng hệ thống quản lý chất lượng ISO 9001',['iso','hệ thống quản lý chất lượng']],
+  ['gop-y','Tham gia ý kiến dự thảo văn bản, quy trình, chính sách',['dự thảo','xin ý kiến','góp ý','tham gia ý kiến','lấy ý kiến']],
+  ['dang','Công tác Đảng, đoàn thể',['đảng ủy','chi bộ','đảng viên','công tác đảng','nghị quyết đại hội','công đoàn','đoàn thanh niên','đoàn viên','cựu chiến binh','hội phụ nữ','dân vận','học tập và làm theo']],
+  ['to-chuc','Tổ chức, đào tạo công chức của Văn phòng',['quy hoạch','bổ nhiệm','luân chuyển','điều động công chức','biên chế','tuyển dụng','đào tạo','bồi dưỡng','tập huấn']],
+].map(([ma,ten,tu])=>({ma, ten, tu:tu.map(k=>({k, n:' '+norm(k).replace(/[^a-z0-9]+/g,' ').trim()+' '}))}));
+const LV_VP_KHAC={ma:'khac', ten:'Việc khác (Chánh Văn phòng phân công)', tu:[]};
+const LV_VP_YEU={'gop-y':0.5,'hop-hoi-nghi':0.6,'tai-san':0.9};   // lĩnh vực chỉ nói “dạng” văn bản: tính nhẹ hơn
+const lvVP=ma=>LV_VP.find(x=>x.ma===ma)||LV_VP_KHAC;
+const chuVP=s=>' '+norm(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+/* Văn bản → lĩnh vực Văn phòng: so từ khóa trên lĩnh vực (×3), trích yếu (×2), tóm tắt, việc phải làm, nhiệm vụ (×1).
+   Từ khóa nằm trong một từ khóa dài hơn đã khớp (VD “tài sản” trong “kê khai tài sản”) thì bỏ. */
+function lvVanBan(v){
+  if(!v||v.mat) return {ma:'khac', ten:LV_VP_KHAC.ten, diem:0, khop:[], tin:'thap'};
+  const truong=[[v.linh_vuc,3],[v.trich_yeu,2],[v.tom_tat,1],[(v.viec_phai_lam||[]).join(' . '),1],[(v.nhiem_vu||[]).map(n=>n&&n.noi_dung).join(' . '),1],[(v.noi_dung_bao_cao||[]).map(b=>b&&b.noi_dung).join(' . '),1]];
+  const diem={}, khop={};
+  for(const [s,w] of truong){ if(!s) continue; const t=chuVP(s); const m=[];
+    LV_VP.forEach(l=>l.tu.forEach(x=>{ if(t.includes(x.n)) m.push({l:l.ma, x}); }));
+    m.filter(a=>!m.some(b=>b!==a&&b.x.n.length>a.x.n.length&&b.x.n.includes(a.x.n))).forEach(a=>{ diem[a.l]=(diem[a.l]||0)+w*(LV_VP_YEU[a.l]||1); (khop[a.l]=khop[a.l]||new Set()).add(a.x.k); }); }
+  if(v.cuoc_hop) diem['hop-hoi-nghi']=(diem['hop-hoi-nghi']||0)+2;
+  const xep=Object.keys(diem).sort((a,b)=>diem[b]-diem[a]||LV_VP.findIndex(x=>x.ma===a)-LV_VP.findIndex(x=>x.ma===b));
+  if(!xep.length) return {ma:'khac', ten:LV_VP_KHAC.ten, diem:0, khop:[], tin:'thap'};
+  const a=xep[0], d=diem[a];
+  return {ma:a, ten:lvVP(a).ten, diem:Math.round(d*10)/10, khop:[...(khop[a]||[])].slice(0,4), tin:d>=4?'cao':d>=2?'vua':'thap', phu:xep.slice(1,3).map(m=>({ma:m, ten:lvVP(m).ten}))};
+}
+/* Gợi ý người: theo bảng phân công (pc). Trả về mã cán bộ. */
+function goiYVP(v,pc,ma){
+  const lv=ma?{ma, ten:lvVP(ma).ten, diem:0, khop:[], tin:'cao'}:lvVanBan(v);
+  const p=pc&&pc.linh_vuc||{}, md=pc&&pc.mac_dinh||{}; const r=p[lv.ma]||{};
+  return {lv, ld:r.lanh_dao||md.lanh_dao||'', cb:r.chu_tri||md.chu_tri||'', ph:(r.phoi_hop||[]).filter(Boolean)};
+}
 /* Bọc thành một trang hoàn chỉnh (in, lưu PDF, mở bằng Word) */
 function trangIn(tieu,than,word){
   return '<!DOCTYPE html><html lang="vi"'+(word?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':'')+'><head><meta charset="utf-8"><title>'+esc(tieu)+'</title>'+
@@ -454,5 +511,5 @@ async function saoChep(t){ try{ await navigator.clipboard.writeText(t); return t
 
 g.VBDC={phienBan:1, esc, boDau, norm, homNay, dmy, dm, soNgay, congNgay, thu, THU, THU_N, ngayLam, luiNgayLam, dauTuan, cuoiTuan, kyBaoCao,
   maDV, khoaDV, tenKhoa, TEN_DV, DS_PHONG, DS_DON_VI, dvLienQuan, moKhoaDonVi, coTepKhoaDV, giaiMaKhoa, maHoaKhoa, khoaTuGoc, b64e, b64d, chuanBi, dsViec, dsHop, ttHan, goiY, ngayBatDau, lichViec, thongKeDV, nhanDinh, soKH, laKhanCao,
-  LOAI_BC, baoCao, baoCaoSang, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
+  LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, LOAI_BC, baoCao, baoCaoSang, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
 })(window);
