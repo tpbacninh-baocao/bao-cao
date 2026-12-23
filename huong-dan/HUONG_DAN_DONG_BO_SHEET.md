@@ -7,7 +7,9 @@
 - Chưa làm bước 2 thì phân công, chỉ đạo **chỉ lưu trên máy** đang dùng (vẫn tạo ảnh, gửi Zalo/mail được).
 
 ## Bước 1. Cho tác vụ "Lấy tin tức" đọc Sheet (5 phút)
-1. Mở Sheet "Bản tin nhanh" → **Chia sẻ** → *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết – Người xem** (đang để như vậy thì bỏ qua).
+> **Từ 23/12/2026 không mở link Sheet nữa:** app đọc qua Apps Script. Làm theo `huong-dan/HUONG_DAN_KHOA_SHEET.md`; các mục 1–3 dưới đây chỉ còn để tham khảo cách cũ.
+
+1. ~~Mở Sheet cho bất kỳ ai có đường liên kết~~ – **không làm**, để Sheet ở chế độ **Hạn chế**.
 2. Sao chép **mã Sheet**: đoạn giữa `/d/` và `/edit` trong link.
 3. Trên GitHub, kho `bao-cao` → **Settings → Secrets and variables → Actions → New repository secret**:
    - Name: `SHEET_TIN_TUC_ID` · Secret: dán mã Sheet → **Add secret**.
@@ -50,6 +52,6 @@
 - Nút **📤 Chia sẻ**: trên điện thoại mở bảng chia sẻ (Zalo, Mail…) kèm ảnh; trên máy tính dùng **📋 Sao chép ảnh** rồi dán (Ctrl+V) vào Zalo PC.
 
 ## An toàn
-- Sheet chỉ cần quyền **xem** bằng link; quyền **ghi** đi qua Apps Script và cần `MA_BI_MAT`.
+- Sheet để **Hạn chế**; đọc và ghi đều đi qua Apps Script và cần `MA_BI_MAT`.
 - `MA_BI_MAT` chỉ nằm trong `cau_hinh.json` **đã khóa bằng mật khẩu xem**. Lộ mật khẩu xem thì đổi cả `MA_BI_MAT` (Thuộc tính tập lệnh) và tạo lại `cau_hinh.json`.
 - Apps Script tự chặn ô bắt đầu bằng `= + - @` (chống chèn công thức).

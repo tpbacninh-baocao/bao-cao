@@ -22,13 +22,15 @@
  * (đổi người nhận: thuộc tính EMAIL_BAO_CAO_SANG = các email cách nhau dấu phẩy; ghi "khong" để tắt).
  * Đồng hồ hẹn giờ (tùy chọn): thuộc tính GH_TOKEN = mã GitHub chỉ có quyền Actions của kho bao-cao → chạy hàm caiHenGio một lần.
  * Khi đó các tác vụ GitHub chạy đúng giờ và quản trị bấm "Lấy ngay", "Viết bản tin" ngay trong app. Xem HUONG_DAN_TU_DONG.md.
+ * Khóa Sheet (bản 2026-12-27): tác vụ "Lấy tin tức" đọc tin, lịch họp, chỉ đạo qua đây (lệnh doc_tin) nên Sheet KHÔNG cần mở
+ * "Bất kỳ ai có đường liên kết" nữa. Dán bản này, triển khai phiên bản mới rồi mới chuyển Sheet sang "Hạn chế".
  * Thư gửi từ tài khoản chủ Sheet, chỉ tới email trong bảng phân công; nội dung lấy từ trang VP_TheoDoi.
  */
 const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_TheoDoi', VPPC: 'VP_PhanCong' };
 const COT_VP = ['Khóa', 'Vai trò Văn phòng', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
   'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Email đã gửi', 'Link văn bản', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
 const COT_JSON = 'Dữ liệu (app) – không sửa tay';
-const PHIEN_BAN = '2026-12-25';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
+const PHIEN_BAN = '2026-12-27';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -46,6 +48,7 @@ function doPost(e) {
     if (yc.loai === 'nhatky') return traVe(ghiNhatKy(yc.du));
     if (yc.loai === 'doc_nhatky') return traVe(docNhatKy());
     if (yc.loai === 'doc') return traVe(docTatCa());
+    if (yc.loai === 'doc_tin') return traVe(docTin(yc.du || {}));
     if (yc.loai === 'doc_vp') return traVe(docVP());
     if (yc.loai === 'chay_tac_vu') return traVe(chayTacVu(yc.du || {}));
     if (yc.loai === 'ds_tep_drive') return traVe(dsTepDrive(yc.du || {}));
@@ -83,6 +86,22 @@ function docTatCa() {
   const gioiHan = new Date(); gioiHan.setDate(gioiHan.getDate() - 90);
   const hop = docTrang(TRANG.HOP).filter(o => { const k = Object.keys(o).find(x => boDau(x) === 'ngay hop'); const m = k && String(o[k]).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return !m || new Date(+m[3], +m[2] - 1, +m[1]) >= gioiHan; });
   return { ok: true, lanh_dao: docTrang(TRANG.LD), lich_hop: hop, chi_dao: docTrang(TRANG.CD).slice(-500) };
+}
+/* Cho tác vụ "Lấy tin tức": chỉ trả 5 trang dưới đây, dạng chữ như nhìn thấy trên Sheet. KHÔNG thêm VP_PhanCong, VP_TheoDoi, NhatKy vào đây.
+   Sheet1 có hơn chục nghìn dòng: chỉ gửi tin trong so_ngay gần đây (dòng không đọc được ngày vẫn gửi để bên nhận tự xét) và đánh giá của các tin đó. */
+function docTin(d) {
+  const doc = ten => { const s = SpreadsheetApp.getActive().getSheetByName(ten); return s && s.getLastRow() > 0 ? s.getDataRange().getDisplayValues() : null; };
+  const viTri = (h, ds) => h.findIndex(x => ds.indexOf(boDau(x)) >= 0);
+  const soNgay = Math.min(400, Math.max(1, Number(d.so_ngay) || 60)) + 10, moc = Date.now() - soNgay * 864e5;
+  const ngay = s => { let m = String(s).match(/^\s*(\d{4})-(\d{2})-(\d{2})/); if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    m = String(s).match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : NaN; };
+  let tin = doc('Sheet1'); if (!tin) throw new Error('Không thấy trang "Sheet1"');
+  const cN = viTri(tin[0], ['date', 'ngay']), cL = viTri(tin[0], ['link']);
+  if (cN >= 0) tin = tin.filter((r, i) => { const n = ngay(r[cN]); return !i || isNaN(n) || n >= moc; });
+  let dg = doc('DanhGia');
+  if (dg && cL >= 0) { const co = {}; tin.forEach(r => { co[String(r[cL]).trim()] = 1; }); const c = viTri(dg[0], ['link']); if (c >= 0) dg = dg.filter((r, i) => !i || co[String(r[c]).trim()]); }
+  const trang = { Sheet1: tin, DanhGia: dg || [] }; trang[TRANG.LD] = doc(TRANG.LD) || []; trang[TRANG.HOP] = doc(TRANG.HOP) || []; trang[TRANG.CD] = doc(TRANG.CD) || [];
+  return { ok: true, phien_ban: PHIEN_BAN, trang: trang };
 }
 /* Cột theo tên (thiếu thì thêm vào cuối hàng tiêu đề) */
 function cot(s, ten, them) {

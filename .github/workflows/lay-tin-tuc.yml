@@ -2,7 +2,8 @@ name: Lấy tin tức
 
 # Đọc Google Sheet "Bản tin nhanh" (tin, đánh giá của tác vụ AI, lãnh đạo, lịch họp, chỉ đạo),
 # khóa bằng mật khẩu xem, ghi tin-tuc.mahoa.json để Phần 9 – Thông tin truyền thông và Lịch họp của app đọc.
-# Cần 2 secret: SHEET_TIN_TUC_ID (mã Sheet, đoạn giữa /d/ và /edit trong link) và MAT_KHAU_XEM (đã có).
+# Đọc qua Apps Script (địa chỉ, mã trong cau_hinh.json đã khóa hoặc secret DONG_BO_URL, DONG_BO_MA) nên Sheet để "Hạn chế".
+# SHEET_TIN_TUC_ID chỉ dùng tạm khi Apps Script còn bản cũ.
 on:
   schedule:
     - cron: '17 */2 * * *'   # 2 giờ một lần
@@ -31,6 +32,8 @@ jobs:
         env:
           SHEET_TIN_TUC_ID: ${{ secrets.SHEET_TIN_TUC_ID }}
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
           MA_GOC_DON_VI: ${{ secrets.MA_GOC_DON_VI }}
         run: node cong-cu/lay-tin-tuc.mjs tin-tuc.mahoa.json
 

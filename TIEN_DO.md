@@ -61,6 +61,7 @@
 - 23/12/2026: **Bản tin sáng → trưa (11h30) → chiều (16h30)** tự đổi tên và số liệu theo giờ trên Trang chủ và trang Văn bản đến (tab đổi tên thành “Bản tin ngày”). Có mục “Mới phát sinh trong buổi…”, nhắc văn bản về sau mốc. Tệp văn bản đến đã khóa thêm trường `ve_luc`. Đã dời giờ quét Sổ (người dùng duyệt) từ 7h40, 9h40, 12h40, 17h40 sang **7h40, 10h40, 12h40, 15h40, 17h40** (5 lượt; giữ 12h40 vì có đợt văn bản lên Drive khoảng 11h30); văn bản về app khoảng 11h03, 13h03, 16h03, 18h03.
 - 23/12/2026: Rà soát app theo Quy chế An toàn thông tin cơ quan thuế và văn bản chấn chỉnh bảo mật dữ liệu của Cục Thuế: đã báo người dùng kết quả và phương án khắc phục (không ghi chi tiết ở đây vì kho công khai). Chưa đổi chức năng nào, chờ người dùng quyết định.
 - 23/12/2026: **Dừng tự viết bản tin AI chiều thứ Sáu** (người dùng yêu cầu): bỏ lịch trong `viet-ban-tin-ai.yml` và bước gọi trong `lay-van-ban-den.yml`. Bấm tay vẫn còn. Quét văn bản đến, bản nội bộ giữ nguyên theo ý người dùng.
+- 23/12/2026: **Lấy tin tức đọc Sheet qua Apps Script** (lệnh `doc_tin`, bản 2026-12-27) để Sheet chuyển sang "Hạn chế" được; Apps Script còn bản cũ thì tạm đọc cách cũ. Hướng dẫn `huong-dan/HUONG_DAN_KHOA_SHEET.md`.
 
 ## 3. Việc còn lại (người dùng làm trên GitHub)
 - **Mục Văn phòng (22/12):** (1) dán lại `cong-cu/apps-script-dong-bo.gs` vào Apps Script của Sheet, triển khai phiên bản mới; (2) mở Văn bản đến → 🏛 Văn phòng → ⚙ Phân công → 📂 Nhập từ tệp (tệp phân công đã gửi riêng, không có trên GitHub); (3) rà lại bảng lĩnh vực → người phụ trách; (4) **email giao việc:** dán Apps Script mới → chạy hàm `thuGuiEmail` → Cho phép → Triển khai **phiên bản mới**; nhập email cán bộ → 💾 Lưu → 📧 Gửi thư thử; (5) **tự giao:** ⚙ Phân công → Bật tự giao → 💾 Lưu (nếu nhật ký tác vụ báo thiếu cấu hình đồng bộ: thêm secret `DONG_BO_URL`, `DONG_BO_MA`).
@@ -81,6 +82,7 @@
 - [ ] Bảo mật: bật 2FA tài khoản GitHub; mật khẩu xem, quản trị ≥ 12 ký tự mạnh; thư mục Drive chỉ chứa file đã khóa, giới hạn khóa API; `VANBAN_TOKEN` chỉ đọc; xóa nhánh cũ `claude/cool-pasteur-yjowui`.
 - [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì đổi cả secret `MAT_KHAU_XEM`.
 - [ ] Khắc phục theo kết quả rà soát an toàn thông tin 23/12/2026; xin ý kiến bằng văn bản của Phòng DLRR, Tiểu ban ATTT trước khi mở rộng app.
+- [ ] Dán Apps Script bản 2026-12-27, kiểm tra "Lấy tin tức", rồi chuyển Sheet sang "Hạn chế" (`huong-dan/HUONG_DAN_KHOA_SHEET.md`).
 
 ## 4. Cần xác nhận
 - Hướng dẫn sử dụng chưa mô tả đủ cổng mật khẩu, Phần 7, Điều hành nhanh, Báo cáo nhanh.
