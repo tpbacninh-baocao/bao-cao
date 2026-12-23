@@ -83,7 +83,7 @@
 - [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì đổi cả secret `MAT_KHAU_XEM`.
 - [ ] Khắc phục theo kết quả rà soát an toàn thông tin 23/12/2026; xin ý kiến bằng văn bản của Phòng DLRR, Tiểu ban ATTT trước khi mở rộng app.
 - [x] 23/12/2026: đã dán Apps Script bản 2026-12-27; "Lấy tin tức" đọc qua Apps Script, so với cách cũ nội dung giống hệt.
-- [ ] Chuyển Sheet sang "Hạn chế" (Bước 3 của `huong-dan/HUONG_DAN_KHOA_SHEET.md`), rồi chạy lại "Lấy tin tức".
+- [x] 23/12/2026: Sheet đã chuyển sang "Hạn chế"; chạy lại "Lấy tin tức", "Lấy văn bản đến" đều tốt.
 
 ## 4. Cần xác nhận
 - Hướng dẫn sử dụng chưa mô tả đủ cổng mật khẩu, Phần 7, Điều hành nhanh, Báo cáo nhanh.
