@@ -371,7 +371,10 @@ body.o-home .tb-group.tg-ngay{display:none}
 .home-dau .dh-dong i,.dh-live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:nhip 1.6s infinite}
 @keyframes nhip{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 /* bản tin sáng trên Trang chủ */
-.bs{margin:14px 26px 4px;border:1px solid var(--h-vien);border-left:6px solid #f59e0b;border-radius:16px;background:var(--h-the);box-shadow:0 2px 4px rgba(15,23,42,.05),0 10px 26px rgba(15,23,42,.08);overflow:hidden}
+.bts{--h-tx:#0f172a;--h-mo:#475569;--h-vien:#e2e8f0;--h-warn:#c2410c;--h-bad:#dc2626;--h-info:#0369a1}
+[data-theme="dark"] .bts{--h-tx:#f1f5f9;--h-mo:#cbd5e1;--h-vien:#334155;--h-warn:#fbbf24;--h-bad:#f87171;--h-info:#7dd3fc}
+.bts-than{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card-solid)}.bts-trong{padding:26px 16px;text-align:center;color:var(--muted)}.bts .lh-dau .lh-x{margin-left:auto}
+.bs{padding:4px 4px 10px}
 .bs-dau{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:12px 16px 10px}
 .bs-dau h3{margin:0;font-size:18px;color:var(--h-tx)}.bs-dau small{color:var(--h-mo);font-size:12.5px;flex:1 1 200px}.bs-dau small.cu{color:var(--h-bad);font-weight:700}
 .bs-nut{display:flex;gap:6px;flex-wrap:wrap}
@@ -389,7 +392,7 @@ body.o-home .tb-group.tg-ngay{display:none}
 .bs-cot p{margin:6px 0;color:var(--h-mo);font-size:13.5px}
 .bs-giay-w{border-top:1px solid var(--h-vien);padding:14px;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(100,116,139,.10)}
 .bs-giay{background:#fff;color:#000;max-width:1080px;min-width:760px;margin:0 auto;padding:24px 28px;font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.4;box-shadow:0 4px 20px rgba(0,0,0,.16)}
-@media (max-width:899px),(max-height:520px) and (orientation:landscape){.bs{margin:12px 12px 2px}.bs-dau{padding:10px 12px 8px}.bs-dau h3{font-size:16px}.bs-nut{width:100%}.bs-nut button,.bs-nut a{flex:1 1 auto;text-align:center}.bs-so{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px 10px}.bs-so b{font-size:20px}.bs-so span{font-size:11.5px}.bs-cot{grid-template-columns:minmax(0,1fr);padding:0 12px 12px}.bs-giay-w{padding:8px}}
+@media (max-width:899px),(max-height:520px) and (orientation:landscape){.bs{padding:0 0 8px}.bs-dau{padding:10px 12px 8px}.bs-dau h3{font-size:16px}.bs-nut{width:100%}.bs-nut button,.bs-nut a{flex:1 1 auto;text-align:center}.bs-so{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px 10px}.bs-so b{font-size:20px}.bs-so span{font-size:11.5px}.bs-cot{grid-template-columns:minmax(0,1fr);padding:0 12px 12px}.bs-giay-w{padding:8px}}
 /* vòng tròn 2.5D */
 .vong{position:relative;height:min(780px,80vw);min-height:620px;margin:0 auto;max-width:1180px;-webkit-perspective:900px;perspective:900px}
 .vong .ring{position:absolute;left:50%;top:56%;border-radius:50%;-webkit-transform:translate(-50%,-50%) rotateX(66deg);transform:translate(-50%,-50%) rotateX(66deg);pointer-events:none}
@@ -802,6 +805,7 @@ table.rpt td.wrap{white-space:normal;min-width:220px}
 #btnHop.nhay,.nut-hop.nhay{animation:hop-nhay 1.4s ease-in-out infinite}
 @keyframes hop-nhay{0%,100%{box-shadow:0 0 0 0 rgba(255,77,94,.0)}50%{box-shadow:0 0 0 6px rgba(255,77,94,.45)}}
 .home-nut .nut-hop{--nc:#14b8a6;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}.home-nut .nut-hop .t{font-size:14px}.home-nut .nut-hop .s{font-weight:500;color:var(--h-mo);font-size:12.5px}.home-nut .nut-hop b{color:var(--h-done);font-size:14px}
+.home-nut .nut-bts{--nc:#f59e0b}.home-nut .nut-bts b{color:var(--h-bad)}
 .home-nut .nut-hop i{font-style:normal;font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px}
 .home-nut .nut-hop i.moi{background:#ef4444;color:#fff}.home-nut .nut-hop i.cpc{background:#fbbf24;color:#422006}
 /* ================= BẢNG LỊCH HỌP ================= */
@@ -3094,14 +3098,24 @@ function nutVBD(){
 }
 let DEM_HOME=false;   // đã chạy hiệu ứng vào trang chủ (số đếm, ô hiện dần) – chỉ chạy lần đầu mỗi khi vào trang chủ
 function demHome(el){ if(!ANIM_DH) return; el.querySelectorAll('[data-dem]').forEach(e=>{ const d=+e.dataset.ts||1; demSo(e,+e.dataset.dem,v=>fmtPct(v,d),1100); }); }
-/* ---------- BẢN TIN SÁNG trên Trang chủ (lãnh đạo, quản trị): tính từ văn bản đến mới nhất nên mở app lúc nào cũng có ---------- */
-const BSH={toan:false, r:null, khoa:''}, BSH_KEY='bantinsang_thugon';
+/* ---------- BẢN TIN SÁNG (lãnh đạo, quản trị): nút đầu tiên trên Trang chủ, bấm mới mở cửa sổ; tính từ văn bản đến mới nhất nên lúc nào cũng có ---------- */
+const BSH={mo:false, toan:false, r:null, khoa:''};
 function lapBanTinSang(){ const hom=homNayVN(), k=hom+'|'+(VBD.full&&VBD.full.cap_nhat_luc)+'|'+VBD.luc; if(BSH.khoa===k&&BSH.r) return BSH.r;
   const gio=VBD.full.cap_nhat_luc?new Date(VBD.full.cap_nhat_luc).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):''; BSH.r=Object.assign(VBDC.baoCaoSang(VBDC.chuanBi(VBD.full,hom),hom,{capNhat:gio,song:true}),{hom,gio}); BSH.khoa=k; return BSH.r; }
-function theBanTinSang(){
-  if(!VBD.full) return VBD.loi?'':`<section class="bs"><div class="bs-dau"><h3>☀ Bản tin sáng</h3><small>Đang lập từ văn bản đến…</small></div></section>`;
+function nutBanTinSang(){
+  if(!VBD.full) return VBD.loi?'':'<button data-bts class="nut-hop nut-bts"><span class="t">☀ Bản tin sáng</span><span class="s">đang tải…</span></button>';
   let r; try{ r=lapBanTinSang(); }catch(e){ console.error(e); return ''; }
-  const thu=VBDC.thu(r.hom), d=x=>x?VBDC.dmy(x):'–', gon=docLS(BSH_KEY)==='1', cu=VBD.full.cap_nhat_luc?(Date.now()-new Date(VBD.full.cap_nhat_luc))/36e5:0;
+  return `<button data-bts class="nut-hop nut-bts" title="Việc lãnh đạo cần nắm trong ngày"><span class="t">☀ Bản tin sáng ${VBDC.dmy(r.hom).slice(0,5)}</span><span class="s">Phải xong hôm nay <b>${r.so.hanNay}</b> · cần duyệt <b>${r.so.duyet}</b></span></button>`; }
+function moBTS(){ BSH.mo=true; BSH.toan=false; ghiNK('Mở bản tin sáng','');
+  let el=$('#bts'); if(!el){ el=document.createElement('div'); el.id='bts'; el.className='lh bts'; el.innerHTML=`<div class="lh-nen" data-btsdong></div><div class="lh-hop" role="dialog" aria-modal="true" aria-label="Bản tin sáng"><div class="lh-dau"><div><small>${esc(TEN_CQ.toUpperCase())} · BẢN TIN SÁNG</small><h2>☀ Bản tin sáng</h2></div><button class="lh-x" data-btsdong title="Đóng (Esc)" aria-label="Đóng">✕</button></div><div class="bts-than"></div></div>`; document.body.appendChild(el);
+    el.addEventListener('click',e=>{ if(e.target.closest('[data-btsdong]')){ dongBTS(); return; } const b=e.target.closest('[data-bs]'); if(b) lamBanTinSang(b.dataset.bs); }); }
+  document.body.classList.add('lh-mo'); veBTS(); el.querySelector('.lh-x').focus({preventScroll:true}); taiVBD(); }
+function dongBTS(){ BSH.mo=false; $('#bts')?.remove(); if(!LH.mo) document.body.classList.remove('lh-mo'); $('[data-bts]')?.focus({preventScroll:true}); }
+function veBTS(){ const el=$('#bts .bts-than'); if(!el) return; const h=theBanTinSang()||'<p class="bts-trong">Chưa tải được văn bản đến – kiểm tra mạng rồi mở lại.</p>'; if(el._h===h) return; const y=el.scrollTop; el.innerHTML=h; el._h=h; el.scrollTop=y; }
+function theBanTinSang(){
+  if(!VBD.full) return VBD.loi?'':`<section class="bs"><div class="bs-dau"><h3>Hôm nay</h3><small>Đang lập từ văn bản đến…</small></div></section>`;
+  let r; try{ r=lapBanTinSang(); }catch(e){ console.error(e); return ''; }
+  const thu=VBDC.thu(r.hom), d=x=>x?VBDC.dmy(x):'–', cu=VBD.full.cap_nhat_luc?(Date.now()-new Date(VBD.full.cap_nhat_luc))/36e5:0;
   const ngay=x=>`Ngày văn bản: <b>${d(x.nvb)}</b> · Đến cơ quan thuế: <b>${d(x.nden)}</b>`;
   const o=(n,t,m)=>`<div${n&&m?` style="--sc:var(--h-${m})"`:''}><b>${n}</b><span>${t}</span></div>`;
   const ds=(tieu,mau,arr,dong,trong)=>`<div><h4 style="--mc:${mau}">${tieu}${arr.length?` (${arr.length})`:''}</h4>${arr.length?`<ol>${arr.slice(0,5).map(dong).join('')}</ol>${arr.length>5?`<p>… và ${arr.length-5} việc khác – bấm “Đọc toàn văn”.</p>`:''}`:`<p>${trong}</p>`}</div>`;
@@ -3109,17 +3123,16 @@ function theBanTinSang(){
   const viec=x=>link(x,`<b>${esc(x.so)}</b>${x.khan?` <em>${esc(x.khan)}</em>`:''} – ${esc(x.nd)}<small>${esc(x.dv)} · Hạn <b>${d(x.han)}</b></small><small>${ngay(x)}</small>`);
   const hop=x=>link(x,`<b>${esc(x.gio)} ${VBDC.thu(x.ngay)} ${d(x.ngay)}</b> – ${esc(x.nd||x.so)}<small>${x.dd?esc(x.dd)+' · ':''}${esc(x.dv)}</small><small>${esc(x.so)} · ${ngay(x)}</small>`);
   const S=r.so;
-  return `<section class="bs" aria-label="Bản tin sáng"><div class="bs-dau"><h3>☀ Bản tin sáng ${thu}, ${d(r.hom)}</h3>
+  return `<section class="bs" aria-label="Bản tin sáng"><div class="bs-dau"><h3>${thu}, ${d(r.hom)}</h3>
     <small class="${cu>30?'cu':''}">Sổ theo dõi văn bản đến cập nhật ${esc(r.gio||'(không rõ)')}${cu>30?' – đã hơn '+Math.floor(cu)+' giờ, có thể chưa mới':''}</small>
-    <div class="bs-nut"><button class="chinh" data-bs="toan">${BSH.toan?'▴ Đóng toàn văn':'📄 Đọc toàn văn'}</button><button data-bs="chep">📋 Sao chép</button><button data-bs="word">⬇ Word</button><a href="van-ban-den.html#tab=sang">Các ngày trước</a><button data-bs="gon" aria-expanded="${!gon}">${gon?'▾ Mở ra':'▴ Thu gọn'}</button></div></div>
+    <div class="bs-nut"><button class="chinh" data-bs="toan">${BSH.toan?'▴ Đóng toàn văn':'📄 Đọc toàn văn'}</button><button data-bs="chep">📋 Sao chép</button><button data-bs="word">⬇ Word</button><a href="van-ban-den.html#tab=sang">Các ngày trước</a></div></div>
     <div class="bs-so">${o(S.hanNay,'việc phải xong hôm nay','bad')}${o(S.duyet,'dự thảo cần duyệt hôm nay','warn')}${o(S.hop,'cuộc họp hôm nay, ngày mai','info')}${o(S.sap,`việc đến hạn đến ${d(r.denNgay).slice(0,5)}`,'warn')}${o(S.moi,'văn bản mới','info')}${o(S.chuaPhan,'văn bản chưa phân đơn vị','bad')}</div>
-    ${gon?'':`<div class="bs-cot">${ds('Phải hoàn thành hôm nay','#dc2626',r.ds.hanNay,viec,'Không có việc đến hạn hôm nay.')}${ds('Dự thảo cần lãnh đạo duyệt','#d97706',r.ds.duyet,viec,'Không có dự thảo phải duyệt hôm nay.')}${ds('Họp hôm nay và ngày mai','#0ea5e9',r.ds.hop,hop,'Không có cuộc họp theo văn bản đến.')}
-    <div><h4 style="--mc:#16a34a">Đề xuất chỉ đạo</h4><ol>${r.cd.slice(0,5).map(c=>`<li><div>${c}</div></li>`).join('')}</ol>${r.cd.length>5?`<p>… và ${r.cd.length-5} đề xuất khác – bấm “Đọc toàn văn”.</p>`:''}</div></div>`}
+    <div class="bs-cot">${ds('Phải hoàn thành hôm nay','#dc2626',r.ds.hanNay,viec,'Không có việc đến hạn hôm nay.')}${ds('Dự thảo cần lãnh đạo duyệt','#d97706',r.ds.duyet,viec,'Không có dự thảo phải duyệt hôm nay.')}${ds('Họp hôm nay và ngày mai','#0ea5e9',r.ds.hop,hop,'Không có cuộc họp theo văn bản đến.')}
+    <div><h4 style="--mc:#16a34a">Đề xuất chỉ đạo</h4><ol>${r.cd.slice(0,5).map(c=>`<li><div>${c}</div></li>`).join('')}</ol>${r.cd.length>5?`<p>… và ${r.cd.length-5} đề xuất khác – bấm “Đọc toàn văn”.</p>`:''}</div></div>
     ${BSH.toan?`<div class="bs-giay-w"><div class="bs-giay">${r.html}</div></div>`:''}</section>`;
 }
 async function lamBanTinSang(k){ const r=BSH.r; if(!r) return; const ten='Bao cao sang '+VBDC.dmy(r.hom).replace(/\//g,'-');
-  if(k==='toan'){ BSH.toan=!BSH.toan; renderHome(); if(BSH.toan) $('.bs-giay-w')?.scrollIntoView({block:'start',behavior:'smooth'}); }
-  else if(k==='gon'){ ghiLS(BSH_KEY,docLS(BSH_KEY)==='1'?'0':'1'); renderHome(); }
+  if(k==='toan'){ BSH.toan=!BSH.toan; veBTS(); if(BSH.toan) $('.bs-giay-w')?.scrollIntoView({block:'start',behavior:'smooth'}); }
   else if(k==='word') VBDC.taiWord(ten,r.html);
   else if(k==='chep') toast(await VBDC.saoChep(r.text)?'✔ Đã sao chép bản tin – dán vào Zalo, email.':'Không sao chép được – dùng nút Word.','ok'); }
 function renderHome(){
@@ -3131,14 +3144,14 @@ function renderHome(){
   const tt=SAMPLE&&SAMPLE===TT.st; const dau=!DEM_HOME; DEM_HOME=true;
   el.innerHTML=`<div class="home${dau?'':' tinh'}"><div class="home-dau"><div><small>CỤC THUẾ · THUẾ THÀNH PHỐ BẮC NINH</small><h2>Báo cáo tiến độ phục vụ chỉ đạo, điều hành</h2>
       <p>Chạm vào một biểu tượng để mở chức năng. Mỗi ô ghi chỉ số chính của số liệu mới nhất.</p>${tt?`<div class="dh-dong"><i></i>Số liệu trực tuyến · file cập nhật ${gioDrive(TT.file&&TT.file.modifiedTime)}</div>`:''}</div>
-      <div class="home-nut">${nutHopHome()}<button data-go="dv" style="--nc:#6366f1">🏛 Tổng hợp kết quả các đơn vị</button>${coXa?`<button data-dh style="--nc:#22c55e">🗺 Màn hình điều hành 99 xã, phường</button>`:''}${CO_VBD?nutVBD():''}</div></div>
-    ${CO_VBD?theBanTinSang():''}<div class="vong"><div class="ring r4"></div><div class="ring r2"></div><div class="ring r1"></div><div class="ring r3"></div><div class="tam">${svgThanhPho()}<b>6 CHỨC NĂNG</b></div>
+      <div class="home-nut">${CO_VBD?nutBanTinSang():''}${nutHopHome()}<button data-go="dv" style="--nc:#6366f1">🏛 Tổng hợp kết quả các đơn vị</button>${coXa?`<button data-dh style="--nc:#22c55e">🗺 Màn hình điều hành 99 xã, phường</button>`:''}${CO_VBD?nutVBD():''}</div></div>
+    <div class="vong"><div class="ring r4"></div><div class="ring r2"></div><div class="ring r1"></div><div class="ring r3"></div><div class="tam">${svgThanhPho()}<b>6 CHỨC NĂNG</b></div>
     ${ds.map(({p,t},i)=>{ const mc=MAU_NV[p]; return `<button class="o-ch" data-go="${p}" style="left:${VT[i][0]}%;top:${VT[i][1]}%;--i:${i};--pc:${mc};--t1:${rgbaHex(mc,.4)};--gc:${rgbaHex(mc,.38)}" title="Mở Phần ${PHAN[p].so}. ${PHAN[p].ten}">
       <span class="de"><span class="icon">${ICON[p]}</span></span>
       <span class="nhan"><span class="t"><i>${PHAN[p].so}</i>${TEN_HOME[p]}</span><span class="c">${MO_TA[p]}</span>
       ${t?`<span class="so" style="--sc:var(--h-${t.m||'info'})"><b${t.v!=null&&isFinite(t.v)?` data-dem="${t.v}" data-ts="${t.d||1}"`:''}>${t.so}</b><small>${t.them}</small></span><span class="c">${t.ghi}${t.ngay?` · đến ${fmtDM(t.ngay)}`:''}</span>`:'<span class="chua">Chưa có số liệu</span>'}</span></button>`; }).join('')}
     </div><div class="home-chan"><span>Màu số: <b style="color:var(--h-done)">đạt/vượt</b> · <b style="color:var(--h-good)">đúng tiến độ</b> · <b style="color:var(--h-warn)">chậm</b> · <b style="color:var(--h-bad)">chậm nhiều / chưa đạt</b></span><span>Chuyển phần: thanh Tab phía trên hoặc nút <b>▦</b> góc dưới màn hình</span></div></div>`;
-  if(dau) demHome(el);
+  if(dau) demHome(el); if(BSH.mo) veBTS();
 }
 function rgbaHex(hex,a){ const h=String(hex).replace('#',''); if(!/^[0-9a-f]{3,6}$/i.test(h)) return hex; const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 function diToiPhan(p){ $('.sheet-phan')?.remove(); if(DH.mo) dongDH(true); D().ui.phan=p; luuUI(); render(); window.scrollTo({top:0}); }
@@ -4112,6 +4125,7 @@ function baoHopMoi(){ if(BAO_HOP_MOI||!(VBD.full||dsLichHopSheet().length)) retu
   toast(`🗓 Có <b>${t.moi.length} cuộc họp mới</b> sắp diễn ra. <button class="btn sm" data-lichhop onclick="moLH()">Xem ngay</button>`,'info',10000); }
 setInterval(()=>{ try{ if(document.visibilityState==='visible'&&!laDV()&&!CHIA_SE&&CO_VBD&&VBD.full){ if(BSH.r&&BSH.r.hom!==homNayVN()&&D().ui.phan==='home') renderHome(); taiVBD(); taiTin(); }
   capNutHop(); if(LH.mo&&!document.activeElement?.closest?.('.lh-pc')) veLH(); }catch(e){} },60000);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&BSH.mo) dongBTS(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&LH.mo&&!$('.modal:not(.hidden)')) dongLH(); });
 </script>
 <script>
@@ -5281,7 +5295,7 @@ function ganSuKien(){
     const sb=e.target.closest('#sampleBanner'); if(sb&&!e.target.closest('button')){ sb.classList.toggle('mo'); return; }
     const b=e.target.closest('button'); if(!b) return; const ui=D().ui;
     if(b.dataset.go){ diToiPhan(b.dataset.go); return; }
-    if(b.dataset.bs){ lamBanTinSang(b.dataset.bs); return; }
+    if(b.hasAttribute('data-bts')){ moBTS(); return; }
     if(b.hasAttribute('data-dh')){ moDH(); return; }
     if(b.hasAttribute('data-lichhop')){ moLH(); return; }
     if(b.dataset.tabns){ ui.tabNS=b.dataset.tabns; luuUI(); render(); return; }

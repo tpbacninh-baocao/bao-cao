@@ -5,7 +5,7 @@ Lịch hẹn của GitHub (miễn phí) **không bảo đảm giờ**: hẹn 5h4
 
 | Việc | Hiện nay (không phải làm gì) | Sau khi làm Phần A, B dưới đây |
 |---|---|---|
-| Bản tin sáng trên **Trang chủ** | Luôn có ngay khi mở app, tự tính từ văn bản đến mới nhất | Như cũ |
+| Nút **☀ Bản tin sáng** trên Trang chủ | Luôn có ngay khi mở app, tự tính từ văn bản đến mới nhất | Như cũ |
 | Báo cáo sáng lưu theo ngày | Hẹn 12 lần từ 0h13 đến 5h43, lần nào GitHub chạy trước thì lập luôn; nếu cả đêm bị bỏ qua thì lập bù trong ngày | Lập trong khoảng 5h20–6h |
 | **Email báo cáo sáng** | Chưa gửi được | Gửi khoảng **6h sáng**, mỗi ngày một thư (Phần A) |
 | Lấy văn bản đến về app | Vài lần/ngày, giờ không cố định | **30 phút/lần**, 6h–23h (Phần B) |
@@ -41,4 +41,4 @@ Làm bằng tài khoản Google là chủ Sheet "Bản tin nhanh".
 | Actions → Báo cáo sáng ghi "Apps Script trên Sheet là bản cũ" | Làm lại Phần A, nhớ bước 3 |
 | Bấm Lấy ngay báo "Chưa bật nút chạy ngay" | Chưa có `GH_TOKEN`, hoặc chưa làm Phần A |
 | Báo "Mã GitHub sai hoặc đã hết hạn" | Tạo mã mới, dán đè vào `GH_TOKEN` |
-| Trang chủ ghi chữ đỏ "đã hơn … giờ, có thể chưa mới" | Tác vụ quét văn bản đến của Sổ theo dõi chưa chạy, hoặc chưa lấy về app |
+| Bản tin sáng ghi chữ đỏ "đã hơn … giờ, có thể chưa mới" | Tác vụ quét văn bản đến của Sổ theo dõi chưa chạy, hoặc chưa lấy về app |
