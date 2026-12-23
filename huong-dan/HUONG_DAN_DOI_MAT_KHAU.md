@@ -42,8 +42,8 @@
 4. GitHub → **Settings → Secrets…** → xóa `MAT_KHAU_XEM_CU`.
 
 ## Hỏi nhanh
-- **Mở app, nhập đúng mật khẩu rồi mà còn hỏi thêm mật khẩu?** Tệp trên Drive và trang web đang khóa bằng 2 mật khẩu khác nhau, tức là đổi chưa xong. Làm nốt Bước 3, Bước 4.
-- **Máy hỏi mật khẩu cũ sau khi đổi?** Máy đó còn số liệu khóa bằng mật khẩu cũ. Nhập mật khẩu xem cũ hoặc mật khẩu quản trị một lần. Không nhớ thì bấm *Bỏ qua lần này*, không mất gì, lần sau hỏi lại.
+- **App báo “Số liệu đang chờ quản trị cập nhật”?** Tệp số liệu trên Drive chưa khóa bằng mật khẩu mới. Quản trị làm Bước 4.
+- **Đổi xong, các máy khác có phải làm gì không?** Không. Chỉ nhập mật khẩu mới, app không hỏi mật khẩu cũ. Máy quản trị khác còn số liệu lưu từ trước thì số liệu đó được cất riêng; lấy lại ở **⚙ Cài đặt → Bảo mật → 🔓 Mở lại**.
 - **Quên hết mật khẩu?** Số liệu lưu trên máy không mở lại được. Đặt mật khẩu mới rồi khôi phục từ tệp sao lưu (Bước 1).
 - **Nhập sai 5 lần?** App tạm khóa 5 phút, hết giờ tự mở.
 - **Để yên 10 phút?** App tự khóa, nhập lại mật khẩu là dùng tiếp, việc đang làm dở còn nguyên. Màn hình điều hành 99 xã đang trình chiếu thì không tự khóa.

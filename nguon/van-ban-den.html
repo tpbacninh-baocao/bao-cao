@@ -1182,7 +1182,7 @@ function taiQT(){
     try{ const r=await VBDC.layTep('cau_hinh.json'); if(r.ok){ let o=await r.json(); if(o&&o.maHoa){ try{ o=JSON.parse(await giaiMa(o,MK)); }catch(e){ o=null; } } if(o&&typeof o==='object') QT.cfg=o; } }catch(e){}
     let bm={}; try{ bm=JSON.parse(ls(BM_KEY)||'{}')||{}; }catch(e){}
     const ok=h=>h&&typeof h.hash==='string'&&typeof h.salt==='string';
-    QT.h=ok(QT.cfg&&QT.cfg.qt)?QT.cfg.qt:ok(bm.qt)?bm.qt:null; QT.h2=ok(bm.qt)?bm.qt:null;     // h2: mật khẩu quản trị mới đặt trên máy này, chưa lên trang web
+    QT.h=ok(QT.cfg&&QT.cfg.qt)?QT.cfg.qt:ok(bm.qt)?bm.qt:null; QT.h2=ok(bm.qt)&&((bm.ngay||{}).qt||'')>=(((QT.cfg||{}).ngayMK||{}).qt||'')?bm.qt:null;     // h2: mật khẩu quản trị mới đặt trên máy này, chưa lên trang web
     QT.mo=!!(QT.h&&ssGet(QT_SS)===QT.h.hash); QT.xong=true;
     if(QT.mo) napVPD();
   })();
@@ -1193,7 +1193,7 @@ async function laMKQT(mk){ const g=await crypto.subtle.importKey('raw',new TextE
 async function thuQT(mk){
   if(!QT.h||!mk) return false;
   if(!await laMKQT(mk)) return false;
-  QT.mo=true; ssSet(QT_SS,QT.h.hash); if(VBDC.kho.lech) await VBDC.kho.moLai(mk,MK).catch(()=>{}); VBDC.kho.themMK('qt',mk,true).catch(()=>{}); napVPD(); veDau(); return true;
+  QT.mo=true; ssSet(QT_SS,QT.h.hash); if(VBDC.kho.coCu()) await VBDC.kho.layLai(mk,{web:{mkXem:MK, qt:QT.cfg&&QT.cfg.qt, ngay:QT.cfg&&QT.cfg.ngayMK}}).catch(()=>{}); VBDC.kho.themMK('qt',mk,true).catch(()=>{}); napVPD(); veDau(); return true;
 }
 
 /* ---------- đồng bộ Google Sheet qua Apps Script (cấu hình trong cau_hinh.json hoặc ⚙ Cài đặt của máy này) ---------- */

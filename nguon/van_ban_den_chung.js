@@ -571,7 +571,7 @@ const thuSai={
   sai(loai){ const all=docSai(), o=all[loai]||{n:0}; if(o.den&&o.den<=Date.now()){ o.n=0; o.den=0; } o.n=(o.n||0)+1; if(o.n>=SAI_LAN) o.den=Date.now()+SAI_MS; all[loai]=o; ghi0(SAI_KEY,JSON.stringify(all)); return {n:o.n, khoa:!!o.den}; },
   dung(loai){ const all=docSai(); if(all[loai]){ delete all[loai]; ghi0(SAI_KEY,JSON.stringify(all)); } },
   chu(loai){ const c=Math.ceil(this.con(loai)/1000); return c?'Nhập sai '+SAI_LAN+' lần – tạm khóa, thử lại sau '+Math.floor(c/60)+':'+String(c%60).padStart(2,'0')+'.':''; },
-  loi(loai,nhan){ const r=this.sai(loai); return r.khoa?this.chu(loai):(nhan||'Mật khẩu')+' không đúng, hãy nhập lại (lần '+r.n+'/'+SAI_LAN+').'; }
+  loi(loai,nhan){ const r=this.sai(loai); return r.khoa?this.chu(loai):(nhan||'Mật khẩu')+' không đúng. Hãy liên hệ quản trị.'; }
 };
 
 /* ---------- 3. Kho số liệu trên máy: mọi thứ app lưu lại (số liệu đã nhập, cài đặt, phân công Văn phòng…) đều khóa AES-GCM ----------
@@ -584,8 +584,8 @@ const te=s=>new TextEncoder().encode(s), td=b=>new TextDecoder().decode(b), ngau
 async function quaDong(b,D,kieu){ return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new D(kieu))).arrayBuffer()); }
 async function khoaChu(k,v){ let b=te(v), nen=0; if(g.CompressionStream&&g.DecompressionStream){ b=await quaDong(b,g.CompressionStream,'gzip'); nen=1; }
   const iv=ngau(12); return JSON.stringify({v:1,nen,iv:b64e(iv),du:b64e(await g.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te(k)},KHO.dk,b))}); }
-async function moChu(k,s){ const o=JSON.parse(s); let b=new Uint8Array(await g.crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv),additionalData:te(k)},KHO.dk,b64d(o.du))); if(o.nen) b=await quaDong(b,g.DecompressionStream,'gzip'); return td(b); }
-const docMeta=()=>{ try{ const o=JSON.parse(doc0(KHO_META)||'null'); return o&&o.salt&&Array.isArray(o.boc)&&o.boc.length?o:null; }catch(e){ return null; } };
+async function moChu(k,s,dk){ const o=JSON.parse(s); let b=new Uint8Array(await g.crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv),additionalData:te(k)},dk||KHO.dk,b64d(o.du))); if(o.nen) b=await quaDong(b,g.DecompressionStream,'gzip'); return td(b); }
+const docMeta=ten=>{ try{ const o=JSON.parse(doc0(ten||KHO_META)||'null'); return o&&o.salt&&Array.isArray(o.boc)&&o.boc.length?o:null; }catch(e){ return null; } };
 async function khoaBoc(mk,meta){ const c=g.crypto.subtle; const k0=await c.importKey('raw',te(mk),'PBKDF2',false,['deriveKey']);
   return c.deriveKey({name:'PBKDF2',salt:b64d(meta.salt),iterations:meta.lap,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
 const napDK=raw=>g.crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt']);
@@ -596,9 +596,10 @@ async function themBoc(loai,mk,chot){ const meta=KHO.meta, co=await thuBoc(mk,me
   const iv=ngau(12), k=await khoaBoc(mk,meta), raw=await g.crypto.subtle.exportKey('raw',KHO.dk); const moi={loai, iv:b64e(iv), du:b64e(await g.crypto.subtle.encrypt({name:'AES-GCM',iv},k,raw))};
   const cung=meta.boc.filter(b=>b.loai===loai).slice(-5);     // giữ thêm các mật khẩu trước đó: trang web chưa đổi xong thì vẫn mở được bằng mật khẩu cũ
   meta.boc=[...meta.boc.filter(b=>b.loai!==loai),...cung,moi]; ghi0(KHO_META,JSON.stringify(meta)); }
-/* Có dữ liệu không được mất (số liệu đã nhập, mật khẩu, phân công…) → đổi mật khẩu xem thì phải hỏi mật khẩu cũ, không tự bỏ */
+/* Có dữ liệu không được mất (số liệu đã nhập, mật khẩu, phân công…) → đổi mật khẩu xem thì cất riêng, không tự xóa */
 const quanTrong=(k,v)=>k===TT0+'v3'?/"b":\{"/.test(v):k===TT0+'tbmau'||k===TT0+'nguoi'?false:String(v).length>4;
-async function ghiKhoa(k,v){ if(quanTrong(k,v)&&!KHO.meta.quan){ KHO.meta.quan=1; ghi0(KHO_META,JSON.stringify(KHO.meta)); } const s=await khoaChu(k,v); g.localStorage.setItem(k+DUOI,s); }
+const khoKhac=()=>{ const m=docMeta(); return !!(m&&KHO.meta&&m.salt!==KHO.meta.salt); };     // cửa sổ khác đã lập kho mới bằng mật khẩu khác: cửa sổ này không ghi đè
+async function ghiKhoa(k,v){ if(khoKhac()){ kho.khiLoi('Mật khẩu đã đổi ở cửa sổ khác. Hãy tải lại trang này.'); return; } if(quanTrong(k,v)&&!KHO.meta.quan){ KHO.meta.quan=1; ghi0(KHO_META,JSON.stringify(KHO.meta)); } const s=await khoaChu(k,v); g.localStorage.setItem(k+DUOI,s); }
 async function chuyenBanCu(k){      // bản chưa khóa của phiên bản trước → khóa lại
   const p=doc0(k); if(p==null) return; const e=KHO.m.has(k)?KHO.m.get(k):null;
   if(e!=null&&p.length<e.length/2){ xoa0(k); return; }          // đã có bản khóa đầy đủ hơn (trang cũ còn mở ghi lại bản trống)
@@ -611,9 +612,20 @@ async function napKho(){ KHO.m.clear(); KHO.hong=[];
   for(const k of KHO_DS) await chuyenBanCu(k); KHO.tt='mo'; KHO.lech=false;
   if(KHO.hong.length) kho.khiLoi('Có dữ liệu lưu trên máy bị hỏng, không đọc được. Hãy khôi phục từ bản sao lưu hoặc bản trên Google Drive.'); return KHO.tt; }
 async function taoKho(mk){ KHO.meta={v:1,lap:250000,salt:b64e(ngau(16)),boc:[]}; KHO.dk=await g.crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']); await themBoc('xem',mk); }
+/* Mật khẩu xem đã đổi, kho của máy còn khóa bằng mật khẩu trước: KHÔNG hỏi người dùng. Cất riêng kho đó (đuôi _cu1…_cu3), lập kho mới.
+   Quản trị đăng nhập mà mật khẩu mở được phần cất riêng thì tự gộp lại (layLai); không thì ⚙ Bảo mật có nút Mở lại, Bỏ. */
+const NGAN=[1,2,3], metaCu=i=>KHO_META+'_cu'+i, khoaCu=(k,i)=>k+DUOI+'_cu'+i;
+const xoaNgan=i=>{ KHO_DS.forEach(k=>xoa0(khoaCu(k,i))); xoa0(metaCu(i)); };
+function catRieng(meta){
+  let i=NGAN.find(i=>(docMeta(metaCu(i))||{}).salt===meta.salt)||NGAN.find(i=>!docMeta(metaCu(i)));
+  if(!i){ i=NGAN.slice().sort((a,b)=>(docMeta(metaCu(a)).cat||0)-(docMeta(metaCu(b)).cat||0))[0]; xoaNgan(i); }
+  if(!ghi0(metaCu(i),JSON.stringify(Object.assign({},meta,{cat:Date.now()})))) return false;
+  const da=[]; for(const k of KHO_DS){ const s=doc0(k+DUOI); if(s==null) continue; xoa0(k+DUOI); if(ghi0(khoaCu(k,i),s)){ da.push(k); continue; }
+    ghi0(k+DUOI,s); da.forEach(x=>{ const v=doc0(khoaCu(x,i)); xoa0(khoaCu(x,i)); ghi0(x+DUOI,v); }); xoa0(metaCu(i)); return false; }     // bộ nhớ đầy: trả về như cũ
+  xoa0(KHO_META); return true; }
 const kho={
   khiLoi(){},                                 // trang gán: báo lỗi cho người dùng
-  get tt(){ return KHO.tt; }, get lech(){ return KHO.lech; }, co:()=>!!docMeta(),
+  get tt(){ return KHO.tt; }, co:()=>!!docMeta(), coCu:()=>KHO.lech||NGAN.some(i=>docMeta(metaCu(i))),
   doc(k){ if(!KHO_DS.includes(k)||KHO.tt==='thuong') return doc0(k); return KHO.m.has(k)?KHO.m.get(k):null; },
   ghi(k,v){ v=String(v); if(!KHO_DS.includes(k)||KHO.tt==='thuong') return ghi0(k,v); KHO.m.set(k,v); if(KHO.tt==='mo'){ KHO.ban.add(k); kho.chay(); } return KHO.tt==='mo'; },
   xoa(k){ if(!KHO_DS.includes(k)||KHO.tt==='thuong') return xoa0(k); KHO.m.delete(k); if(KHO.tt==='mo'){ xoa0(k+DUOI); KHO.ban.add(k); kho.chay(); } },
@@ -621,19 +633,28 @@ const kho={
       while(KHO.ban.size){ const k=KHO.ban.values().next().value; KHO.ban.delete(k); const v=KHO.m.get(k);
         try{ if(v===undefined) xoa0(k+DUOI); else { await ghiKhoa(k,v); if(!KHO.m.has(k)) xoa0(k+DUOI); } }catch(e){ kho.khiLoi('Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng “Sao lưu dữ liệu”.'); } } })().finally(()=>{ KHO.dang=null; }); },
   xong:async()=>{ while(KHO.dang||KHO.ban.size) await kho.chay(); },
-  /* Mở kho bằng mật khẩu vừa đăng nhập. 'mo' = đã mở; 'thuong' = không có mật khẩu, lưu như trước; 'dong' = kho khóa bằng mật khẩu khác (không đụng tới) */
+  /* Mở kho bằng mật khẩu vừa đăng nhập. 'mo' = đã mở; 'thuong' = không có mật khẩu, lưu như trước; 'dong' = không dùng được kho (bộ nhớ đầy, không cất riêng được) */
   mo:mk=>motLuot(async()=>{ if(KHO.tt==='mo') return 'mo'; const meta=docMeta(), mh=!!(g.crypto&&g.crypto.subtle);
     if(!mk||!mh) return KHO.tt=meta?'dong':'thuong';
     if(meta){ KHO.meta=meta; const r=await thuBoc(mk,meta);
       if(r){ KHO.dk=r.dk; const x=meta.boc.filter(b=>b.loai==='xem'); if(r.boc===x[x.length-1]&&x.length>1){ meta.boc=meta.boc.filter(b=>b.loai!=='xem'||b===r.boc); ghi0(KHO_META,JSON.stringify(meta)); } return napKho(); }
-      if(meta.quan){ KHO.lech=true; return KHO.tt='dong'; }
-      KHO_DS.forEach(k=>xoa0(k+DUOI)); xoa0(KHO_META); }          // không có gì quan trọng (máy chỉ xem): lập kho mới
+      if(meta.quan){ if(!catRieng(meta)){ KHO.lech=true; return KHO.tt='dong'; } }
+      else { KHO_DS.forEach(k=>xoa0(k+DUOI)); xoa0(KHO_META); } }          // không có gì quan trọng (máy chỉ xem): lập kho mới
     await taoKho(mk); return napKho(); }),
   dong(){ KHO.tt='dong'; KHO.m.clear(); },     // mật khẩu đơn vị: không đọc, không ghi dữ liệu của máy
-  moLai:(mkCu,mkMoi)=>motLuot(async()=>{ const meta=docMeta(); if(!meta||!mkCu) return false; const r=await thuBoc(mkCu,meta); if(!r) return false; KHO.meta=meta; KHO.dk=r.dk; if(mkMoi) await themBoc('xem',mkMoi); await napKho(); return true; }),
-  async themMK(loai,mk,chot){ if(!mk) return; if(KHO.tt==='mo') return motLuot(()=>{ KHO.meta=docMeta()||KHO.meta; return themBoc(loai,mk,chot); }); if(KHO.tt==='thuong'&&loai==='xem') return kho.mo(mk); },
+  /* Gộp lại phần đã cất riêng nếu mk mở được. o.web {mkXem, qt, ngay}: mật khẩu trang web đang dùng, thay cho mật khẩu cũ trong phần cất riêng; o.de: thay cả số liệu mới hơn.
+     '' = không mở được; 'duoc' = đã gộp hết; 'con' = máy đã có số liệu khác, phần trùng còn cất riêng */
+  layLai:(mk,o)=>motLuot(async()=>{ o=o||{}; let ra=''; if(KHO.tt!=='mo'||khoKhac()||!mk) return ra; const doc=t=>{ try{ return JSON.parse(t||'{}')||{}; }catch(e){ return {}; } };
+    for(const i of NGAN){ const meta=docMeta(metaCu(i)), r=meta&&await thuBoc(mk,meta); if(!r) continue; let giu=false;
+      for(const k of KHO_DS){ const s=doc0(khoaCu(k,i)); if(s==null) continue; let v; try{ v=await moChu(k,s,r.dk); }catch(e){ continue; } const n=KHO.m.has(k)?KHO.m.get(k):null;
+        if(k===TT0+'baomat'){ const w=o.web||{}, x=doc(v); if(w.mkXem) x.mkXem=w.mkXem; if(w.qt) x.qt=w.qt; if(w.ngay) x.ngay=w.ngay; v=JSON.stringify(Object.assign(x,doc(n))); }
+        else if(n!=null&&n!==v&&quanTrong(k,n)&&!o.de){ giu=true; continue; }
+        try{ await ghiKhoa(k,v); KHO.m.set(k,v); }catch(e){ giu=true; } }
+      if(!giu) xoaNgan(i); ra=giu||ra==='con'?'con':'duoc'; }
+    return ra; }),
+  async themMK(loai,mk,chot){ if(!mk) return; if(KHO.tt==='mo') return motLuot(()=>{ if(khoKhac()) return; KHO.meta=docMeta()||KHO.meta; return themBoc(loai,mk,chot); }); if(KHO.tt==='thuong'&&loai==='xem') return kho.mo(mk); },
   thuMK:async mk=>{ const m=docMeta(), x=m&&mk?await thuBoc(mk,m):null; return x?x.boc.loai:''; },     // 'xem' | 'qt' | '' (không mở được)
-  boKhoCu(){ KHO_DS.forEach(k=>xoa0(k+DUOI)); xoa0(KHO_META); }
+  boKhoCu(){ NGAN.forEach(xoaNgan); if(KHO.lech){ KHO_DS.forEach(k=>xoa0(k+DUOI)); xoa0(KHO_META); } }
 };
 if(g.addEventListener&&g.localStorage) g.addEventListener('storage',e=>{ if(KHO.tt!=='mo'||!e.key||!e.key.endsWith(DUOI)) return; const k=e.key.slice(0,-DUOI.length); if(!KHO_DS.includes(k)||KHO.ban.has(k)) return;
   if(e.newValue==null) KHO.m.delete(k); else moChu(k,e.newValue).then(v=>{ if(!KHO.ban.has(k)) KHO.m.set(k,v); }).catch(()=>{}); });     // trang kia vừa ghi
