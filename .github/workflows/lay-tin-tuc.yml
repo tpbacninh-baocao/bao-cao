@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
 
 concurrency:
@@ -44,3 +45,11 @@ jobs:
           git commit -m "Cập nhật bản tin"
           for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
           exit 1
+
+      # Lịch GitHub hay bị bỏ qua: tác vụ nào chạy được theo lịch thì gọi luôn "Lấy văn bản đến" để số liệu mới hơn
+      - name: Gọi thêm tác vụ Lấy văn bản đến
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run lay-van-ban-den.yml --repo "$GITHUB_REPOSITORY" --ref main

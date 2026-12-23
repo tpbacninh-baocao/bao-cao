@@ -18,13 +18,17 @@
  * Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản: Phiên bản mới → Triển khai (giữ nguyên URL).
  * Email giao việc (22/12/2026) dùng MailApp: chọn hàm thuGuiEmail ở thanh trên → ▶ Chạy → Cho phép quyền "Gửi email thay bạn",
  * rồi Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới (không làm bước này thì web app vẫn chạy bản cũ).
+ * Báo cáo sáng (bản 2026-12-25): GitHub lập báo cáo sau 0h, gửi sang đây; Apps Script giữ lại và gửi email đúng khoảng 6h sáng cho chủ Sheet
+ * (đổi người nhận: thuộc tính EMAIL_BAO_CAO_SANG = các email cách nhau dấu phẩy; ghi "khong" để tắt).
+ * Đồng hồ hẹn giờ (tùy chọn): thuộc tính GH_TOKEN = mã GitHub chỉ có quyền Actions của kho bao-cao → chạy hàm caiHenGio một lần.
+ * Khi đó các tác vụ GitHub chạy đúng giờ và quản trị bấm "Lấy ngay", "Viết bản tin" ngay trong app. Xem HUONG_DAN_TU_DONG.md.
  * Thư gửi từ tài khoản chủ Sheet, chỉ tới email trong bảng phân công; nội dung lấy từ trang VP_TheoDoi.
  */
 const TRANG = { LD: 'LĐ', HOP: 'LichHop', CD: 'Chidao', NK: 'NhatKy', VP: 'VP_TheoDoi', VPPC: 'VP_PhanCong' };
 const COT_VP = ['Khóa', 'Vai trò Văn phòng', 'Số ký hiệu', 'Ngày nhận', 'Trích yếu', 'Hạn văn bản', 'Lĩnh vực', 'Lãnh đạo phụ trách', 'Cán bộ chủ trì', 'Phối hợp', 'Hạn giao',
   'Trạng thái', 'Tiến độ (%)', 'Kết quả, ghi chú', 'Nhắc gần nhất', 'Email đã gửi', 'Link văn bản', 'Người cập nhật', 'Cập nhật lúc', 'Dữ liệu (app) – không sửa tay'];
 const COT_JSON = 'Dữ liệu (app) – không sửa tay';
-const PHIEN_BAN = '2026-12-24';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
+const PHIEN_BAN = '2026-12-25';   // app so phiên bản này để biết Apps Script đã cập nhật chưa
 const COT_NK = ['Thời gian', 'Vai trò', 'Đơn vị', 'Hành động', 'Chi tiết', 'Thiết bị', 'Trình duyệt', 'Phiên'];
 const TZ = 'Asia/Ho_Chi_Minh';
 
@@ -43,6 +47,7 @@ function doPost(e) {
     if (yc.loai === 'doc_nhatky') return traVe(docNhatKy());
     if (yc.loai === 'doc') return traVe(docTatCa());
     if (yc.loai === 'doc_vp') return traVe(docVP());
+    if (yc.loai === 'chay_tac_vu') return traVe(chayTacVu(yc.du || {}));
     if (yc.loai === 'ds_tep_drive') return traVe(dsTepDrive(yc.du || {}));
     const khoa = LockService.getDocumentLock(); khoa.waitLock(20000);
     try {
@@ -52,6 +57,7 @@ function doPost(e) {
       if (yc.loai === 'ghi_pc_vp') return traVe(ghiPCVP(yc.du || {}, yc.nguoi));
       if (yc.loai === 'gui_mail_vp') return traVe(guiMailVP(yc.du || {}));
       if (yc.loai === 'thu_mail_vp') return traVe(thuMailVP(yc.du || {}));
+      if (yc.loai === 'gui_bao_cao_sang') return traVe(nhanBaoCaoSang(yc.du || {}));
       if (yc.loai === 'luu_tep_drive') return traVe(luuTepDrive(yc.du || {}));
     } finally { khoa.releaseLock(); }
     return traVe({ ok: false, loi: 'Không rõ yêu cầu: ' + yc.loai });
@@ -316,10 +322,90 @@ function luuTepDrive(d) {
 /* Chạy tay trong trình soạn Apps Script (chọn thuGuiEmail → ▶ Chạy) để Google hỏi và cấp quyền gửi email,
    đồng thời gửi một thư thử tới chính tài khoản chủ Sheet. */
 function thuGuiEmail() {
-  DriveApp.getRootFolder();   // để Google hỏi luôn quyền Google Drive (bản nội bộ)
+  DriveApp.getRootFolder();         // để Google hỏi luôn quyền Google Drive (bản nội bộ)
+  ScriptApp.getProjectTriggers();   // … quyền đặt hẹn giờ (email báo cáo sáng 6h, đồng hồ tác vụ)
   const toi = Session.getEffectiveUser().getEmail();
   MailApp.sendEmail({ to: toi, subject: '[Văn phòng] Thư thử – đã cấp quyền gửi email', body: THU_THU, name: 'Văn phòng – Thuế thành phố Bắc Ninh' });
   Logger.log('Đã gửi thư thử tới ' + toi + '. Còn gửi được ' + MailApp.getRemainingDailyQuota() + ' người nhận hôm nay.');
+}
+/* ---------- Email báo cáo sáng ----------
+   GitHub lập báo cáo từ sau 0h (giờ chạy của GitHub không cố định) rồi gửi sang đây. Trước 5:45: cất lại, hẹn 5:55 mới gửi.
+   Từ 5:45 đến 11h: gửi ngay. Mỗi ngày chỉ gửi một thư. Người nhận: chủ Sheet, hoặc thuộc tính EMAIL_BAO_CAO_SANG. */
+const BCS = { DA: 'BCS_DA_GUI', NGAY: 'BCS_NGAY', PHAN: 'BCS_PHAN_', HAM: 'guiBaoCaoSangDenGio' };
+const gioVN = f => Utilities.formatDate(new Date(), TZ, f);
+function nguoiNhanBCS() {
+  const e = String(PropertiesService.getScriptProperties().getProperty('EMAIL_BAO_CAO_SANG') || '').trim();
+  if (/^kh[oô]ng$/i.test(e)) return [];
+  const ds = e.split(/[,;\s]+/).filter(laEmail);
+  return ds.length ? ds.slice(0, 20) : [Session.getEffectiveUser().getEmail()];
+}
+function nhanBaoCaoSang(d) {
+  const tt = PropertiesService.getScriptProperties(), ngay = String(d.ngay || ''), html = String(d.html || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || !html || html.length > 190000) return { ok: false, loi: 'Báo cáo sáng không đúng khuôn dạng.' };
+  if (!nguoiNhanBCS().length) return { ok: true, tinh: 'da-tat' };
+  if (ngay !== gioVN('yyyy-MM-dd') && !d.gui_ngay) return { ok: true, tinh: 'khac-ngay' };
+  if (tt.getProperty(BCS.DA) === ngay && !d.gui_ngay) return { ok: true, tinh: 'da-gui' };
+  const phut = Number(gioVN('H')) * 60 + Number(gioVN('m'));
+  if (d.gui_ngay || phut >= 345) {
+    if (!d.gui_ngay && phut >= 660) return { ok: true, tinh: 'qua-gio' };
+    guiThuBCS(d, ngay); return { ok: true, tinh: 'da-gui' };
+  }
+  try {
+    xoaPhanBCS(tt);
+    const goi = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify({ tieu_de: d.tieu_de, html: html, text: d.text }), 'application/json')).getBytes());
+    const pr = {}; for (let i = 0; i * 8000 < goi.length; i++) pr[BCS.PHAN + ('00' + i).slice(-3)] = goi.slice(i * 8000, (i + 1) * 8000);
+    pr[BCS.NGAY] = ngay; tt.setProperties(pr);
+    ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === BCS.HAM) ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger(BCS.HAM).timeBased().at(new Date(ngay + 'T05:55:00+07:00')).create();
+    return { ok: true, tinh: 'hen-6h' };
+  } catch (e) { guiThuBCS(d, ngay); return { ok: true, tinh: 'da-gui' }; }   // không đặt được hẹn giờ thì gửi luôn, còn hơn không gửi
+}
+function xoaPhanBCS(tt) { Object.keys(tt.getProperties()).forEach(k => { if (k.indexOf(BCS.PHAN) === 0 || k === BCS.NGAY) tt.deleteProperty(k); }); }
+function guiBaoCaoSangDenGio() {   // hẹn giờ gọi khoảng 6h sáng
+  const tt = PropertiesService.getScriptProperties(), p = tt.getProperties(), ngay = p[BCS.NGAY] || '';
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === BCS.HAM) ScriptApp.deleteTrigger(t); });
+  if (!ngay || p[BCS.DA] === ngay || ngay !== gioVN('yyyy-MM-dd')) { xoaPhanBCS(tt); return; }
+  const goi = Object.keys(p).filter(k => k.indexOf(BCS.PHAN) === 0).sort().map(k => p[k]).join('');
+  const d = JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(goi), 'application/x-gzip')).getDataAsString('UTF-8'));
+  guiThuBCS(d, ngay); xoaPhanBCS(tt);
+}
+function guiThuBCS(d, ngay) {
+  const toi = nguoiNhanBCS(), nd = ngay.split('-').reverse(); if (!toi.length) return;
+  if (MailApp.getRemainingDailyQuota() < toi.length) throw new Error('Hết hạn mức gửi thư trong ngày của Google.');
+  const than = '<div style="font-family:\'Times New Roman\',Times,serif;font-size:14px;line-height:1.4;color:#000;max-width:1000px">' + d.html + '</div>';
+  MailApp.sendEmail({ to: toi.join(','), subject: String(d.tieu_de || 'Báo cáo nhanh công việc ngày ' + nd.join('/')).slice(0, 200), htmlBody: than, body: String(d.text || 'Báo cáo xem trong thân thư.'), name: 'Báo cáo sáng – Thuế thành phố Bắc Ninh',
+    attachments: [Utilities.newBlob('\uFEFF<html><head><meta charset="utf-8"></head><body style="font-family:\'Times New Roman\'">' + d.html + '</body></html>', 'application/msword', 'Bao_cao_sang_' + nd.join('_') + '.doc')] });
+  PropertiesService.getScriptProperties().setProperty(BCS.DA, ngay);
+}
+/* ---------- Đồng hồ hẹn giờ cho các tác vụ GitHub (tùy chọn) ----------
+   Lịch của chính GitHub hay chạy trễ nhiều giờ. Có thuộc tính GH_TOKEN (mã GitHub loại fine-grained, chỉ kho bao-cao, chỉ quyền
+   Actions: Read and write) thì Apps Script ra lệnh đúng giờ, và quản trị bấm chạy được ngay trong app. */
+const KHO_APP = 'tpbacninh-baocao/bao-cao';
+const TAC_VU = ['lay-van-ban-den.yml', 'lay-tin-tuc.yml', 'bao-cao-sang.yml', 'viet-ban-tin-ai.yml', 'day-len-drive.yml'];
+const KY_AI = ['tuan-nay', 'tuan-truoc', 'thang-nay', 'thang-truoc'];
+function chayTacVu(d) {
+  const ten = String(d.ten || ''), ma = PropertiesService.getScriptProperties().getProperty('GH_TOKEN') || '';
+  if (TAC_VU.indexOf(ten) < 0) return { ok: false, loi: 'Tác vụ không được phép.' };
+  if (!ma) return { ok: false, loi: 'CHUA_CO_GH_TOKEN' };
+  const than = { ref: 'main' }; if (ten === 'viet-ban-tin-ai.yml') than.inputs = { ky: KY_AI.indexOf(d.ky) >= 0 ? d.ky : 'tuan-nay' };
+  const r = UrlFetchApp.fetch('https://api.github.com/repos/' + KHO_APP + '/actions/workflows/' + ten + '/dispatches', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ma.trim(), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, payload: JSON.stringify(than) });
+  const c = r.getResponseCode(); if (c >= 200 && c < 300) return { ok: true };
+  return { ok: false, loi: c === 401 ? 'Mã GitHub (GH_TOKEN) sai hoặc đã hết hạn – tạo mã mới.' : c === 403 || c === 404 ? 'Mã GitHub (GH_TOKEN) thiếu quyền Actions của kho bao-cao.' : 'GitHub trả lời mã ' + c + '.' };
+}
+function nhipHenGio() {   // 10 phút một lần
+  const tt = PropertiesService.getScriptProperties(), h = Number(gioVN('H')), m = Number(gioVN('m')), ngay = gioVN('yyyy-MM-dd');
+  const lam = (khoa, o, ten) => { if (tt.getProperty(khoa) === o) return; const r = chayTacVu({ ten: ten }); if (r.ok) tt.setProperty(khoa, o); else console.warn(ten + ': ' + r.loi); };
+  if (h === 5 && m >= 20) lam('HEN_BCS', ngay, 'bao-cao-sang.yml');                                          // báo cáo sáng: 5:20–5:59
+  if (h >= 6 && h <= 22) lam('HEN_VBD', ngay + ' ' + h + (m < 30 ? 'a' : 'b'), 'lay-van-ban-den.yml');        // văn bản đến: 30 phút/lần, 6h–23h
+  if (h >= 6 && h <= 22 && h % 2 === 0) lam('HEN_TIN', ngay + ' ' + h, 'lay-tin-tuc.yml');                    // bản tin, lịch họp: 2 giờ/lần
+}
+function caiHenGio() {   // ▶ Chạy hàm này MỘT lần sau khi thêm thuộc tính GH_TOKEN
+  const r = chayTacVu({ ten: 'lay-van-ban-den.yml' });
+  if (!r.ok) throw new Error(r.loi === 'CHUA_CO_GH_TOKEN' ? 'Chưa có thuộc tính tập lệnh GH_TOKEN.' : r.loi);
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'nhipHenGio') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('nhipHenGio').timeBased().everyMinutes(10).create();
+  Logger.log('Đã bật đồng hồ hẹn giờ: văn bản đến 30 phút/lần, bản tin 2 giờ/lần, báo cáo sáng 5:20–5:59.');
 }
 function ghiPCVP(d, nguoi) {
   const pc = d.pc; if (!pc || !Array.isArray(pc.can_bo)) return { ok: false, loi: 'Bảng phân công không đúng khuôn dạng.' };

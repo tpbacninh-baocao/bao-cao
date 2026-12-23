@@ -1,4 +1,4 @@
-// Tự giao việc văn bản đến cho cán bộ Văn phòng và tự gửi email (chạy trong tác vụ "Lấy văn bản đến", 20 phút/lần).
+// Tự giao việc văn bản đến cho cán bộ Văn phòng và tự gửi email (chạy trong tác vụ "Lấy văn bản đến").
 // - Bảng phân công (tên, email cán bộ) và theo dõi giao việc chỉ nằm trên Google Sheet: đọc, ghi qua Apps Script (doc_vp, ghi_vp, gui_mail_vp).
 // - Địa chỉ + mã Apps Script lấy từ cau_hinh.json (giải khóa bằng MAT_KHAU_XEM), hoặc secret DONG_BO_URL, DONG_BO_MA.
 // - Chỉ chạy khi quản trị đã bật "🤖 Tự giao" ở 🏛 Văn phòng → ⚙ Phân công; chỉ xét văn bản nhận từ ngày bật.

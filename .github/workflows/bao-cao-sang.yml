@@ -1,16 +1,23 @@
 name: Báo cáo sáng
 
-# 6h sáng hằng ngày: lập "Báo cáo nhanh công việc trong ngày" cho lãnh đạo từ văn bản đến,
-# khóa bằng mật khẩu xem, ghi bao-cao-sang.mahoa.json (mở trên trang Văn bản đến → ☀ Báo cáo sáng).
+# Đầu mỗi ngày: lập "Báo cáo nhanh công việc trong ngày" cho lãnh đạo từ văn bản đến, khóa bằng mật khẩu xem,
+# ghi bao-cao-sang.mahoa.json (Trang chủ và trang Văn bản đến → ☀ Báo cáo sáng), rồi chuyển Apps Script gửi email khoảng 6h.
+# Lịch của GitHub hay trễ nhiều giờ (12/2026: hẹn 5:40 mà 8:22–10:29 mới chạy) nên hẹn nhiều lần từ sau 0h; lần nào chạy trước
+# thì lập luôn báo cáo của ngày mới (đêm không có văn bản mới nên nội dung như lúc 6h), các lần sau không đổi thì không ghi.
+# Tác vụ "Lấy văn bản đến" cũng lập bù nếu trong ngày chưa có.
 on:
   schedule:
-    - cron: '40 22 * * *'   # 5:40 giờ Việt Nam (GitHub có thể chạy trễ 5–20 phút)
+    - cron: '13,43 17-22 * * *'   # 0:13 → 5:43 giờ Việt Nam
   workflow_dispatch:
     inputs:
       ngay:
         description: 'Ngày báo cáo (YYYY-MM-DD), để trống = hôm nay'
         required: false
         default: ''
+      gui_email:
+        description: 'Gửi email báo cáo ngay bây giờ'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +50,7 @@ jobs:
         env:
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
           NGAY: ${{ github.event.inputs.ngay }}
+          CHI_KHI_THIEU: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: node cong-cu/bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json" bao-cao-sang.mahoa.json "$NGAY"
 
       - name: Lưu vào kho nếu có thay đổi
@@ -53,5 +61,18 @@ jobs:
           git add bao-cao-sang.mahoa.json
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật báo cáo sáng"
-          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
+          for i in 1 2 3 4; do git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
           exit 1
+
+      # Apps Script của Sheet giữ báo cáo, đến khoảng 6h mới gửi; mỗi ngày một thư. Địa chỉ nhận nằm ở Apps Script, không có trong kho.
+      - name: Chuyển Apps Script gửi email
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
+          NGAY: ${{ github.event.inputs.ngay }}
+          GUI_NGAY: ${{ github.event.inputs.gui_email == 'true' && '1' || '' }}
+        run: node cong-cu/gui-bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json" "$NGAY"

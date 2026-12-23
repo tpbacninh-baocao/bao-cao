@@ -44,7 +44,8 @@ Không dán khóa vào chỗ nào khác (không gửi qua Zalo, mail, không ghi
 1. Mở trang Văn bản đến bằng tài khoản quản trị → **📚 Tổng hợp → 🤖 Bản tin AI** → bấm **✍ Viết bản tin mới (quản trị)**
    (hoặc vào kho GitHub → **Actions → Viết bản tin AI**).
 2. Bấm **Run workflow**, chọn kỳ: `tuan-nay` (tuần này), `tuan-truoc`, `thang-nay`, `thang-truoc` → **Run workflow**.
-3. Chờ khoảng 2–3 phút (dấu tích xanh), quay lại app bấm **↻ Tải lại bản tin**.
+3. Chờ khoảng 2–7 phút (dấu tích xanh), quay lại app bấm **↻ Tải lại bản tin**. Google quá tải thì hệ thống **tự đổi sang mô hình khác**, chờ rồi thử lại (tối đa khoảng 28 phút) – không cần bấm lại.
+   Đã bật nút chạy ngay (`HUONG_DAN_TU_DONG.md`, Phần B): chọn kỳ và bấm **✍ Viết bản tin mới** ngay trong app, không cần sang GitHub.
 4. Dùng nút **In / PDF**, **Word**, **Sao chép** để đưa vào báo cáo tuần, tháng.
 
 App giữ 10 bản tin gần nhất; viết lại cùng một kỳ thì bản mới thay bản cũ.
@@ -59,6 +60,7 @@ Bấm vào lần chạy → bước **AI viết bản tin** để xem dòng báo
 | Khóa Gemini không đúng | Tạo lại khóa ở aistudio.google.com, dán lại secret `GEMINI_API_KEY` |
 | Google từ chối khóa Gemini | Kiểm tra khóa tạo ở AI Studio (không phải khóa Drive), dự án còn hoạt động |
 | Gemini báo hết hạn mức miễn phí | Chờ sang ngày hôm sau, hoặc bật Billing cho dự án Google |
+| Máy chủ Gemini của Google đang quá tải (503) | Đã thử hết các mô hình nhiều lần – chạy lại sau 1–2 giờ |
 | Không có mô hình … | Xóa hoặc sửa biến `GEMINI_MODEL` |
 | Khóa AI (ANTHROPIC_API_KEY) không đúng / tài khoản hết tiền | Nạp tiền, tạo khóa mới, hoặc chuyển sang Gemini |
 | Kỳ … chưa có văn bản đến nào | Chọn kỳ khác |

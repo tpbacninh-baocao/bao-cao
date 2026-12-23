@@ -2,7 +2,7 @@
 
 ## Cách hoạt động
 - Sheet **"Bản tin nhanh"** gồm các trang: `Sheet1` (tin do tác vụ đã lên lịch thu thập), `DanhGia` (đánh giá của tác vụ AI – tạo thêm), `LĐ` (lãnh đạo, email), `LichHop`, `Chidao`.
-- **Đọc:** tác vụ GitHub **"Lấy tin tức"** 2 giờ/lần đọc Sheet, lấy tin 60 ngày gần nhất, **khóa bằng mật khẩu xem** rồi ghi `tin-tuc.mahoa.json`. App giải mã ngay trên máy.
+- **Đọc:** tác vụ GitHub **"Lấy tin tức"** đọc Sheet (hẹn 2 giờ/lần; đúng giờ khi đã bật đồng hồ hẹn giờ – `HUONG_DAN_TU_DONG.md`), lấy tin 60 ngày gần nhất, **khóa bằng mật khẩu xem** rồi ghi `tin-tuc.mahoa.json`. App giải mã ngay trên máy.
 - **Ghi:** khi lãnh đạo bấm *Lưu phân công* (lịch họp) hoặc *Lưu chỉ đạo* (tin tức), app gửi về Sheet qua một **Google Apps Script** (trang `LichHop`, `Chidao`). App cũng đọc lại ngay để mọi máy cùng thấy.
 - Chưa làm bước 2 thì phân công, chỉ đạo **chỉ lưu trên máy** đang dùng (vẫn tạo ảnh, gửi Zalo/mail được).
 

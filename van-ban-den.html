@@ -41,7 +41,7 @@ button{font:inherit;color:inherit}
 .dongho .g b{font-size:24px;color:#fff;text-shadow:0 0 14px rgba(56,189,248,.7)}
 .nut-s{border:1px solid rgba(125,211,252,.45);background:rgba(14,58,120,.6);color:#e6f3ff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
 .nut-s:hover{background:rgba(30,96,180,.75)}
-.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(220px,1.35fr);gap:10px;margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(252px,1.5fr);gap:10px;margin-top:14px}
 .k{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid rgba(125,211,252,.28);background:linear-gradient(160deg,rgba(14,58,120,.65),rgba(6,28,66,.6));color:#e6f3ff;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0}
 .k:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.25);border-color:rgba(186,230,253,.7)}
 .k.on{border-color:#fff;box-shadow:0 0 0 2px var(--kc,#38bdf8) inset,0 0 24px var(--kc,#38bdf8)}
@@ -52,9 +52,9 @@ button{font:inherit;color:inherit}
 .k-tron{display:flex;flex-direction:row;align-items:center;gap:10px;cursor:default}
 .nut-loc{display:none}.loc-them{display:contents}
 .k-tron:hover{transform:none;box-shadow:none}
-.k-tron svg{width:86px;height:86px;flex:none}
-.k-tron ul{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.k-tron li{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.k-tron svg{width:80px;height:80px;flex:none}
+.k-tron ul{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.k-tron li{display:flex;gap:6px;align-items:center;line-height:1.2}
 .k-tron li i{width:9px;height:9px;border-radius:3px;flex:none}
 .k-tron li b{font-size:13px;color:#fff;text-shadow:none;margin-left:auto;padding-left:6px}
 /* ---------- thẻ mục ---------- */
@@ -167,7 +167,8 @@ h2.ngay:first-child{margin-top:0}
 .dv-the small{color:var(--muted);font-size:12px}
 .ghi{font-size:12.5px;color:var(--muted);margin:0 0 12px}
 .th-loc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.th-loc select,.th-loc input{flex:1 1 170px;min-width:0;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px}
-.th-xem{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px;-webkit-overflow-scrolling:touch}.th-xem .chip small{display:block;font-size:11px}
+.th-xem{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-bottom:10px}.th-xem select{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:6px 10px;font-size:14px}
+button.lk-chay{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}button[data-chay][disabled]{opacity:.55;cursor:wait}.th-xem .chip small{display:block;font-size:11px}
 .gian{flex:1}
 .th-k{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}.th-k div{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}.th-k b{font-size:24px;line-height:1.1}.th-k span{font-size:12.5px;color:var(--muted)}
 .th-nhom{background:var(--card);border:1px solid var(--border);border-left:5px solid var(--nc);border-radius:12px;padding:10px 12px;margin-bottom:10px}
@@ -775,10 +776,10 @@ function bangTheoDV(ds,hom,dv,tk){
   });
   return {html,text,csv};
 }
-function bangHop(ds){
+function bangHop(ds,coNgay){
   if(!ds.length) return '<p style="margin:4px 0 8px;font-style:italic">Không có cuộc họp.</p>';
-  return '<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>Thời gian</th><th '+TH+'>Nội dung</th><th '+TH+'>Địa điểm</th><th '+TH+'>Chủ trì / thành phần</th><th '+TH+'>Đơn vị chuẩn bị</th></tr></thead><tbody>'+
-    ds.map(h=>'<tr><td '+TD+' align="center"><b>'+(h.gio||'')+'</b><br>'+thu(h.ngay)+' '+dmy(h.ngay)+'</td><td '+TD+'><b>'+esc(soKH(h.v))+'</b> – '+esc(h.v.trich_yeu||'')+'</td><td '+TD+'>'+esc(h.dd||'')+'</td><td '+TD+'>'+esc([h.ct&&'Chủ trì: '+h.ct,h.tp].filter(Boolean).join('; '))+'</td><td '+TD+'>'+esc(tenKhoa(h.ma,h.dv))+'</td></tr>').join('')+'</tbody></table>';
+  return '<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+'>Thời gian</th><th '+TH+'>Nội dung</th>'+(coNgay?'<th '+TH+'>Ngày văn bản</th><th '+TH+'>Ngày đến cơ quan thuế</th>':'')+'<th '+TH+'>Địa điểm</th><th '+TH+'>Chủ trì / thành phần</th><th '+TH+'>Đơn vị chuẩn bị</th></tr></thead><tbody>'+
+    ds.map(h=>'<tr><td '+TD+' align="center"><b>'+(h.gio||'')+'</b><br>'+thu(h.ngay)+' '+dmy(h.ngay)+'</td><td '+TD+'><b>'+esc(soKH(h.v))+'</b> – '+esc(h.v.trich_yeu||'')+(coNgay?oLap(h.v):'')+'</td>'+(coNgay?'<td '+TD+' align="center">'+oNgay(h.v.ngay_van_ban)+'</td><td '+TD+' align="center">'+oNgay(h.v.ngay_nhan)+'</td>':'')+'<td '+TD+'>'+esc(h.dd||'')+'</td><td '+TD+'>'+esc([h.ct&&'Chủ trì: '+h.ct,h.tp].filter(Boolean).join('; '))+'</td><td '+TD+'>'+esc(tenKhoa(h.ma,h.dv))+'</td></tr>').join('')+'</tbody></table>';
 }
 function bangLich(lich,hom,coDV){
   return '<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr><th '+TH+' style="width:16%">Ngày</th><th '+TH+'>Việc phải làm</th></tr></thead><tbody>'+
@@ -839,10 +840,23 @@ function mucBaoCao(o){
   if(loai!=='theodv') [...qua,...denHan,...(loai==='giaoviec'?[...sau,...khongHan]:[])].forEach(t=>csv.push([tenKhoa(t.ma,t.dv),t.v.so_ky_hieu||'',t.v.so_den||'',t.v.noi_gui||'',dmy(t.v.ngay_nhan),t.v.trich_yeu||'',t.nd,t.nb?dmy(t.nb):'',t.han?dmy(t.han):'',t.t.nhan||'',goiY(t,hom).join(' | ')]));
   return {html:h, text:tx.join('\n'), csv};
 }
+/* Một văn bản vào sổ nhiều lần (cùng số ký hiệu, nơi gửi, ngày văn bản) → gộp thành một để báo cáo không lặp dòng.
+   Giữ bản chưa hoàn thành, đã xác nhận đơn vị, nhiều nhiệm vụ nhất; ngày đến = lần đến đầu tiên; _lap = các số đến. */
+function gopTrung(DS){
+  const nh={}, out=[]; const chuan=s=>boDau(s).replace(/\s+/g,' ').trim();
+  DS.forEach(v=>{ const so=chuan(v.so_ky_hieu); if(v.mat||!/\d/.test(so)){ out.push([v]); return; }
+    const k=so+'|'+chuan(v.noi_gui), ds=nh[k]=nh[k]||[]; const g=ds.find(a=>a.every(x=>!x.ngay_van_ban||!v.ngay_van_ban||x.ngay_van_ban===v.ngay_van_ban));
+    if(g) g.push(v); else { const m=[v]; ds.push(m); out.push(m); } });
+  const diem=v=>(v.trang_thai==='Hoàn thành'?0:100)+(v.chu_tri_da_xac_nhan?20:0)+(v.don_vi_chu_tri?5:0)+Math.min(4,(v.nhiem_vu||[]).length)+(v.ngay_van_ban?1:0);
+  return out.map(a=>{ if(a.length===1) return a[0]; const c=a.reduce((x,y)=>diem(y)>diem(x)?y:x); const nhan=a.map(x=>x.ngay_nhan).filter(Boolean).sort();
+    return Object.assign({},c,{ngay_van_ban:c.ngay_van_ban||(a.find(x=>x.ngay_van_ban)||{}).ngay_van_ban||null, ngay_nhan:nhan[0]||c.ngay_nhan, _nhanCuoi:nhan[nhan.length-1]||c.ngay_nhan, _lap:[...new Set(a.map(x=>x.so_den).filter(Boolean))]}); });
+}
+const oNgay=d=>d?dmy(d):'–';
+const oLap=v=>v._lap&&v._lap.length>1?'<br><i style="font-size:9.5pt">vào sổ '+v._lap.length+' lần: số đến '+esc(v._lap.join(', '))+'</i>':'';
 /* ---------- BÁO CÁO SÁNG: việc lãnh đạo cần nắm trong ngày (tác vụ 6h sáng và trang Văn bản đến dùng chung) ----------
-   DS = chuanBi(data,hom). opts: {capNhat}. → {tieu, html, text, so:{...}} */
+   DS = chuanBi(data,hom). opts: {capNhat, song}. → {tieu, html, text, so:{...}, tom:[câu nắm nhanh], cd:[đề xuất chỉ đạo], ds:{hanNay,duyet,hop,sap,moi}} */
 function baoCaoSang(DS,hom,opts){
-  hom=hom||homNay(); opts=opts||{};
+  hom=hom||homNay(); opts=opts||{}; DS=gopTrung(DS);
   const tasks=dsViec(DS,hom), hops=dsHop(DS), mo=tasks.filter(t=>!t.xong);
   const thuHai=thuSo(hom)===1, mai=congNgay(hom,1);
   const den=thuHai?cuoiTuan(hom):(()=>{ const c=cuoiTuan(hom), b=congNgay(hom,3); return c>b?c:b; })();   // Thứ Hai: cả tuần; ngày khác: 3 ngày tới (ít nhất hết tuần)
@@ -852,7 +866,7 @@ function baoCaoSang(DS,hom,opts){
   const duyet=mo.filter(t=>t.han!==hom&&t.nb&&t.han&&t.han>hom&&(t.nb===hom||t.quaNB)).sort(xep);
   const sap=mo.filter(t=>t.han&&t.han>hom&&t.han<=den).sort(xep);
   const hopN=hops.filter(h=>h.ngay===hom||h.ngay===mai), hopSau=hops.filter(h=>h.ngay>mai&&h.ngay<=den);
-  const moi=DS.filter(v=>v.ngay_nhan&&v.ngay_nhan>=truoc&&v.ngay_nhan<=hom).sort((a,b)=>(b._khan-a._khan)||(a.ngay_nhan<b.ngay_nhan?1:-1));
+  const moi=DS.filter(v=>v.ngay_nhan&&(v._nhanCuoi||v.ngay_nhan)>=truoc&&v.ngay_nhan<=hom).sort((a,b)=>(b._khan-a._khan)||(a.ngay_nhan<b.ngay_nhan?1:-1));
   const chuaDV=v=>!v.don_vi_chu_tri||/^\s*(chưa xác định|chưa phân|cần thư ký)/i.test(v.don_vi_chu_tri);
   const chuaPhan=DS.filter(v=>!v.mat&&chuaDV(v)&&v.trang_thai!=='Chỉ để biết'&&v.trang_thai!=='Hoàn thành'&&(v.ngay_nhan>=congNgay(hom,-14)||(v._han&&v._han>=hom)));
   const khan=mo.filter(t=>t.khan&&t.han&&t.han>=hom&&t.han<=den);
@@ -864,8 +878,10 @@ function baoCaoSang(DS,hom,opts){
   const phu=thu(hom)+', ngày '+dmy(hom)+' · phục vụ lãnh đạo nắm bắt, chỉ đạo'+(opts.capNhat?' · số liệu Sổ theo dõi cập nhật '+opts.capNhat:'');
   let h=dauVanBan(tieu,phu,hom,'Lãnh đạo Thuế thành phố'); const tx=[tieu.toUpperCase(), thu(hom)+', '+dmy(hom)+(opts.capNhat?' (số liệu cập nhật '+opts.capNhat+')':''), ''];
   const La=['I','II','III','IV','V','VI','VII','VIII']; let m=0; const muc=t=>{ const s=La[m++]+'. '+t; tx.push(''); tx.push(s.toUpperCase()); return H2(s); };
-  const bang=(cot,dong)=>dong.length?'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr>'+cot.map(c=>'<th '+TH+'>'+c+'</th>').join('')+'</tr></thead><tbody>'+dong.map(r=>'<tr>'+r.map((c,i)=>'<td '+TD+(i===0?' align="center"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p style="margin:4px 0 8px;font-style:italic">Không có.</p>';
-  const oVB=v=>'<b>'+esc(soKH(v))+'</b><br>'+esc(v.noi_gui||'')+(v.do_khan?'<br><b style="color:#7c3aed">'+esc(v.do_khan)+'</b>':'');
+  const bang=(cot,dong)=>dong.length?'<table style="border-collapse:collapse;width:100%;margin:4px 0 10px"><thead><tr>'+cot.map(c=>'<th '+TH+'>'+c+'</th>').join('')+'</tr></thead><tbody>'+dong.map(r=>'<tr>'+r.map((c,i)=>'<td '+TD+(i===0||cot[i]===COT_NG[0]||cot[i]===COT_NG[1]?' align="center"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p style="margin:4px 0 8px;font-style:italic">Không có.</p>';
+  const oVB=v=>'<b>'+esc(soKH(v))+'</b><br>'+esc(v.noi_gui||'')+(v.do_khan?'<br><b style="color:#7c3aed">'+esc(v.do_khan)+'</b>':'')+oLap(v);
+  const COT_NG=['Ngày văn bản','Ngày đến cơ quan thuế'], haiNgay=v=>[oNgay(v.ngay_van_ban),oNgay(v.ngay_nhan)];
+  const ngayTx=v=>' (văn bản ngày '+(v.ngay_van_ban?dmy(v.ngay_van_ban):'chưa rõ')+', đến cơ quan thuế '+oNgay(v.ngay_nhan)+')';
   // I. Nắm nhanh
   const tom=[];
   tom.push(hanNay.length?'<b>'+hanNay.length+' nhiệm vụ đến hạn hôm nay</b> – phải hoàn thành, gửi trong ngày.':'Không có nhiệm vụ đến hạn chính thức hôm nay.');
@@ -877,21 +893,21 @@ function baoCaoSang(DS,hom,opts){
   if(chuaPhan.length) tom.push('<b>'+chuaPhan.length+' văn bản chưa phân đơn vị chủ trì</b>.');
   h+=muc('Nắm nhanh trong ngày')+'<ul style="margin:0 0 8px 18px;padding:0">'+tom.map(s=>'<li style="margin:2px 0">'+s+'</li>').join('')+'</ul>'; tom.forEach(s=>tx.push('- '+s.replace(/<[^>]+>/g,'')));
   // II. Phải xong hôm nay
-  h+=muc('Việc phải hoàn thành hôm nay')+bang(['STT','Văn bản','Việc phải làm','Đơn vị chủ trì','Gửi / hình thức'],hanNay.map((t,i)=>[i+1,oVB(t.v),'<b>'+esc(t.nd)+'</b>',esc(dvTen(t)),esc(gui(t.v)||'–')]));
-  hanNay.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+' – '+t.nd+' – '+dvTen(t)+(gui(t.v)?' – '+gui(t.v):''))); if(!hanNay.length) tx.push('Không có.');
+  h+=muc('Việc phải hoàn thành hôm nay')+bang(['STT','Văn bản',...COT_NG,'Việc phải làm','Đơn vị chủ trì','Gửi / hình thức'],hanNay.map((t,i)=>[i+1,oVB(t.v),...haiNgay(t.v),'<b>'+esc(t.nd)+'</b>',esc(dvTen(t)),esc(gui(t.v)||'–')]));
+  hanNay.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+ngayTx(t.v)+' – '+t.nd+' – '+dvTen(t)+(gui(t.v)?' – '+gui(t.v):''))); if(!hanNay.length) tx.push('Không có.');
   // III. Lãnh đạo cần duyệt
-  if(duyet.length){ h+=muc('Dự thảo cần lãnh đạo duyệt hôm nay')+bang(['STT','Văn bản','Việc','Đơn vị chủ trì','Hạn nội bộ','Hạn chính thức'],duyet.map((t,i)=>[i+1,oVB(t.v),esc(t.nd),esc(dvTen(t)),(t.nb?dmy(t.nb):'–')+(t.nbTinh?'<br><i style="font-size:9pt">(tính lùi)</i>':''),'<b>'+dmy(t.han)+'</b>']));
-    duyet.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+' – '+t.nd+' – '+dvTen(t)+' – hạn '+dmy(t.han))); }
+  if(duyet.length){ h+=muc('Dự thảo cần lãnh đạo duyệt hôm nay')+bang(['STT','Văn bản',...COT_NG,'Việc','Đơn vị chủ trì','Hạn nội bộ','Hạn chính thức'],duyet.map((t,i)=>[i+1,oVB(t.v),...haiNgay(t.v),esc(t.nd),esc(dvTen(t)),(t.nb?dmy(t.nb):'–')+(t.nbTinh?'<br><i style="font-size:9pt">(tính lùi)</i>':''),'<b>'+dmy(t.han)+'</b>']));
+    duyet.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+ngayTx(t.v)+' – '+t.nd+' – '+dvTen(t)+' – hạn '+dmy(t.han))); }
   // IV. Họp
-  h+=muc('Họp, hội nghị hôm nay và ngày mai')+bangHop(hopN); hopN.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dm(x.ngay)+(x.dd?' tại '+x.dd:'')+': '+ngan(x.v.trich_yeu||soKH(x.v),140)+' ['+tenKhoa(x.ma,x.dv)+']')); if(!hopN.length) tx.push('Không có.');
+  h+=muc('Họp, hội nghị hôm nay và ngày mai')+bangHop(hopN,true); hopN.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dm(x.ngay)+(x.dd?' tại '+x.dd:'')+': '+ngan(x.v.trich_yeu||soKH(x.v),140)+ngayTx(x.v)+' ['+tenKhoa(x.ma,x.dv)+']')); if(!hopN.length) tx.push('Không có.');
   // V. Sắp đến hạn
-  h+=muc(thuHai?'Việc đến hạn trong tuần':'Việc đến hạn đến '+thu(den)+' '+dmy(den))+bang(['STT','Hạn','Văn bản','Việc phải làm','Đơn vị chủ trì','Còn lại'],sap.map((t,i)=>[i+1,'<b>'+thu(t.han)+'<br>'+dmy(t.han)+'</b>',oVB(t.v),esc(t.nd),esc(dvTen(t)),tagIn(t.t)]));
-  sap.forEach((t,i)=>tx.push((i+1)+'. '+thu(t.han)+' '+dm(t.han)+': '+soKH(t.v)+' – '+t.nd+' – '+dvTen(t))); if(!sap.length) tx.push('Không có.');
-  if(hopSau.length){ h+='<p style="margin:2px 0 4px"><b>Họp, hội nghị các ngày tiếp theo:</b></p>'+bangHop(hopSau); tx.push('Họp các ngày tiếp theo:'); hopSau.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dm(x.ngay)+': '+ngan(x.v.trich_yeu||soKH(x.v),140))); }
+  h+=muc(thuHai?'Việc đến hạn trong tuần':'Việc đến hạn đến '+thu(den)+' '+dmy(den))+bang(['STT','Hạn','Văn bản',...COT_NG,'Việc phải làm','Đơn vị chủ trì','Còn lại'],sap.map((t,i)=>[i+1,'<b>'+thu(t.han)+'<br>'+dmy(t.han)+'</b>',oVB(t.v),...haiNgay(t.v),esc(t.nd),esc(dvTen(t)),tagIn(t.t)]));
+  sap.forEach((t,i)=>tx.push((i+1)+'. '+thu(t.han)+' '+dm(t.han)+': '+soKH(t.v)+ngayTx(t.v)+' – '+t.nd+' – '+dvTen(t))); if(!sap.length) tx.push('Không có.');
+  if(hopSau.length){ h+='<p style="margin:2px 0 4px"><b>Họp, hội nghị các ngày tiếp theo:</b></p>'+bangHop(hopSau,true); tx.push('Họp các ngày tiếp theo:'); hopSau.forEach(x=>tx.push('- '+(x.gio||'')+' '+thu(x.ngay)+' '+dm(x.ngay)+': '+ngan(x.v.trich_yeu||soKH(x.v),140))); }
   // VI. Văn bản mới
-  h+=muc('Văn bản mới nhận từ '+thu(truoc)+' '+dmy(truoc))+bang(['STT','Văn bản','Trích yếu','Đơn vị chủ trì','Hạn'],moi.slice(0,40).map((v,i)=>[i+1,oVB(v)+'<br><i style="font-size:9.5pt">nhận '+dm(v.ngay_nhan)+'</i>',v.mat?'<i>Văn bản mật – xử lý thủ công</i>':(v.trich_yeu?esc(ngan(v.trich_yeu,220)):'<i>(chưa có trích yếu – xem tệp gốc)</i>'),v.mat?'':esc(!chuaDV(v)?v.don_vi_chu_tri+(v.chu_tri_da_xac_nhan?'':' (dự kiến)'):(v.trang_thai==='Chỉ để biết'?'Chỉ để biết':'Chưa phân')),v._han?dmy(v._han):'–']));
+  h+=muc('Văn bản mới nhận từ '+thu(truoc)+' '+dmy(truoc))+bang(['STT','Văn bản',...COT_NG,'Trích yếu','Đơn vị chủ trì','Hạn'],moi.slice(0,40).map((v,i)=>[i+1,oVB(v),...haiNgay(v),v.mat?'<i>Văn bản mật – xử lý thủ công</i>':(v.trich_yeu?esc(ngan(v.trich_yeu,220)):'<i>(chưa có trích yếu – xem tệp gốc)</i>'),v.mat?'':esc(!chuaDV(v)?v.don_vi_chu_tri+(v.chu_tri_da_xac_nhan?'':' (dự kiến)'):(v.trang_thai==='Chỉ để biết'?'Chỉ để biết':'Chưa phân')),v._han?dmy(v._han):'–']));
   if(moi.length>40) h+='<p style="margin:0 0 8px;font-style:italic">… và '+(moi.length-40)+' văn bản khác (xem trang Văn bản đến).</p>';
-  moi.slice(0,40).forEach((v,i)=>tx.push((i+1)+'. '+soKH(v)+(v.do_khan?' ['+v.do_khan+']':'')+' – '+(v.mat?'Văn bản mật':ngan(v.trich_yeu||'(chưa có trích yếu)',160))+(v.mat?'':' – '+(chuaDV(v)?'chưa phân':v.don_vi_chu_tri)))); if(!moi.length) tx.push('Không có.');
+  moi.slice(0,40).forEach((v,i)=>tx.push((i+1)+'. '+soKH(v)+(v.do_khan?' ['+v.do_khan+']':'')+ngayTx(v)+' – '+(v.mat?'Văn bản mật':ngan(v.trich_yeu||'(chưa có trích yếu)',160))+(v.mat?'':' – '+(chuaDV(v)?'chưa phân':v.don_vi_chu_tri)))); if(!moi.length) tx.push('Không có.');
   // VII. Theo đơn vị
   const tk=thongKeDV(tasks,hops,hom).filter(o=>o.hom||o.s3||o.tuan||o.hop||o.nbQua);
   if(tk.length){ h+=muc('Theo đơn vị chủ trì')+bang(['Đơn vị chủ trì','Hạn hôm nay','Hạn 1–3 ngày','Hạn trong tuần','Họp sắp tới','Còn hạn phải làm'],tk.map(o=>['<b style="text-align:left">'+esc(o.ten)+'</b>',o.hom||'–',o.s3||'–',o.tuan||'–',o.hop||'–',o.con||'–'])).replace(/<td ([^>]*) align="center"><b style="text-align:left">/g,'<td $1><b>');
@@ -908,8 +924,11 @@ function baoCaoSang(DS,hom,opts){
   const dem={}; sap.forEach(t=>dem[t.han]=(dem[t.han]||0)+1); const dinh=Object.entries(dem).sort((a,b)=>b[1]-a[1])[0]; if(dinh&&dinh[1]>=3) cd.push('Hạn dồn vào '+thu(dinh[0])+' '+dm(dinh[0])+' ('+dinh[1]+' nhiệm vụ): nhắc các đơn vị chủ động hoàn thành sớm.');
   if(!cd.length) cd.push('Không có việc gấp. Các đơn vị tiếp tục thực hiện nhiệm vụ theo kế hoạch.');
   h+=muc('Đề xuất chỉ đạo trong ngày')+'<ol style="margin:0 0 8px 20px;padding:0">'+cd.map(s=>'<li style="margin:3px 0">'+s+'</li>').join('')+'</ol>'; cd.forEach((s,i)=>tx.push((i+1)+'. '+s.replace(/<[^>]+>/g,'')));
-  h+='<p style="margin:12px 0 0;font-size:10pt;font-style:italic">'+(opts.song?'Báo cáo tính tại thời điểm xem':'Báo cáo tự lập lúc 6h sáng')+' từ Sổ theo dõi văn bản đến. Đơn vị chủ trì ghi "(dự kiến)" là chưa được Văn phòng xác nhận. Văn bản mật không nêu nội dung.</p>';
-  return {tieu, html:h, text:tx.join('\n'), so};
+  h+='<p style="margin:12px 0 0;font-size:10pt;font-style:italic">'+(opts.song?'Báo cáo tính tại thời điểm xem':'Báo cáo tự lập đầu ngày')+' từ Sổ theo dõi văn bản đến. Đơn vị chủ trì ghi "(dự kiến)" là chưa được Văn phòng xác nhận. Ngày văn bản ghi "–" là chưa đọc được ngày trên tệp gốc. Văn bản mật không nêu nội dung.</p>';
+  const gonT=t=>({so:soKH(t.v), ng:t.v.noi_gui||'', nd:t.nd, dv:dvTen(t), han:t.han, nb:t.nb, khan:t.v.do_khan||'', nvb:t.v.ngay_van_ban||null, nden:t.v.ngay_nhan||null, k:t.v.so_den||''});
+  return {tieu, html:h, text:tx.join('\n'), so, tom, cd, denNgay:den, ds:{hanNay:hanNay.map(gonT), duyet:duyet.map(gonT), sap:sap.map(gonT),
+    hop:hopN.map(x=>({so:soKH(x.v), nd:x.v.trich_yeu||'', ngay:x.ngay, gio:x.gio||'', dd:x.dd||'', dv:tenKhoa(x.ma,x.dv), nvb:x.v.ngay_van_ban||null, nden:x.v.ngay_nhan||null, k:x.v.so_den||''})),
+    moi:moi.map(v=>({so:soKH(v), ng:v.noi_gui||'', nd:v.mat?'Văn bản mật':(v.trich_yeu||''), dv:v.mat?'':chuaDV(v)?'Chưa phân':v.don_vi_chu_tri, khan:v.mat?'':v.do_khan||'', nvb:v.ngay_van_ban||null, nden:v.ngay_nhan||null, k:v.so_den||''}))}};
 }
 /* ---------- VĂN PHÒNG: lĩnh vực công tác (QĐ 3736/QĐ-CT và thông báo phân công của Văn phòng) → gợi ý lãnh đạo, cán bộ ----------
    Tên cán bộ KHÔNG nằm ở đây (kho công khai): danh sách cán bộ và bảng lĩnh vực → cán bộ nằm trong phan-cong-vp.mahoa.json (đã khóa).
@@ -1619,7 +1638,6 @@ async function taiBTAI(lai){
   catch(e){ BTAI={loi:e.message==='SAI_MK'?'Bản tin được khóa bằng mật khẩu xem khác – nhờ quản trị viết lại bản tin.':'Không đọc được bản tin: '+e.message}; }
   if(UI.tab==='th'&&TH.xem==='ai') ve();
 }
-function linkBTAI(){ const l=linkQuanTri(); return l?l.replace('lay-van-ban-den.yml','viet-ban-tin-ai.yml'):''; }
 /* Văn bản AI → HTML: dòng "I. …" là đề mục lớn, "1. …" đề mục nhỏ, "- …" gạch đầu dòng */
 function btHTML(txt){ return String(txt||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{ const e=esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   if(/^#+\s/.test(s)) return '<h3 class="bt-h1">'+e.replace(/^#+\s*/,'')+'</h3>';
@@ -1628,10 +1646,9 @@ function btHTML(txt){ return String(txt||'').split(/\n+/).map(s=>s.trim()).filte
   if(/^[-•+*]\s/.test(s)) return '<p class="bt-li">'+e.replace(/^[-•+*]\s*/,'– ')+'</p>';
   return '<p>'+e+'</p>'; }).join(''); }
 function veTHAI(){
-  const l=linkBTAI();
-  const nut='<div class="bc-nut" style="margin:0 0 10px">'+(l?'<a class="nut pri" href="'+esc(l)+'" target="_blank" rel="noopener noreferrer" title="Dành cho quản trị: mở GitHub, chọn kỳ, bấm Run workflow">✍ Viết bản tin mới (quản trị)</a>':'')+'<button class="nut" data-thai="tai">↻ Tải lại bản tin</button>'+
+  const nut='<div class="bc-nut" style="margin:0 0 10px">'+(coChay()?'<select id="kyAI" class="nut" aria-label="Kỳ bản tin">'+[['tuan-nay','Tuần này'],['tuan-truoc','Tuần trước'],['thang-nay','Tháng này'],['thang-truoc','Tháng trước']].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select>':'')+nutChay('viet-ban-tin-ai.yml','✍ Viết bản tin mới (quản trị)','nut pri')+'<button class="nut" data-thai="tai">↻ Tải lại bản tin</button>'+
     (BTAI&&BTAI.ds&&BTAI.ds.length?'<span class="gian"></span><button class="nut" data-thai="in">🖨 In / PDF</button><button class="nut" data-thai="word">📄 Word</button><button class="nut" data-thai="chep">📋 Sao chép</button>':'')+'</div>'+
-    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. <b>Cách viết bản tin mới:</b> bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–3 phút sau bấm “↻ Tải lại bản tin”. AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
+    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. <b>Cách viết bản tin mới:</b> bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–5 phút sau bấm “↻ Tải lại bản tin” (Google quá tải thì hệ thống tự đổi mô hình và thử lại, có thể tới 25 phút). AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
   if(!BTAI||BTAI.dang){ if(!BTAI) setTimeout(()=>taiBTAI(),0); return nut+'<div class="trong">Đang tải bản tin…</div>'; }
   if(BTAI.loi) return nut+'<div class="loi">'+esc(BTAI.loi)+'</div>';
   if(BTAI.chua||!BTAI.ds.length) return nut+'<div class="trong">Chưa có bản tin AI nào. Quản trị bấm “Viết bản tin mới” để tạo bản đầu tiên (cần đặt khóa AI theo hướng dẫn).</div>';
@@ -1662,16 +1679,17 @@ function bcsDangXem(){ const ds=(BCS&&BCS.ds)||[];
   return ds.find(b=>b.ngay===HOM)||bcsSong(); }
 function veBCS(){
   if(!BCS){ setTimeout(()=>taiBCS(true),0); BCS={dang:true}; }
-  const ds=(BCS&&BCS.ds)||[], b=bcsDangXem(), l=linkQuanTri();
+  const ds=(BCS&&BCS.ds)||[], b=bcsDangXem();
   const nut='<div class="bc-nut" style="margin:0 0 10px"><button class="nut" data-bcs="in">🖨 In / PDF</button><button class="nut" data-bcs="word">📄 Word</button><button class="nut" data-bcs="chep">📋 Sao chép</button><span class="gian"></span><button class="nut" data-bcs="tai">↻ Tải lại</button>'+
-    (l?'<a class="nut" href="'+esc(l.replace('lay-van-ban-den.yml','bao-cao-sang.yml'))+'" target="_blank" rel="noopener noreferrer" title="Dành cho quản trị: mở GitHub, bấm Run workflow để lập lại báo cáo">⚙ Lập lại (quản trị)</a>':'')+'</div>'+
-    '<p class="ghi">Báo cáo nhanh việc lãnh đạo cần nắm trong ngày: việc đến hạn, dự thảo cần duyệt, họp, văn bản mới, việc chưa phân. Tự lập lúc <b>6h sáng</b> hằng ngày từ Sổ theo dõi văn bản đến; bấm “Theo số liệu mới nhất” để tính lại tại thời điểm xem.</p>';
+nutChay('bao-cao-sang.yml','⚙ Lập lại (quản trị)','nut')+'</div>'+
+    '<p class="ghi">Báo cáo nhanh việc lãnh đạo cần nắm trong ngày: việc đến hạn, dự thảo cần duyệt, họp, văn bản mới, việc chưa phân. <b>Tự lập đầu mỗi ngày</b> từ Sổ theo dõi văn bản đến, có trên <b>Trang chủ</b>; bấm “Theo số liệu mới nhất” để tính lại tại thời điểm xem. Mỗi văn bản ghi <b>ngày văn bản</b> và <b>ngày đến cơ quan thuế</b>.</p>';
   const chip=(k,ten,phu,on)=>'<button class="chip'+(on?' on':'')+'" data-bcschon="'+k+'">'+esc(ten)+'<small>'+esc(phu)+'</small></button>';
   const dangSong=!!b.song;
   const chips='<div class="th-xem">'+chip('song','⟳ Theo số liệu mới nhất','tính lúc xem',dangSong)+
-    ds.map((x,i)=>chip(i,VBDC.thu(x.ngay)+' '+dmy(x.ngay),'lập '+gioVN(x.luc),!dangSong&&b===x)).join('')+'</div>';
+    ds.slice(0,6).map((x,i)=>chip(i,VBDC.thu(x.ngay)+' '+dmy(x.ngay),'lập '+gioVN(x.luc),!dangSong&&b===x)).join('')+
+    (ds.length>6?'<select id="bcsCu" aria-label="Báo cáo các ngày trước"><option value="">Ngày trước đó…</option>'+ds.slice(6).map((x,i)=>'<option value="'+(i+6)+'"'+(!dangSong&&b===x?' selected':'')+'>'+esc(VBDC.thu(x.ngay)+' '+dmy(x.ngay))+'</option>').join('')+'</select>':'')+'</div>';
   return nut+(BCS&&BCS.dang?'<div class="trong" style="margin-bottom:8px">Đang tải báo cáo đã lưu…</div>':'')+(BCS&&BCS.loi?'<div class="loi" style="margin-bottom:8px">'+esc(BCS.loi)+'</div>':'')+chips+
-    (dangSong&&!ds.some(x=>x.ngay===HOM)&&!(BCS&&BCS.dang)?'<p class="ghi" style="margin:0 0 8px">Chưa có báo cáo 6h sáng hôm nay – đang hiện bản tính theo số liệu mới nhất.</p>':'')+
+    (dangSong&&!ds.some(x=>x.ngay===HOM)&&!(BCS&&BCS.dang)?'<p class="ghi" style="margin:0 0 8px">Báo cáo đầu ngày của hôm nay chưa về – đang hiện bản tự tính theo số liệu mới nhất, dùng được ngay.</p>':'')+
     '<div class="giay-w"><div class="giay">'+b.html+'</div></div>'; }
 async function lamBCS(kieu){ const b=bcsDangXem(), ten='Bao cao sang '+dmy(b.ngay).replace(/\//g,'-');
   if(kieu==='in') VBDC.inTrang(ten,b.html); else if(kieu==='word') VBDC.taiWord(ten,b.html);
@@ -1767,7 +1785,7 @@ async function thuQT(mk){
   const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(QT.h.salt),iterations:250000,hash:'SHA-256'},g,256);
   if(VBDC.b64e(bits)!==QT.h.hash) return false;
-  QT.mo=true; ssSet(QT_SS,QT.h.hash); napVPD(); return true;
+  QT.mo=true; ssSet(QT_SS,QT.h.hash); napVPD(); veDau(); return true;
 }
 
 /* ---------- đồng bộ Google Sheet qua Apps Script (cấu hình trong cau_hinh.json hoặc ⚙ Cài đặt của máy này) ---------- */
@@ -2110,7 +2128,7 @@ function veVPPC(){
     (cfgDB()&&nEm?'<div class="dang-loc"><select id="pcThu">'+cbs.filter(c=>laEmail(c.email)).map(c=>'<option value="'+esc(c.ma)+'">'+esc(c.ten)+'</option>').join('')+'</select><button class="nut nho" data-vp="thumail">📧 Gửi thư thử</button></div>':'')+
     (VPS.mailOk?'<p class="ghi">✔ Lần gửi gần nhất: '+esc(gioVN(VPS.mailOk.luc))+' – '+VPS.mailOk.thu+' thư tới '+esc(VPS.mailOk.toi.join(', '))+'.</p>':'')+'</div>';
   const tg=p.tu_giao||{};
-  h+='<div class="pn vp-nhac'+(tg.bat?' vp-tg-bat':'')+'"><b>🤖 Tự giao việc, tự gửi email</b> – khi có văn bản đến mới do Văn phòng chủ trì, hệ thống <b>tự giao</b> cho cán bộ chủ trì theo bảng lĩnh vực → người phụ trách dưới đây và <b>tự gửi email</b> (cán bộ đã có email), <b>không cần mở app</b>. Kiểm tra 20 phút/lần, từ 6h đến 23h. Văn bản chưa rõ người phụ trách vẫn để Chánh Văn phòng giao. Văn bản tự giao có nhãn 🤖, sửa lại được như thường.'+
+  h+='<div class="pn vp-nhac'+(tg.bat?' vp-tg-bat':'')+'"><b>🤖 Tự giao việc, tự gửi email</b> – khi có văn bản đến mới do Văn phòng chủ trì, hệ thống <b>tự giao</b> cho cán bộ chủ trì theo bảng lĩnh vực → người phụ trách dưới đây và <b>tự gửi email</b> (cán bộ đã có email), <b>không cần mở app</b>. Chạy mỗi lần hệ thống lấy văn bản đến (bật đồng hồ hẹn giờ thì 30 phút/lần, từ 6h đến 23h). Văn bản chưa rõ người phụ trách vẫn để Chánh Văn phòng giao. Văn bản tự giao có nhãn 🤖, sửa lại được như thường.'+
     '<div class="dang-loc" style="margin-top:6px"><label class="vp-chk"><input type="checkbox" data-pctg="bat"'+(tg.bat?' checked':'')+'> <b>Bật tự giao</b>'+(tg.bat&&tg.tu_ngay?' (văn bản nhận từ '+dmy(tg.tu_ngay)+')':'')+'</label>'+
     '<label class="vp-chk"><input type="checkbox" data-pctg="xac_nhan"'+(tg.xac_nhan?' checked':'')+'> Chỉ khi thư ký đã xác nhận Văn phòng chủ trì</label>'+
     '<label class="vp-chk"><input type="checkbox" data-pctg="chac"'+(tg.chac?' checked':'')+'> Chỉ khi nhận diện chắc chắn lĩnh vực</label></div>'+
@@ -2252,7 +2270,7 @@ function veDau(){
   if(DV){ e.innerHTML='Cập nhật lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'; e.className='capnhat'; return; }
   e.innerHTML='Quét lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'+(DONG_BO?' · về app lúc '+esc(gioVN(DONG_BO).slice(0,5))+' '+esc(gioVN(DONG_BO).slice(-10,-5)):'')+(cu!==null&&cu>30?' – đã hơn '+Math.floor(cu)+' giờ, có thể chưa mới':'')+
     ' · <span class="song"><i></i>tự kiểm tra 2 phút/lần'+(lanKT?' (lần cuối '+new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(new Date(lanKT))+')':'')+'</span>'+
-    (ql?' · <a href="'+esc(ql)+'" target="_blank" rel="noopener noreferrer" title="Dành cho quản trị: mở GitHub, bấm Run workflow để lấy văn bản ngay">⚙ Lấy ngay (quản trị)</a>':'')+
+    (ql||coChay()?' · '+nutChay('lay-van-ban-den.yml','⚙ Lấy ngay (quản trị)','lk-chay'):'')+
     (!QT.mo?' · <button class="lk" data-vpvao title="Mục dành cho Văn phòng – cần mật khẩu quản trị">🏛 Văn phòng (quản trị)</button>':'');
   e.className='capnhat'+(cu!==null&&cu>30?' cu':'');
 }
@@ -2321,6 +2339,7 @@ document.addEventListener('click',e=>{
   if(b.id==='bICS'){ xuatICS(DS.filter(v=>v._hop&&v._hop.ngay>=HOM),'Lich_hop_sap_toi.ics'); return; }
   if(b.id==='bCSV'){ xuatCSV(); return; }
   if(b.id==='bLoc'){ UI.locMo=!UI.locMo; ve(); return; }
+  if(b.dataset.chay){ chayTV(b.dataset.chay,b); return; }
   if(b.id==='bLam'){ if(DATA){ thongBao('Đang kiểm tra dữ liệu mới…',3000); tai(true,true); } else tai(); return; }
   if(b.hasAttribute('data-tatbao')){ $('#toast').classList.add('hidden'); return; }
   if(b.hasAttribute('data-xemmoi')){ $('#toast').classList.add('hidden'); for(const x of Object.keys(F)) F[x]=''; F.vm='1'; denDS(); return; }
@@ -2342,7 +2361,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.ngay!==undefined){ F.ngay=F.ngay===b.dataset.ngay&&b.tagName!=='BUTTON'?'':b.dataset.ngay; if(UI.tab!=='ds') denDS(); else ve(); return; }
 });
 document.addEventListener('change',e=>{ const t=e.target; if(doiVP(t)) return; if(t.dataset&&t.dataset.f){ F[t.dataset.f]=t.value; ve(); }
-  else if(t.dataset&&t.dataset.th){ TH[t.dataset.th]=t.value; if(t.dataset.th==='ky') luuTH(); ve(); } else if(t.id==='sx'){ UI.sx=t.value; luuUI(); ve(); }
+  else if(t.dataset&&t.dataset.th){ TH[t.dataset.th]=t.value; if(t.dataset.th==='ky') luuTH(); ve(); } else if(t.id==='bcsCu'){ BS.chon=t.value; ve(); } else if(t.id==='sx'){ UI.sx=t.value; luuUI(); ve(); }
   else if(t.id==='bcKy'){ BC.ky=t.value; if(BC.ky==='tuy'&&!BC.tu){ BC.tu=VBDC.dauTuan(HOM); BC.den=HOM; } luuBC(); ve(); }
   else if(t.id==='bcTu'||t.id==='bcDen'){ BC[t.id==='bcTu'?'tu':'den']=t.value; ve(); }
   else if(t.id==='bcDV'){ BC.dv=t.value; ve(); } });
@@ -2368,6 +2387,7 @@ async function tai(nen,bao){
     raw=await r.text(); o=JSON.parse(raw); DONG_BO=r.headers.get('last-modified')||DONG_BO;
   }catch(e){ if(nen){ if(bao) thongBao('Không kết nối được. Kiểm tra mạng rồi thử lại.'); return; } return hienLoi(VBDC.NOI_BO&&e&&e.message&&!/fetch/i.test(e.message)?e.message:'Không tải được dữ liệu. Kiểm tra mạng'+(VBDC.NOI_BO?' (máy phải vào được www.googleapis.com)':'')+' rồi bấm “Làm mới”.'); }
   lanKT=Date.now();
+  if(DATA&&HOM!==homNay()){ BCS=null; BS.chon=''; if(raw===RAW){ chuanBi(); ve(); } }   // để mở qua đêm: sang ngày mới thì tính lại
   if(DATA&&raw===RAW){ veDau(); if(bao) thongBao('✔ Đã là dữ liệu mới nhất (quét lúc '+esc(gioVN(DATA.cap_nhat_luc))+').',4000); return; }
   if(DV){ try{ return void napDuLieu(await VBDC.giaiMaKhoa(o,DV.khoa),MK,false,raw); }catch(e){ return nen?undefined:hienLoi('Không mở được văn bản của đơn vị.'); } }
   const cu=[MK,ssGet(XEM_SS),ls(XEM_KEY)]; try{ cu.push((JSON.parse(ls(BM_KEY)||'{}')||{}).mkXem); }catch(e){}
@@ -2425,6 +2445,23 @@ function napDuLieu(d,mk,nho,raw){
   }catch(e){ hienLoi(e.message); return true; }
 }
 let hTB=null; function thongBao(h,ms){ const t=$('#toast'); t.innerHTML=h; t.classList.remove('hidden'); clearTimeout(hTB); hTB=setTimeout(()=>t.classList.add('hidden'),ms||6000); }
+/* Ra lệnh cho tác vụ GitHub: quản trị đã đăng nhập và Apps Script có mã GitHub → chạy ngay trong app; không thì mở trang GitHub như trước */
+const coChay=()=>!DV&&QT.mo&&!!cfgDB()&&!CHAY.khong;
+const CHAY={khong:false};
+function nutChay(ten,nhan,lop){ const l=linkQuanTri().replace('lay-van-ban-den.yml',ten);
+  if(coChay()) return '<button class="'+lop+'" data-chay="'+ten+'" title="Ra lệnh chạy ngay, không cần mở GitHub">'+nhan+'</button>';
+  return l?'<a class="'+lop+'" href="'+esc(l)+'" target="_blank" rel="noopener noreferrer" title="Dành cho quản trị: mở GitHub, bấm Run workflow">'+nhan+'</a>':''; }
+async function chayTV(ten,b){
+  const ky=ten==='viet-ban-tin-ai.yml'&&$('#kyAI')?$('#kyAI').value:undefined; b.disabled=true;
+  try{ await goiSheet('chay_tac_vu',{ten,ky});
+    const cho={'lay-van-ban-den.yml':[1,()=>tai(true)],'bao-cao-sang.yml':[1,()=>{ BCS=null; taiBCS(true); }],'viet-ban-tin-ai.yml':[3,()=>{ BTAI=null; taiBTAI(true); }]}[ten]||[1,()=>{}];
+    thongBao('✔ Đã ra lệnh. Khoảng '+cho[0]+'–'+(cho[0]+2)+' phút nữa app tự tải kết quả, không cần làm gì thêm.',9000);
+    [cho[0]+.5,cho[0]+2,cho[0]+5].forEach(p=>setTimeout(()=>{ try{ cho[1](); }catch(e){} },p*60000));
+    setTimeout(()=>{ b.disabled=false; },60000); }
+  catch(e){ b.disabled=false; const l=linkQuanTri().replace('lay-van-ban-den.yml',ten); const cu=/Không rõ yêu cầu|CHUA_CO_GH_TOKEN|CHUA_CAI/.test(e.message);
+    if(cu){ CHAY.khong=true; veDau(); ve(); }
+    thongBao((cu?'Chưa bật nút chạy ngay trong app (cần dán Apps Script mới và mã GitHub – xem hướng dẫn “Tự động”).':'Chưa chạy được: '+esc(e.message))+(l?' <a href="'+esc(l)+'" target="_blank" rel="noopener noreferrer"><b>Mở GitHub để chạy</b></a> → Run workflow.':''),15000); }
+}
 function linkQuanTri(){ const h=location.hostname; if(!/\.github\.io$/.test(h)) return ''; const chu=h.split('.')[0]; const seg=location.pathname.split('/').filter(Boolean);
   const kho=seg.length&&!/\.html?$/.test(seg[0])?seg[0]:h; return 'https://github.com/'+encodeURIComponent(chu)+'/'+encodeURIComponent(kho)+'/actions/workflows/lay-van-ban-den.yml'; }
 function hoiMK(o,raw){

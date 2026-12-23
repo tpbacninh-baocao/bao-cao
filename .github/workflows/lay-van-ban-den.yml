@@ -4,9 +4,9 @@ name: Lấy văn bản đến
 # rồi ghi van-ban-den.mahoa.json vào kho này để trang "Văn bản đến" đọc.
 on:
   schedule:
-    # Kho theo-doi-van-ban KHÔNG tự gọi tác vụ này, và lịch của GitHub hay chạy trễ nhiều giờ (22/12/2026: lịch
-    # 10:10 chưa chạy đến chiều). Vì vậy kiểm tra 20 phút/lần từ 6h đến 22h59 giờ Việt Nam; lần nào sổ không đổi
-    # thì bước mã hóa báo KHONG-DOI và không ghi gì vào kho (mỗi lần chạy chỉ vài giây).
+    # Kho theo-doi-van-ban KHÔNG tự gọi tác vụ này. Lịch dưới đây hẹn 20 phút/lần nhưng GitHub bỏ qua phần lớn, thực tế
+    # chỉ chạy vài lần/ngày. Muốn đúng giờ: bật đồng hồ hẹn giờ của Apps Script (huong-dan/HUONG_DAN_TU_DONG.md).
+    # Các tác vụ khác khi chạy theo lịch cũng gọi thêm tác vụ này. Sổ không đổi thì báo KHONG-DOI, không ghi gì vào kho.
     - cron: '7,27,47 0-15 * * *'   # 7:07 → 22:47 giờ Việt Nam
     - cron: '7,27,47 23 * * *'     # 6:07 → 6:47 giờ Việt Nam
   workflow_dispatch:
@@ -59,16 +59,28 @@ jobs:
           MA_GOC_DON_VI: ${{ secrets.MA_GOC_DON_VI }}
         run: node cong-cu/goi-van-ban-don-vi.mjs "$RUNNER_TEMP/van-ban-den.json" don-vi
 
+      # Lập bù báo cáo sáng nếu hôm nay chưa có (lịch của tác vụ "Báo cáo sáng" có thể bị GitHub bỏ qua)
+      - name: Báo cáo sáng (nếu hôm nay chưa có)
+        continue-on-error: true
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
+          CHI_KHI_THIEU: '1'
+        run: |
+          node cong-cu/bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json" bao-cao-sang.mahoa.json | tee "$RUNNER_TEMP/bcs.txt"
+          if grep -q DA-GHI "$RUNNER_TEMP/bcs.txt"; then node cong-cu/gui-bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json"; fi
+
       - name: Lưu vào kho nếu có thay đổi
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add van-ban-den.mahoa.json
+          git add van-ban-den.mahoa.json bao-cao-sang.mahoa.json
           if [ -d don-vi ]; then git add don-vi; fi
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật văn bản đến"
-          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
+          for i in 1 2 3 4; do git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
           exit 1
 
       # Bản nội bộ (máy mạng nội bộ chặn trang web): chép các tệp đã khóa lên thư mục "du-lieu-app" trên Google Drive.

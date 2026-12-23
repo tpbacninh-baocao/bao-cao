@@ -1,6 +1,7 @@
 // Lập "Báo cáo nhanh công việc trong ngày" (vai lãnh đạo cơ quan) từ tệp văn bản đến,
 // rồi khóa bằng mật khẩu xem vào bao-cao-sang.mahoa.json (giữ 30 báo cáo gần nhất, mới nhất trước).
 // Dùng:  MAT_KHAU_XEM=... node cong-cu/bao-cao-sang.mjs <van-ban-den.json> <tệp-ra> [YYYY-MM-DD]
+// CHI_KHI_THIEU=1: đã có báo cáo của ngày đó và đã qua 7h sáng thì giữ nguyên (không ghi đè bản đầu ngày bằng số liệu trong ngày).
 // Không có ngày thì lấy ngày hôm nay theo giờ Việt Nam. Không in số lượng/nội dung (nhật ký tác vụ công khai).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -52,6 +53,7 @@ if (existsSync(ra)) {
   catch { console.log('Tệp cũ không mở được (có thể đã đổi mật khẩu xem) – lập tệp mới.'); }
 }
 const truocDo = cu.bao_cao.find(b => b.ngay === ngay);
+if (truocDo && process.env.CHI_KHI_THIEU === '1' && new Date(Date.now() + 7 * 3600e3).getUTCHours() >= 7) { console.log('DA-CO báo cáo ngày ' + ngay); process.exit(0); }
 if (truocDo && truocDo.html === moi.html && truocDo.text === moi.text) { console.log('KHONG-DOI'); process.exit(0); }
 const ds = [moi, ...cu.bao_cao.filter(b => b.ngay !== ngay)].sort((a, b) => a.ngay < b.ngay ? 1 : -1).slice(0, GIU);
 writeFileSync(ra, JSON.stringify(maHoa(JSON.stringify({ phien_ban: 1, cap_nhat_luc: moi.luc, bao_cao: ds }))) + '\n');

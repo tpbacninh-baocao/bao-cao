@@ -5,8 +5,8 @@ Máy ở mạng nội bộ không mở được trang web của app, nhưng vào
 ## 1. Cách hoạt động
 - Số liệu: như cũ, đọc tệp số liệu trên Drive, tự kiểm tra 5 phút/lần.
 - Văn bản đến và các tệp khác: tác vụ trên GitHub tự chép các tệp **đã khóa** lên thư mục con **`du-lieu-app`** trong thư mục Drive số liệu.
-  - Tác vụ *Lấy văn bản đến* chạy 20 phút/lần (6h–23h) và chỉ chép khi có thay đổi.
-  - Tác vụ *Bản nội bộ lên Google Drive* chạy khi app có bản mới, và 3 lần/ngày (6h15, 12h15, 17h15).
+  - Tác vụ *Lấy văn bản đến* chép mỗi lần chạy, khi có thay đổi: 30 phút/lần (6h–23h) nếu đã bật đồng hồ hẹn giờ (`HUONG_DAN_TU_DONG.md`), chưa bật thì chỉ vài lần/ngày do lịch GitHub hay trễ.
+  - Tác vụ *Bản nội bộ lên Google Drive* chạy khi app có bản mới, và hẹn 3 lần/ngày (6h15, 12h15, 17h15; GitHub có thể trễ vài giờ).
 - App trên máy tự kiểm tra Drive: trang Văn bản đến 2 phút/lần, app chính 5 phút/lần.
 - Tệp trên Drive đều đã khóa bằng mật khẩu xem. Mở app phải nhập **mật khẩu xem**.
 - Việc chép lên Drive do Apps Script của Google Sheet làm (chạy bằng tài khoản chủ Sheet). GitHub không giữ quyền ghi Drive nào.
