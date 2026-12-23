@@ -19,6 +19,7 @@ for (const ma of DS_DON_VI) {
   const theo = {}; ds.forEach(v => { if (v.ngay_nhan) theo[v.ngay_nhan] = (theo[v.ngay_nhan] || 0) + 1; });
   const goi = Object.assign({}, d, { don_vi: ma, tong_so: ds.length, van_ban: ds,
     theo_ngay: Object.entries(theo).sort((a, b) => a[0] < b[0] ? 1 : -1).map(([ngay, so_luong]) => ({ ngay, so_luong })) });
+  delete goi.bo_mat;   // số văn bản mật chỉ dành cho lãnh đạo, quản trị
   if (ghiNeuDoi(join(ra, ma + '.vbd.json'), goi, khoaDonVi(goc, ma))) doi++;
 }
 console.log(doi ? `DA-GHI ${doi} tệp` : 'KHONG-DOI');

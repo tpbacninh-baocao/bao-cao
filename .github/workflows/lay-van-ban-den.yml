@@ -45,6 +45,10 @@ jobs:
             -o "$RUNNER_TEMP/van-ban-den.json" \
             "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
 
+      # Bỏ văn bản có độ mật, che tên doanh nghiệp và mã số thuế trước mọi bước sau
+      - name: Lọc văn bản mật, che tên doanh nghiệp
+        run: node cong-cu/loc-van-ban-den.mjs "$RUNNER_TEMP/van-ban-den.json"
+
       - name: Mã hóa
         if: env.MK_DUNG != ''
         env:

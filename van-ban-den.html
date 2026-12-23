@@ -1190,7 +1190,88 @@ function taiWord(tieu,than){ taiTep(tenTep(tieu)+'.doc','\ufeff'+trangIn(tieu,th
 function taiCSV(tieu,rows){ const o=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"'; taiTep(tenTep(tieu)+'.csv','\ufeff'+rows.map(r=>r.map(o).join(',')).join('\r\n'),'text/csv;charset=utf-8'); }
 async function saoChep(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} a.remove(); return ok; } }
 
-g.VBDC={phienBan:1, esc, boDau, norm, homNay, dmy, dm, soNgay, congNgay, thu, THU, THU_N, ngayLam, luiNgayLam, dauTuan, cuoiTuan, kyBaoCao,
+/* ---------- che tên doanh nghiệp, mã số thuế; bỏ văn bản có độ mật (làm ngay khi nhận dữ liệu, trước khi khóa, chia cho đơn vị, gửi email) ----------
+   Che bằng "•••". Chạy lại nhiều lần không đổi kết quả. Nhận theo cách viết (Công ty, Hợp tác xã, Tập đoàn, Ngân hàng TM, Hộ kinh doanh… + tên riêng);
+   tên riêng tìm được thì che cả chỗ viết tắt, viết không dấu trong cùng văn bản (kể cả tên tệp). */
+const CHE='•••';
+const gap=s=>[...String(s||'')].map(c=>{ const b=boDau(c); return b.length===c.length?b:c.toLowerCase().slice(0,c.length); }).join('');   // bỏ dấu, giữ nguyên độ dài
+const CUM_NGANH=('trach nhiem huu han|mot thanh vien|hai thanh vien|hai thanh vien tro len|thanh vien|co phan|hop danh|tnhh|ctcp|cp|mtv|tmcp|tm|sx|dv|xd|dt|xnk|xdtm|dtxd|bds|vlxd|gt|kd|bt|'+
+  'dau tu|phat trien|xay dung|thuong mai|dich vu|san xuat|kinh doanh|cong nghiep|cong nghe|ky thuat|ky thuong|co khi|co dien|dien tu|dien luc|dien|khoang san|khai thac|che bien|nong san|nong nghiep|nong thon|lam san|thuc pham|do uong|'+
+  'van tai|vat tai|vat lieu|vat lieu moi|bat dong san|dia oc|nha|do thi|ha tang|giao thong|thuy loi|moi truong|nuoc sach|cap nuoc|thoat nuoc|hang khong|xuat nhap khau|xuat khau|nhap khau|tu van|thiet ke|kien truc|noi that|quan ly|'+
+  'giao duc|dao tao|y te|duoc pham|benh vien|may|may mac|det may|giay|nhua|bao bi|in|tai chinh|bao hiem|chung khoan|chung|quoc te|quoc gia|toan cau|tap doan|tong hop|khoa hoc|chinh xac|hoa chat|nang luong|moi|xang dau|dau khi|thuoc la|'+
+  'truyen tai|vien thong|phan mem|du lich|khach san|cang|tuyen than|than|thep|go|gach|gom|su|xe|o to|xe may|co gioi|duong bo|dang kiem|phu lieu|thiet bi|linh kien|logistics|nha dat|nha o|va|&').split('|').map(x=>x.split(' ')).sort((a,b)=>b.length-a.length);
+// chữ thường gặp ngay sau tên (động từ, từ nối) – gặp là hết tên
+const HET_TEN=new Set(('da dang se phai duoc bi co khong chua tai ve theo de do cho cua voi tu den trong tren duoi ngoai sau truoc khi neu thi la lam bang nhu nhung cac moi tung ke nop gui nhan lap xin tra tiep thuc hoan bao yeu kien huong don ra kiem thanh '+
+  'quyet trinh cung giai trung thue mua ban giao thu chuyen dung dieu chinh sap tam ngung chap gia han mien giam dia tru ma mst msdn msdn: so ngay nam thang quy lien phuc tham ky ung chiu vi con het nay do nhom du an hoac hay thong ty dong').split(' '));
+const CHU_TEN=new Set('gia thanh nam trung lien dung giao an thu minh sau con do hoan dong quy phuc tam trinh huong don bao la ky thang ban hay duoi hoac sap'.split(' '));   // viết HOA cả câu: các chữ này hay nằm trong tên riêng, không coi là hết tên
+const VIET_HOA_KHAC=new Set('ubnd hđnd kbnn kcn ccn gpmb gtgt tndn tncn ttđb mst msdn abtc usd vnd vnđ qlda thuế sở bộ cục phòng ban kho dự gcn gcnđkđt'.split(' '));
+const DIA_DANH=/^(lang giang|luc nam|luc ngan|yen the|yen dung|viet yen|hiep hoa|tan yen|son dong|tu son|que vo|thuan thanh|gia binh|luong tai|yen phong|tien du|viet nam|vn|bac ninh|bac giang|ha noi|hai phong|hai duong|hung yen|bac kinh|quoc te|tp|vina|group|corp|jsc|ltd|co|mien bac|mien trung|mien nam)$/;
+const LOAI_DN=/(?<![\p{L}\p{N}])(tổng\s+công\s+ty|công\s+ty|cty|c\.ty|ctcp|dntn|doanh\s+nghiệp\s+tư\s+nhân|tập\s+đoàn|hợp\s+tác\s+xã|htx|quỹ\s+tín\s+dụng(?:\s+nhân\s+dân)?|ngân\s+hàng\s+(?:tmcp|tnhh|thương\s+mại|tm)|văn\s+phòng\s+đại\s+diện|hộ\s+kinh\s+doanh|hkd)(?![\p{L}\p{N}])/giu;
+const TACH_TU=/&amp;|&|[\p{L}\p{N}]+(?:[.'’]?[\p{L}\p{N}]+)*/gu;
+/* Đọc tên đứng sau chữ "Công ty…": trả về {het: vị trí hết tên, rieng:[các từ tên riêng]} hoặc null nếu chỉ nói chung ("công ty phải nộp…") */
+function docTen(s,tu,loai){
+  const hoa=/^[^\p{Ll}]+$/u.test(loai)&&loai.length>3, ds=[]; TACH_TU.lastIndex=tu; let m, truoc=tu;
+  while((m=TACH_TU.exec(s))&&ds.length<26){ const giua=s.slice(truoc,m.index); if(!/^[ \t\u00a0]*(?:[-–—/“"‘']?[ \t\u00a0]*)$/.test(giua)) break;
+    ds.push({t:m[0], g:gap(m[0]), i:m.index, k:m.index+m[0].length}); truoc=m.index+m[0].length; }
+  const cum=i=>{ for(const c of CUM_NGANH) if(c.every((x,j)=>ds[i+j]&&(ds[i+j].g===x||(x==='&'&&ds[i+j].t==='&amp;')))) return c.length; return 0; };
+  const laHoa=x=>/^[\p{Lu}\p{N}]/u.test(x.t);
+  const dung=x=>hoa||!laHoa(x)?HET_TEN.has(x.g)&&(!hoa||x.t.length>1&&!CHU_TEN.has(x.g)):VIET_HOA_KHAC.has(x.t.toLowerCase());
+  let i=0, het=-1, manh=false, nganh=-1; const rieng=[];
+  while(i<ds.length){ const n=cum(i);
+    if(n){ const chu=laHoa(ds[i]); if(ds[i].g==='tnhh'||ds[i].g==='cp'||ds[i].g==='mtv'||n>1&&/^(co phan|trach nhiem)/.test(ds.slice(i,i+2).map(x=>x.g).join(' '))) manh=true;
+      if(chu&&!/^(tnhh|ctcp|cp|mtv|tmcp|co|trach|mot|hai|thanh|hop|va|&)$/.test(ds[i].g)) nganh=ds[i+n-1].k;
+      if(rieng.length||het>=0){ // sau tên riêng: cụm ngành nghề viết thường chỉ tính khi còn tên riêng ngay sau đó
+        let j=i; while(j<ds.length&&cum(j)) j+=cum(j);
+        if(chu||(ds[j]&&/^\p{Lu}/u.test(ds[j].t)&&!dung(ds[j]))) { i+=n; if(rieng.length) het=ds[i-1].k; continue; }
+        break; }
+      i+=n; continue; }
+    const x=ds[i]; if(dung(x)||(x.g==='cong'&&ds[i+1]&&ds[i+1].g==='ty')) break;
+    if(laHoa(x)){ rieng.push(x); het=x.k; i++; continue; }
+    // chữ thường lạ: chỉ đi tiếp khi đã có "TNHH", "cổ phần"… và còn tên riêng trong 5 từ tới
+    if(!manh) break; let j=i; while(j<ds.length&&j-i<5&&!laHoa(ds[j])&&!dung(ds[j])) j++; if(!(ds[j]&&laHoa(ds[j])&&!dung(ds[j]))) break; i=j; }
+  if(!rieng.length){ if(nganh<0) return null; het=nganh; }   // tên chỉ gồm chữ ngành nghề viết hoa (Tổng công ty Truyền tải điện Quốc gia)
+  const duoi=/^\s*[-–]?\s*\(\s*(?:TNHH|Việt Nam)\s*\)/iu.exec(s.slice(het)); if(duoi) het+=duoi[0].length;
+  return {het, rieng};
+}
+const tenRieng=r=>{ let a=r.map(x=>x.g); for(let doi=true;doi;){ doi=false; for(const n of [2,1]) if(a.length>=n){ if(DIA_DANH.test(a.slice(-n).join(' '))){ a=a.slice(0,-n); doi=true; break; } if(DIA_DANH.test(a.slice(0,n).join(' '))){ a=a.slice(n); doi=true; break; } } } return a; };
+function timTen(s,ra){ s=String(s||'').normalize('NFC'); let m; LOAI_DN.lastIndex=0; const cho=[];
+  while((m=LOAI_DN.exec(s))){ const loai=m[1], hkd=/^(hộ|hkd)/i.test(loai); let r=docTen(s,LOAI_DN.lastIndex,loai); if(r&&hkd&&r.rieng.length<2) r=null; if(!r) continue;
+    cho.push([LOAI_DN.lastIndex,r.het]);
+    if(ra){ const a=tenRieng(r.rieng), goc=r.rieng.find(x=>x.g===a[0]); const mot=a.length===1&&goc?goc.t:'';
+      if(a.length>1||(mot&&(/^(?=.*\p{Lu})[\p{Lu}\p{N}]{3,}$/u.test(mot)||(mot.length>=5&&gap(mot)===mot.toLowerCase())))) ra.set(a.join(' '),mot&&mot.length<5?mot:'');
+      if(a.length>2) for(const c of [a.slice(0,2),a.slice(-2)]){ const t=c.join(' '); if(c.join('').length>5&&!DIA_DANH.test(t)&&!CUM_NGANH.some(y=>y.join(' ')===t)) ra.set(t,''); } }   // tên dài hay được gọi tắt bằng 2 chữ đầu hoặc cuối
+    LOAI_DN.lastIndex=r.het; }
+  return {s,cho}; }
+const MA_THUE=/(?<![\p{L}\p{N}/.,_-])(\d{10}(?:\s?-\s?\d{3})?|\d{12,13})(?![\p{N}/_]|[.,]\d)/gu;
+const NHAN_MST=/((?:mã\s+số\s+(?:thuế|doanh\s+nghiệp)|mst|msdn|mã\s+số)\s*(?:là|số|:)?\s*)(\d[\d .]{8,14}\d(?:\s?-\s?\d{3})?)(?![\d/])/giu;
+/* Che một chuỗi. dsTen: tên riêng đã tìm thấy trong cả văn bản (Map tên không dấu → chữ gốc nếu là tên viết tắt) */
+function cheChuoi(s,dsTen,laTep){
+  if(typeof s!=='string'||!s) return s; const t=timTen(s,null); let r=t.s, x='', k=0;
+  t.cho.forEach(([a,b])=>{ x+=r.slice(k,a)+' '+CHE; k=b; }); r=x+r.slice(k);
+  if(dsTen) for(const [ten,goc] of [...dsTen].sort((a,b)=>b[0].length-a[0].length)){ const g=gap(r), re=new RegExp('(?<![\\p{L}\\p{N}])'+ten.split(' ').map(y=>y.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('[\\s_.-]+')+'(?![\\p{L}\\p{N}])','gu'); let m, o='', c=0;
+    while((m=re.exec(laTep?g.replace(/_/g,' '):g))){ const q=r.slice(m.index,m.index+m[0].length); if(goc?q!==goc:!laTep&&(!/^[\p{Lu}\p{N}]/u.test(q)||/(?:xã|phường|huyện|thị xã|thị trấn|thôn|tổ dân phố|tdp|khu phố|sông|núi|cầu|đường|chợ)\s+$/iu.test(r.slice(Math.max(0,m.index-14),m.index)))) continue; o+=r.slice(c,m.index)+CHE; c=m.index+m[0].length; } r=o+r.slice(c); }
+  if(laTep) r=r.replace(/(?<![\p{L}\p{N}])((?:công|cong)[ _-]?ty|cty|htx)([ _-]+)(?![•_ -])[^().]*?(?=__|\.|\(|\)|$)/giu,'$1$2'+CHE);
+  else r=r.replace(NHAN_MST,'$1'+CHE).replace(MA_THUE,(q,_a,i,ca)=>/(điện\s+thoại|đt|sđt|hotline|liên\s+hệ|zalo|số\s+máy)\D{0,40}$/iu.test(ca.slice(Math.max(0,i-60),i))?q:CHE);
+  return r.replace(/•••(?:\s*[-–]?\s*•••)+/g,CHE);
+}
+/* Văn bản có độ mật: theo cờ của Sổ theo dõi, theo ô độ mật, theo số ký hiệu, tên tệp hoặc trích yếu mở đầu bằng dấu mật */
+const CHU_MAT=/^\W*(?:độ\s+)?(?:tuyệt\s+mật|tối\s+mật|mật)\W*$/iu;
+function laMat(v){ if(!v) return false; if(v.mat===true||(typeof v.mat==='string'&&/mật|^true$|^x$/i.test(v.mat))) return true;
+  if([v.do_mat,v.do_khan,v.nhan,v.loai,v.phan_loai].some(x=>x&&(CHU_MAT.test(String(x))||/^văn bản (?:tuyệt |tối )?mật/i.test(String(x))))) return true;
+  if(/[/\-\s(](?:tuyệt\s*mật|tối\s*mật|mật)\)?\s*$/iu.test(String(v.so_ky_hieu||'').normalize('NFC'))) return true;
+  if(/^\s*[[(]\s*(?:tuyệt mật|tối mật|mật)\s*[\])]/iu.test(String(v.trich_yeu||'').normalize('NFC'))) return true;
+  return (v.tep||[]).some(f=>/[[(]\s*(?:tuyệt mật|tối mật|mật)\s*[\])]|(?:^|[ _-])(?:tuyệt mật|tối mật)(?=[ _.-]|$)/iu.test(String(f&&f.ten||'').normalize('NFC'))); }
+const O_GIU=new Set(['id','so_den','so_ky_hieu','don_vi_chu_tri','phoi_hop','loai','phan_loai','trang_thai','tinh_trang_han','thu_muc_url','url','han','han_noi_bo','ngay_van_ban','ngay_nhan','ve_luc']);
+function cheVanBan(v){ const ten=new Map(); const duyet=(o,f,khoa)=>typeof o==='string'?f(o,khoa):Array.isArray(o)?o.map(x=>duyet(x,f,khoa)):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,x])=>[k,O_GIU.has(k)?x:duyet(x,f,k)])):o;
+  duyet(v,(s,k)=>{ if(k!=='ten') timTen(s,ten); return s; }); let doi=!!v.da_che;
+  const r=duyet(v,(s,k)=>{ const y=cheChuoi(s,ten,k==='ten'); if(y!==s.normalize('NFC')) doi=true; return y; }); if(doi) r.da_che=true; return r; }
+/* Lọc cả gói văn bản đến: bỏ văn bản mật, che tên và mã số thuế, đếm lại */
+function locVanBan(d){ if(!d||!Array.isArray(d.van_ban)||d.da_loc) return d; const ds=d.van_ban.filter(v=>!laMat(v)).map(cheVanBan), bo=d.van_ban.length-ds.length;
+  const r=Object.assign({},d,{van_ban:ds, da_loc:1}); if(bo){ r.bo_mat=(d.bo_mat||0)+bo; r.tong_so=ds.length; const c={}; ds.forEach(v=>{ if(v.ngay_nhan) c[v.ngay_nhan]=(c[v.ngay_nhan]||0)+1; });
+    r.theo_ngay=Object.entries(c).sort((a,b)=>a[0]<b[0]?1:-1).map(([ngay,so_luong])=>({ngay,so_luong})); }
+  return r; }
+
+g.VBDC={phienBan:1, locVanBan, cheChuoi, laMat, esc, boDau, norm, homNay, dmy, dm, soNgay, congNgay, thu, THU, THU_N, ngayLam, luiNgayLam, dauTuan, cuoiTuan, kyBaoCao,
   maDV, khoaDV, tenKhoa, TEN_DV, DS_PHONG, DS_DON_VI, dvLienQuan, moKhoaDonVi, coTepKhoaDV, giaiMaKhoa, maHoaKhoa, khoaTuGoc, b64e, b64d, chuanBi, dsViec, dsHop, ttHan, goiY, ngayBatDau, lichViec, thongKeDV, nhanDinh, soKH, laKhanCao,
   LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, layTep, kiemMK, loiMK, taoMK, hanDoiMK, thuSai, kho, tuKhoa, ngayKhoaDV, LOAI_BC, baoCao, baoCaoSang, KY_BT, kyBanTin, buoiVe, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
 })(window);
@@ -1759,7 +1840,7 @@ async function taiBTAI(lai){
   if(DV||!MK) return; if(BTAI&&!lai) return; BTAI={dang:true};
   try{ const r=await VBDC.layTep('ban-tin-ai.mahoa.json');
     if(r.status===404) BTAI={chua:true}; else if(!r.ok) BTAI={loi:'Không tải được bản tin (mã '+r.status+').'};
-    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BTAI={ds:Array.isArray(o.ban_tin)?o.ban_tin:[]}; TH.ai=Math.min(TH.ai,Math.max(0,BTAI.ds.length-1)); } }
+    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BTAI={ds:(Array.isArray(o.ban_tin)?o.ban_tin:[]).map(b=>Object.assign({},b,{noi_dung:VBDC.cheChuoi(b.noi_dung)}))}; TH.ai=Math.min(TH.ai,Math.max(0,BTAI.ds.length-1)); } }
   catch(e){ BTAI={loi:e.message==='SAI_MK'?'Bản tin được khóa bằng mật khẩu xem khác – nhờ quản trị viết lại bản tin.':'Không đọc được bản tin: '+e.message}; }
   if(UI.tab==='th'&&TH.xem==='ai') ve();
 }
@@ -1773,7 +1854,7 @@ function btHTML(txt){ return String(txt||'').split(/\n+/).map(s=>s.trim()).filte
 function veTHAI(){
   const nut='<div class="bc-nut" style="margin:0 0 10px">'+(coChay()?'<select id="kyAI" class="nut" aria-label="Kỳ bản tin">'+[['tuan-nay','Tuần này'],['tuan-truoc','Tuần trước'],['thang-nay','Tháng này'],['thang-truoc','Tháng trước']].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select>':'')+nutChay('viet-ban-tin-ai.yml','✍ Viết bản tin mới (quản trị)','nut pri')+'<button class="nut" data-thai="tai">↻ Tải lại bản tin</button>'+
     (BTAI&&BTAI.ds&&BTAI.ds.length?'<span class="gian"></span><button class="nut" data-thai="in">🖨 In / PDF</button><button class="nut" data-thai="word">📄 Word</button><button class="nut" data-thai="chep">📋 Sao chép</button>':'')+'</div>'+
-    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. <b>Bản tin tuần tự viết vào chiều thứ Sáu.</b> Muốn viết ngay hoặc viết kỳ khác: bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–5 phút sau bấm “↻ Tải lại bản tin” (Google quá tải thì hệ thống tự đổi mô hình và thử lại, có thể tới 25 phút). AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
+    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. Bản tin chỉ được viết khi quản trị yêu cầu: bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–5 phút sau bấm “↻ Tải lại bản tin” (Google quá tải thì hệ thống tự đổi mô hình và thử lại, có thể tới 25 phút). AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
   if(!BTAI||BTAI.dang){ if(!BTAI) setTimeout(()=>taiBTAI(),0); return nut+'<div class="trong">Đang tải bản tin…</div>'; }
   if(BTAI.loi) return nut+'<div class="loi">'+esc(BTAI.loi)+'</div>';
   if(BTAI.chua||!BTAI.ds.length) return nut+'<div class="trong">Chưa có bản tin AI nào. Quản trị bấm “Viết bản tin mới” để tạo bản đầu tiên (cần đặt khóa AI theo hướng dẫn).</div>';
@@ -1793,7 +1874,7 @@ async function taiBCS(lai){
   if(DV||!MK) return; if(BCS&&!lai) return; BCS={dang:true};
   try{ const r=await VBDC.layTep('bao-cao-sang.mahoa.json');
     if(r.status===404) BCS={ds:[]}; else if(!r.ok) BCS={ds:[],loi:'Không tải được báo cáo đã lưu (mã '+r.status+').'};
-    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:Array.isArray(o.bao_cao)?o.bao_cao:[]}; } }
+    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:(Array.isArray(o.bao_cao)?o.bao_cao:[]).map(b=>Object.assign({},b,{html:VBDC.cheChuoi(b.html),text:VBDC.cheChuoi(b.text)}))}; } }
   catch(e){ BCS={ds:[],loi:e.message==='SAI_MK'?'Báo cáo đã lưu được khóa bằng mật khẩu xem khác – vẫn xem được bản tính theo số liệu mới nhất.':'Không đọc được báo cáo đã lưu: '+e.message}; }
   if(UI.tab==='sang') ve();
 }
@@ -2397,6 +2478,7 @@ function veDau(){
   if(DV){ e.innerHTML='Cập nhật lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'; e.className='capnhat'; return; }
   e.innerHTML='Quét lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'+(DONG_BO?' · về app lúc '+esc(gioVN(DONG_BO).slice(0,5))+' '+esc(gioVN(DONG_BO).slice(-10,-5)):'')+(cu!==null&&cu>30?' – đã hơn '+Math.floor(cu)+' giờ, có thể chưa mới':'')+
     ' · <span class="song"><i></i>tự kiểm tra 2 phút/lần'+(lanKT?' (lần cuối '+new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(new Date(lanKT))+')':'')+'</span>'+
+    (DATA.bo_mat?' · <span title="Văn bản có độ mật không đưa vào app, xử lý theo quy định về bảo vệ bí mật nhà nước">🔒 '+DATA.bo_mat+' văn bản mật không đưa vào app</span>':'')+
     (ql||coChay()?' · '+nutChay('lay-van-ban-den.yml','⚙ Lấy ngay (quản trị)','lk-chay'):'')+
     (!QT.mo?' · <button class="lk" data-vpvao title="Mục dành cho Văn phòng – cần mật khẩu quản trị">🏛 Văn phòng (quản trị)</button>':'');
   e.className='capnhat'+(cu!==null&&cu>30?' cu':'');
@@ -2434,6 +2516,7 @@ function noiDungCT(v){
     const tep=(v.tep||[]).filter(f=>linkAnToan(f.url));
     if(tep.length||linkAnToan(v.thu_muc_url)) h+='<div class="mucct ts"><h4>Tệp văn bản (Google Drive)</h4>'+tep.map(f=>'<a href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.chinh?'📄':'📎')+' <span>'+esc(f.ten||'Tệp')+'</span></a>').join('')+
       (linkAnToan(v.thu_muc_url)?'<a href="'+esc(v.thu_muc_url)+'" target="_blank" rel="noopener noreferrer">📁 <span>Mở thư mục văn bản</span></a>':'')+'<p class="luu-y">Cần tài khoản có quyền xem trên Drive.</p></div>';
+    if(v.da_che) h+='<p class="luu-y">🛡 Tên doanh nghiệp, mã số thuế được che bằng “•••”. Cần biết đầy đủ thì xem văn bản gốc.</p>';
     if(v.can_ra_soat) h+='<p class="luu-y">⚠ Thư ký đang rà soát một số thông tin của văn bản này – đối chiếu tệp gốc trước khi dùng.</p>';
   }
   return h+'</div><div class="dr-chan"><button class="nut" data-dich="-1"'+(DR.i<=0?' disabled':'')+'>‹ Trước</button><span>'+(n?(DR.i+1)+' / '+n:'')+'</span><button class="nut" data-dich="1"'+(DR.i>=n-1?' disabled':'')+'>Sau ›</button></div>';
@@ -2550,6 +2633,7 @@ async function thuMo(o,mk,raw){
 function napDuLieu(d,mk,raw){
   try{
     if(!d||!Array.isArray(d.van_ban)) throw new Error('Dữ liệu không đúng khuôn dạng.');
+    d=VBDC.locVanBan(d);   // bỏ văn bản mật, che tên doanh nghiệp (tác vụ đã lọc trước khi khóa; đây là lớp lọc thứ hai cho dữ liệu cũ)
     if(d.phien_ban>1){ hienLoi('Dữ liệu có khuôn dạng mới hơn trang này hiểu (phiên bản '+d.phien_ban+'). Cần cập nhật trang “Văn bản đến”.'); return true; }
     const truoc=DATA; DATA=d; MK=mk; RAW=raw||RAW; giuPhien(mk);
     // văn bản mới: chưa có ở lần xem trước (lưu trên máy) hoặc vừa về trong lúc đang mở trang

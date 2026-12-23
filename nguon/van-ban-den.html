@@ -1040,7 +1040,7 @@ async function taiBTAI(lai){
   if(DV||!MK) return; if(BTAI&&!lai) return; BTAI={dang:true};
   try{ const r=await VBDC.layTep('ban-tin-ai.mahoa.json');
     if(r.status===404) BTAI={chua:true}; else if(!r.ok) BTAI={loi:'Không tải được bản tin (mã '+r.status+').'};
-    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BTAI={ds:Array.isArray(o.ban_tin)?o.ban_tin:[]}; TH.ai=Math.min(TH.ai,Math.max(0,BTAI.ds.length-1)); } }
+    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BTAI={ds:(Array.isArray(o.ban_tin)?o.ban_tin:[]).map(b=>Object.assign({},b,{noi_dung:VBDC.cheChuoi(b.noi_dung)}))}; TH.ai=Math.min(TH.ai,Math.max(0,BTAI.ds.length-1)); } }
   catch(e){ BTAI={loi:e.message==='SAI_MK'?'Bản tin được khóa bằng mật khẩu xem khác – nhờ quản trị viết lại bản tin.':'Không đọc được bản tin: '+e.message}; }
   if(UI.tab==='th'&&TH.xem==='ai') ve();
 }
@@ -1054,7 +1054,7 @@ function btHTML(txt){ return String(txt||'').split(/\n+/).map(s=>s.trim()).filte
 function veTHAI(){
   const nut='<div class="bc-nut" style="margin:0 0 10px">'+(coChay()?'<select id="kyAI" class="nut" aria-label="Kỳ bản tin">'+[['tuan-nay','Tuần này'],['tuan-truoc','Tuần trước'],['thang-nay','Tháng này'],['thang-truoc','Tháng trước']].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select>':'')+nutChay('viet-ban-tin-ai.yml','✍ Viết bản tin mới (quản trị)','nut pri')+'<button class="nut" data-thai="tai">↻ Tải lại bản tin</button>'+
     (BTAI&&BTAI.ds&&BTAI.ds.length?'<span class="gian"></span><button class="nut" data-thai="in">🖨 In / PDF</button><button class="nut" data-thai="word">📄 Word</button><button class="nut" data-thai="chep">📋 Sao chép</button>':'')+'</div>'+
-    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. <b>Bản tin tuần tự viết vào chiều thứ Sáu.</b> Muốn viết ngay hoặc viết kỳ khác: bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–5 phút sau bấm “↻ Tải lại bản tin” (Google quá tải thì hệ thống tự đổi mô hình và thử lại, có thể tới 25 phút). AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
+    '<p class="ghi">Bản tin do AI viết theo văn phong báo cáo giao ban, chỉ dựa trên tóm tắt, việc phải làm, hạn của văn bản đến trong kỳ. Bản tin chỉ được viết khi quản trị yêu cầu: bấm “Viết bản tin mới” → đăng nhập GitHub → <b>Run workflow</b> → chọn kỳ (tuần này, tuần trước, tháng này, tháng trước) → <b>Run workflow</b>; khoảng 2–5 phút sau bấm “↻ Tải lại bản tin” (Google quá tải thì hệ thống tự đổi mô hình và thử lại, có thể tới 25 phút). AI dùng khóa Google AI Studio (Gemini, có mức miễn phí) hoặc Anthropic – xem hướng dẫn. Đối chiếu văn bản gốc trước khi dùng.</p>';
   if(!BTAI||BTAI.dang){ if(!BTAI) setTimeout(()=>taiBTAI(),0); return nut+'<div class="trong">Đang tải bản tin…</div>'; }
   if(BTAI.loi) return nut+'<div class="loi">'+esc(BTAI.loi)+'</div>';
   if(BTAI.chua||!BTAI.ds.length) return nut+'<div class="trong">Chưa có bản tin AI nào. Quản trị bấm “Viết bản tin mới” để tạo bản đầu tiên (cần đặt khóa AI theo hướng dẫn).</div>';
@@ -1074,7 +1074,7 @@ async function taiBCS(lai){
   if(DV||!MK) return; if(BCS&&!lai) return; BCS={dang:true};
   try{ const r=await VBDC.layTep('bao-cao-sang.mahoa.json');
     if(r.status===404) BCS={ds:[]}; else if(!r.ok) BCS={ds:[],loi:'Không tải được báo cáo đã lưu (mã '+r.status+').'};
-    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:Array.isArray(o.bao_cao)?o.bao_cao:[]}; } }
+    else { const o=JSON.parse(await giaiMa(await r.json(),MK)); BCS={ds:(Array.isArray(o.bao_cao)?o.bao_cao:[]).map(b=>Object.assign({},b,{html:VBDC.cheChuoi(b.html),text:VBDC.cheChuoi(b.text)}))}; } }
   catch(e){ BCS={ds:[],loi:e.message==='SAI_MK'?'Báo cáo đã lưu được khóa bằng mật khẩu xem khác – vẫn xem được bản tính theo số liệu mới nhất.':'Không đọc được báo cáo đã lưu: '+e.message}; }
   if(UI.tab==='sang') ve();
 }
@@ -1678,6 +1678,7 @@ function veDau(){
   if(DV){ e.innerHTML='Cập nhật lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'; e.className='capnhat'; return; }
   e.innerHTML='Quét lúc <b>'+esc(gioVN(DATA.cap_nhat_luc)||'(không rõ)')+'</b>'+(DONG_BO?' · về app lúc '+esc(gioVN(DONG_BO).slice(0,5))+' '+esc(gioVN(DONG_BO).slice(-10,-5)):'')+(cu!==null&&cu>30?' – đã hơn '+Math.floor(cu)+' giờ, có thể chưa mới':'')+
     ' · <span class="song"><i></i>tự kiểm tra 2 phút/lần'+(lanKT?' (lần cuối '+new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(new Date(lanKT))+')':'')+'</span>'+
+    (DATA.bo_mat?' · <span title="Văn bản có độ mật không đưa vào app, xử lý theo quy định về bảo vệ bí mật nhà nước">🔒 '+DATA.bo_mat+' văn bản mật không đưa vào app</span>':'')+
     (ql||coChay()?' · '+nutChay('lay-van-ban-den.yml','⚙ Lấy ngay (quản trị)','lk-chay'):'')+
     (!QT.mo?' · <button class="lk" data-vpvao title="Mục dành cho Văn phòng – cần mật khẩu quản trị">🏛 Văn phòng (quản trị)</button>':'');
   e.className='capnhat'+(cu!==null&&cu>30?' cu':'');
@@ -1715,6 +1716,7 @@ function noiDungCT(v){
     const tep=(v.tep||[]).filter(f=>linkAnToan(f.url));
     if(tep.length||linkAnToan(v.thu_muc_url)) h+='<div class="mucct ts"><h4>Tệp văn bản (Google Drive)</h4>'+tep.map(f=>'<a href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+(f.chinh?'📄':'📎')+' <span>'+esc(f.ten||'Tệp')+'</span></a>').join('')+
       (linkAnToan(v.thu_muc_url)?'<a href="'+esc(v.thu_muc_url)+'" target="_blank" rel="noopener noreferrer">📁 <span>Mở thư mục văn bản</span></a>':'')+'<p class="luu-y">Cần tài khoản có quyền xem trên Drive.</p></div>';
+    if(v.da_che) h+='<p class="luu-y">🛡 Tên doanh nghiệp, mã số thuế được che bằng “•••”. Cần biết đầy đủ thì xem văn bản gốc.</p>';
     if(v.can_ra_soat) h+='<p class="luu-y">⚠ Thư ký đang rà soát một số thông tin của văn bản này – đối chiếu tệp gốc trước khi dùng.</p>';
   }
   return h+'</div><div class="dr-chan"><button class="nut" data-dich="-1"'+(DR.i<=0?' disabled':'')+'>‹ Trước</button><span>'+(n?(DR.i+1)+' / '+n:'')+'</span><button class="nut" data-dich="1"'+(DR.i>=n-1?' disabled':'')+'>Sau ›</button></div>';
@@ -1831,6 +1833,7 @@ async function thuMo(o,mk,raw){
 function napDuLieu(d,mk,raw){
   try{
     if(!d||!Array.isArray(d.van_ban)) throw new Error('Dữ liệu không đúng khuôn dạng.');
+    d=VBDC.locVanBan(d);   // bỏ văn bản mật, che tên doanh nghiệp (tác vụ đã lọc trước khi khóa; đây là lớp lọc thứ hai cho dữ liệu cũ)
     if(d.phien_ban>1){ hienLoi('Dữ liệu có khuôn dạng mới hơn trang này hiểu (phiên bản '+d.phien_ban+'). Cần cập nhật trang “Văn bản đến”.'); return true; }
     const truoc=DATA; DATA=d; MK=mk; RAW=raw||RAW; giuPhien(mk);
     // văn bản mới: chưa có ở lần xem trước (lưu trên máy) hoặc vừa về trong lúc đang mở trang

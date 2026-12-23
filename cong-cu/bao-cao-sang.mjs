@@ -47,14 +47,17 @@ const capNhat = data.cap_nhat_luc ? new Date(data.cap_nhat_luc).toLocaleString('
 const r = V.baoCaoSang(V.chuanBi(data, ngay), ngay, { capNhat, ky: 'sang' });
 const moi = { ngay, luc: new Date().toISOString(), nguon: data.cap_nhat_luc || '', tieu: r.tieu, html: r.html, text: r.text, so: r.so };
 
-let cu = { phien_ban: 1, bao_cao: [] };
+let cu = { phien_ban: 1, bao_cao: [] }, daChe = false;
+/* Báo cáo các ngày trước lập khi chưa có bước che: che tên doanh nghiệp, mã số thuế trong tệp đang giữ */
+function cheCu() { for (const b of cu.bao_cao) for (const k of ['html', 'text']) { const m = V.cheChuoi(b[k]); if (typeof b[k] === 'string' && m !== b[k].normalize('NFC')) { b[k] = m; daChe = true; } } }
+const ghiCu = () => { if (daChe) { writeFileSync(ra, JSON.stringify(maHoa(JSON.stringify(cu))) + '\n'); console.log('DA-CHE báo cáo cũ'); } };
 if (existsSync(ra)) {
-  try { const o = JSON.parse(giaiMa(JSON.parse(readFileSync(ra, 'utf8')))); if (Array.isArray(o.bao_cao)) cu = o; }
+  try { const o = JSON.parse(giaiMa(JSON.parse(readFileSync(ra, 'utf8')))); if (Array.isArray(o.bao_cao)) { cu = o; cheCu(); } }
   catch { console.log('Tệp cũ không mở được (có thể đã đổi mật khẩu xem) – lập tệp mới.'); }
 }
 const truocDo = cu.bao_cao.find(b => b.ngay === ngay);
-if (truocDo && process.env.CHI_KHI_THIEU === '1' && new Date(Date.now() + 7 * 3600e3).getUTCHours() >= 7) { console.log('DA-CO báo cáo ngày ' + ngay); process.exit(0); }
-if (truocDo && truocDo.html === moi.html && truocDo.text === moi.text) { console.log('KHONG-DOI'); process.exit(0); }
+if (truocDo && process.env.CHI_KHI_THIEU === '1' && new Date(Date.now() + 7 * 3600e3).getUTCHours() >= 7) { console.log('DA-CO báo cáo ngày ' + ngay); ghiCu(); process.exit(0); }
+if (truocDo && truocDo.html === moi.html && truocDo.text === moi.text) { console.log('KHONG-DOI'); ghiCu(); process.exit(0); }
 const ds = [moi, ...cu.bao_cao.filter(b => b.ngay !== ngay)].sort((a, b) => a.ngay < b.ngay ? 1 : -1).slice(0, GIU);
 writeFileSync(ra, JSON.stringify(maHoa(JSON.stringify({ phien_ban: 1, cap_nhat_luc: moi.luc, bao_cao: ds }))) + '\n');
 console.log('DA-GHI báo cáo ngày ' + ngay);

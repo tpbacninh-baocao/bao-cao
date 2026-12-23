@@ -3084,7 +3084,7 @@ async function taiVBD(){
     const r=await VBDC.layTep('van-ban-den.mahoa.json'); if(!r.ok){ VBD.loi=r.status===404?'Chưa có dữ liệu văn bản đến.':'Không tải được văn bản đến (mã '+r.status+').'; if(D().ui.phan==='dv') render(); return; }
     const o=await r.json(); let d=null;
     if(Array.isArray(o.van_ban)) d=o; else for(const mk of ds){ try{ d=JSON.parse(await giaiMa(o,mk)); break; }catch(e){} }
-    if(d&&Array.isArray(d.van_ban)){ VBD.dl=tomTatVBD(d); VBD.full=d; VBD.loi=null; await napVBDC(); try{ capNutHop(); baoHopMoi(); if(LH.mo) veLH(); }catch(e){ console.warn(e); } if(D().ui.phan==='home') renderHome(); else if(D().ui.phan==='dv') render(); }
+    if(d&&Array.isArray(d.van_ban)){ d=VBDC.locVanBan(d); VBD.dl=tomTatVBD(d); VBD.full=d; VBD.loi=null; await napVBDC(); try{ capNutHop(); baoHopMoi(); if(LH.mo) veLH(); }catch(e){ console.warn(e); } if(D().ui.phan==='home') renderHome(); else if(D().ui.phan==='dv') render(); }
     else { VBD.loi='Không mở được danh sách văn bản đến (mật khẩu xem khác hoặc chưa có dữ liệu).'; if(D().ui.phan==='dv') render(); }
   }catch(e){ console.warn('Văn bản đến:',e); }
   finally{ VBD.dang=false; }
@@ -5149,7 +5149,7 @@ async function taiVBDDonVi(){
   if(VBD.dang) return; if(VBD.full&&Date.now()-VBD.luc<5*60000) return; VBD.dang=true; VBD.luc=Date.now();
   try{ const r=await fetch(`don-vi/${encodeURIComponent(VAI.ma)}.vbd.json?t=${Date.now()}`,{cache:'no-store'});
     if(!r.ok){ VBD.loi=r.status===404?'Chưa có văn bản đến của đơn vị – liên hệ Văn phòng.':'Không tải được văn bản đến. Thử lại sau.'; return; }
-    const d=await VBDC.giaiMaKhoa(await r.json(),VAI.khoa); VBD.full=d; VBD.dl=tomTatVBD(d); VBD.loi=null; await napVBDC(); capNutHop(); baoHopMoi(); }
+    const d=VBDC.locVanBan(await VBDC.giaiMaKhoa(await r.json(),VAI.khoa)); VBD.full=d; VBD.dl=tomTatVBD(d); VBD.loi=null; await napVBDC(); capNutHop(); baoHopMoi(); }
   catch(e){ VBD.loi='Không mở được văn bản đến của đơn vị.'; console.warn(e); }
   finally{ VBD.dang=false; const ph=D().ui.phan; if(ph==='home'||ph==='dv') render(); if(LH.mo) veLH(); }
 }
