@@ -1,9 +1,12 @@
 name: Đổi mật khẩu xem
 
-# Chạy tay sau khi đã tải cau_hinh.json mới lên và đổi secret MAT_KHAU_XEM (huong-dan/HUONG_DAN_DOI_MAT_KHAU.md).
+# TỰ CHẠY khi cau_hinh.json mới lên GitHub; cũng bấm tay được để kiểm tra (huong-dan/HUONG_DAN_DOI_MAT_KHAU.md).
 # Khóa lại các tệp dữ liệu từ mật khẩu cũ (secret MAT_KHAU_XEM_CU) sang mật khẩu mới, không mất lịch sử bản tin, báo cáo sáng.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cau_hinh.json']
 
 permissions:
   contents: write
@@ -25,14 +28,16 @@ jobs:
         env:
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
           MAT_KHAU_XEM_CU: ${{ secrets.MAT_KHAU_XEM_CU }}
+          BAT_BUOC: '1'
         run: node cong-cu/khoa-lai.mjs
 
       - name: Lưu vào kho nếu có thay đổi
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add van-ban-den.mahoa.json tin-tuc.mahoa.json bao-cao-sang.mahoa.json ban-tin-ai.mahoa.json
+          git add -- '*.mahoa.json'
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Khóa lại dữ liệu bằng mật khẩu mới"
           for i in 1 2 3 4; do git pull --rebase -q -X theirs origin main && git push origin HEAD:main && exit 0; sleep $((i*3)); done

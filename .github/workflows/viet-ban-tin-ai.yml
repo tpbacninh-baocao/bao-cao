@@ -31,6 +31,14 @@ jobs:
         with:
           ref: ${{ github.ref_name }}   # bản mới nhất, để thấy bản tin lượt trước vừa ghi
 
+      # Trang web đang dùng mật khẩu nào thì dùng mật khẩu đó (lúc đổi mật khẩu có 2 secret); không khớp thì giữ nguyên dữ liệu cũ
+      - name: Chọn đúng mật khẩu đang dùng
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM_CU: ${{ secrets.MAT_KHAU_XEM_CU }}
+          BAT_BUOC: 'khop'
+        run: node cong-cu/khoa-lai.mjs
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -54,11 +62,12 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.14.0
 
       - name: AI viết bản tin
+        if: env.MK_DUNG != ''
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           KY: ${{ inputs.ky || 'tuan-nay' }}
         run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "$KY" ban-tin-ai.mahoa.json
 
@@ -67,7 +76,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ban-tin-ai.mahoa.json
+          git add -- '*.mahoa.json'
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật bản tin AI"
           for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done

@@ -25,6 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Trang web đang dùng mật khẩu nào thì dùng mật khẩu đó (lúc đổi mật khẩu có 2 secret); không khớp thì giữ nguyên dữ liệu cũ
+      - name: Chọn đúng mật khẩu đang dùng
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM_CU: ${{ secrets.MAT_KHAU_XEM_CU }}
+        run: node cong-cu/khoa-lai.mjs
+
       - name: Tải văn bản đến từ kho riêng tư
         env:
           VANBAN_TOKEN: ${{ secrets.VANBAN_TOKEN }}
@@ -39,17 +46,19 @@ jobs:
             "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
 
       - name: Mã hóa
+        if: env.MK_DUNG != ''
         env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
         run: node cong-cu/ma-hoa-van-ban-den.mjs "$RUNNER_TEMP/van-ban-den.json" van-ban-den.mahoa.json
 
       # Tự giao việc cho cán bộ Văn phòng + gửi email (chỉ khi quản trị đã bật trong app; danh sách, email cán bộ nằm trên
       # Google Sheet, không có trong kho). Nhật ký chỉ in số lượng. Lỗi ở bước này không làm hỏng việc lấy văn bản.
       - name: Tự giao việc Văn phòng, gửi email
+        if: env.MK_DUNG != ''
         continue-on-error: true
         timeout-minutes: 4
         env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
           DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
         run: node cong-cu/tu-giao-van-phong.mjs "$RUNNER_TEMP/van-ban-den.json"
@@ -61,9 +70,10 @@ jobs:
 
       # Lập bù báo cáo sáng nếu hôm nay chưa có (lịch của tác vụ "Báo cáo sáng" có thể bị GitHub bỏ qua)
       - name: Báo cáo sáng (nếu hôm nay chưa có)
+        if: env.MK_DUNG != ''
         continue-on-error: true
         env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
           DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
           CHI_KHI_THIEU: '1'
@@ -76,7 +86,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add van-ban-den.mahoa.json bao-cao-sang.mahoa.json
+          git add -- '*.mahoa.json'
           if [ -d don-vi ]; then git add don-vi; fi
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật văn bản đến"

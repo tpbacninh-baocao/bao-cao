@@ -24,14 +24,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Trang web đang dùng mật khẩu nào thì dùng mật khẩu đó (lúc đổi mật khẩu có 2 secret); không khớp thì giữ nguyên dữ liệu cũ
+      - name: Chọn đúng mật khẩu đang dùng
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM_CU: ${{ secrets.MAT_KHAU_XEM_CU }}
+        run: node cong-cu/khoa-lai.mjs
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Đọc Sheet, khóa bản tin
+        if: env.MK_DUNG != ''
         env:
           SHEET_TIN_TUC_ID: ${{ secrets.SHEET_TIN_TUC_ID }}
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
           DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
           MA_GOC_DON_VI: ${{ secrets.MA_GOC_DON_VI }}
@@ -42,7 +50,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tin-tuc.mahoa.json
+          git add -- '*.mahoa.json'
           if [ -d don-vi ]; then git add don-vi; fi
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật bản tin"

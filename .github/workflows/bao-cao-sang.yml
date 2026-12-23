@@ -33,6 +33,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Trang web đang dùng mật khẩu nào thì dùng mật khẩu đó (lúc đổi mật khẩu có 2 secret); không khớp thì giữ nguyên dữ liệu cũ
+      - name: Chọn đúng mật khẩu đang dùng
+        env:
+          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM_CU: ${{ secrets.MAT_KHAU_XEM_CU }}
+        run: node cong-cu/khoa-lai.mjs
+
       - name: Tải văn bản đến từ kho riêng tư
         env:
           VANBAN_TOKEN: ${{ secrets.VANBAN_TOKEN }}
@@ -47,8 +54,9 @@ jobs:
             "https://api.github.com/repos/ndvietbni-blip/theo-doi-van-ban/contents/xuat/van-ban-den.json?ref=main"
 
       - name: Lập báo cáo và khóa
+        if: env.MK_DUNG != ''
         env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           NGAY: ${{ github.event.inputs.ngay }}
           CHI_KHI_THIEU: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: node cong-cu/bao-cao-sang.mjs "$RUNNER_TEMP/van-ban-den.json" bao-cao-sang.mahoa.json "$NGAY"
@@ -58,7 +66,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bao-cao-sang.mahoa.json
+          git add -- '*.mahoa.json'
           if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
           git commit -m "Cập nhật báo cáo sáng"
           for i in 1 2 3 4; do git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
@@ -66,11 +74,11 @@ jobs:
 
       # Apps Script của Sheet giữ báo cáo, đến khoảng 6h mới gửi; mỗi ngày một thư. Địa chỉ nhận nằm ở Apps Script, không có trong kho.
       - name: Chuyển Apps Script gửi email
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.MK_DUNG != '' }}
         continue-on-error: true
         timeout-minutes: 3
         env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          MAT_KHAU_XEM: ${{ env.MK_DUNG }}
           DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
           DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
           NGAY: ${{ github.event.inputs.ngay }}
