@@ -93,6 +93,8 @@
 - [x] 23/12/2026: đã dán Apps Script bản 2026-12-27; "Lấy tin tức" đọc qua Apps Script, so với cách cũ nội dung giống hệt.
 - [x] 23/12/2026: Sheet đã chuyển sang "Hạn chế"; chạy lại "Lấy tin tức", "Lấy văn bản đến" đều tốt.
 
+- [ ] 23/12/2026: Thay khóa Google đọc Drive (tạo khóa mới, chỉ cho Drive API và địa chỉ trang web, xóa khóa cũ). Người dùng chọn có chuyển kho sang riêng tư không (cần gói GitHub trả phí để giữ trang web).
+
 ## 4. Cần xác nhận
 - Hướng dẫn sử dụng chưa mô tả đủ cổng mật khẩu, Phần 7, Điều hành nhanh, Báo cáo nhanh.
 - Khuôn dạng một số trường văn bản đến (trạng thái, lĩnh vực, giờ họp) suy ra từ trang cũ; đối chiếu khi gặp hiển thị sai.
