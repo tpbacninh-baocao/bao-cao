@@ -44,7 +44,7 @@ function maHoa(txt) {
 
 const capNhat = data.cap_nhat_luc ? new Date(data.cap_nhat_luc).toLocaleString('vi-VN',
   { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-const r = V.baoCaoSang(V.chuanBi(data, ngay), ngay, { capNhat });
+const r = V.baoCaoSang(V.chuanBi(data, ngay), ngay, { capNhat, ky: 'sang' });
 const moi = { ngay, luc: new Date().toISOString(), nguon: data.cap_nhat_luc || '', tieu: r.tieu, html: r.html, text: r.text, so: r.so };
 
 let cu = { phien_ban: 1, bao_cao: [] };

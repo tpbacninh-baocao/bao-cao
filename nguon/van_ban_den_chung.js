@@ -371,14 +371,24 @@ function gopTrung(DS){
     if(g) g.push(v); else { const m=[v]; ds.push(m); out.push(m); } });
   const diem=v=>(v.trang_thai==='Hoàn thành'?0:100)+(v.chu_tri_da_xac_nhan?20:0)+(v.don_vi_chu_tri?5:0)+Math.min(4,(v.nhiem_vu||[]).length)+(v.ngay_van_ban?1:0);
   return out.map(a=>{ if(a.length===1) return a[0]; const c=a.reduce((x,y)=>diem(y)>diem(x)?y:x); const nhan=a.map(x=>x.ngay_nhan).filter(Boolean).sort();
-    return Object.assign({},c,{ngay_van_ban:c.ngay_van_ban||(a.find(x=>x.ngay_van_ban)||{}).ngay_van_ban||null, ngay_nhan:nhan[0]||c.ngay_nhan, _nhanCuoi:nhan[nhan.length-1]||c.ngay_nhan, _lap:[...new Set(a.map(x=>x.so_den).filter(Boolean))]}); });
+    return Object.assign({},c,{ngay_van_ban:c.ngay_van_ban||(a.find(x=>x.ngay_van_ban)||{}).ngay_van_ban||null, ngay_nhan:nhan[0]||c.ngay_nhan, _nhanCuoi:nhan[nhan.length-1]||c.ngay_nhan, _b:Math.max(...a.map(x=>x._b||0)), _lap:[...new Set(a.map(x=>x.so_den).filter(Boolean))]}); });
 }
 const oNgay=d=>d?dmy(d):'–';
 const oLap=v=>v._lap&&v._lap.length>1?'<br><i style="font-size:9.5pt">vào sổ '+v._lap.length+' lần: số đến '+esc(v._lap.join(', '))+'</i>':'';
+/* ---------- BẢN TIN THEO BUỔI: sáng (đến hết hôm trước) → 11h30 trưa (thêm việc mới buổi sáng) → 16h30 chiều (thêm việc mới buổi chiều) ----------
+   Sổ theo dõi chỉ ghi NGÀY đến; giờ lấy ở ve_luc (lượt quét đầu tiên thấy văn bản, do cong-cu/ma-hoa-van-ban-den.mjs ghi). Buổi sáng/chiều tách ở 13h vì lượt quét trưa chạy 12h40. */
+const KY_BT={sang:{ma:'sang',i:0,ten:'Bản tin sáng',bt:'☀',buoi:'',tu:0}, trua:{ma:'trua',i:1,ten:'Bản tin trưa',bt:'🌤',buoi:'buổi sáng',tu:690}, chieu:{ma:'chieu',i:2,ten:'Bản tin chiều',bt:'🌇',buoi:'buổi chiều',tu:990}};
+const gioVNcua=x=>{ const d=new Date(new Date(x).getTime()+7*36e5); return isNaN(d)?null:{ngay:d.toISOString().slice(0,10), phut:d.getUTCHours()*60+d.getUTCMinutes()}; };
+function kyBanTin(luc){ const p=gioVNcua(luc||Date.now()).phut; return p>=KY_BT.chieu.tu?KY_BT.chieu:p>=KY_BT.trua.tu?KY_BT.trua:KY_BT.sang; }
+function buoiVe(v,hom){ const g=v.ve_luc?gioVNcua(v.ve_luc):null, nay=g&&g.ngay===hom;   // 0: trước hôm nay; 1: về trong buổi sáng; 2: về trong buổi chiều
+  if(v.ngay_nhan>=hom) return nay&&g.phut>=780?2:1;
+  return !nay||g.phut<540?0:g.phut>=780?2:1; }                                          // ghi ngày hôm trước nhưng hôm nay mới vào sổ
 /* ---------- BÁO CÁO SÁNG: việc lãnh đạo cần nắm trong ngày (tác vụ 6h sáng và trang Văn bản đến dùng chung) ----------
-   DS = chuanBi(data,hom). opts: {capNhat, song}. → {tieu, html, text, so:{...}, tom:[câu nắm nhanh], cd:[đề xuất chỉ đạo], ds:{hanNay,duyet,hop,sap,moi}} */
+   DS = chuanBi(data,hom). opts: {capNhat, song, ky:'sang'|'trua'|'chieu' (không ghi: lấy hết), luc: giờ quét Sổ}. → {tieu, html, text, so:{...}, tom:[câu nắm nhanh], cd:[đề xuất chỉ đạo], ds:{hanNay,duyet,hop,sap,moi}} */
 function baoCaoSang(DS,hom,opts){
-  hom=hom||homNay(); opts=opts||{}; DS=gopTrung(DS);
+  hom=hom||homNay(); opts=opts||{}; const K=KY_BT[opts.ky]||null;
+  if(K) DS=DS.map(v=>Object.assign({},v,{_b:buoiVe(v,hom)}));
+  const thay=v=>!K||K.i===2||v.ngay_nhan<hom||!v.ngay_nhan||(K.i===1&&v._b<=1), sau=K?DS.filter(v=>!thay(v)):[]; DS=gopTrung(DS.filter(thay));
   const tasks=dsViec(DS,hom), hops=dsHop(DS), mo=tasks.filter(t=>!t.xong);
   const thuHai=thuSo(hom)===1, mai=congNgay(hom,1);
   const den=thuHai?cuoiTuan(hom):(()=>{ const c=cuoiTuan(hom), b=congNgay(hom,3); return c>b?c:b; })();   // Thứ Hai: cả tuần; ngày khác: 3 ngày tới (ít nhất hết tuần)
@@ -389,14 +399,20 @@ function baoCaoSang(DS,hom,opts){
   const sap=mo.filter(t=>t.han&&t.han>hom&&t.han<=den).sort(xep);
   const hopN=hops.filter(h=>h.ngay===hom||h.ngay===mai), hopSau=hops.filter(h=>h.ngay>mai&&h.ngay<=den);
   const moi=DS.filter(v=>v.ngay_nhan&&(v._nhanCuoi||v.ngay_nhan)>=truoc&&v.ngay_nhan<=hom).sort((a,b)=>(b._khan-a._khan)||(a.ngay_nhan<b.ngay_nhan?1:-1));
+  const moiBuoi=K&&K.i?moi.filter(v=>v._b===K.i):[];
   const chuaDV=v=>!v.don_vi_chu_tri||/^\s*(chưa xác định|chưa phân|cần thư ký)/i.test(v.don_vi_chu_tri);
   const chuaPhan=DS.filter(v=>!v.mat&&chuaDV(v)&&v.trang_thai!=='Chỉ để biết'&&v.trang_thai!=='Hoàn thành'&&(v.ngay_nhan>=congNgay(hom,-14)||(v._han&&v._han>=hom)));
   const khan=mo.filter(t=>t.khan&&t.han&&t.han>=hom&&t.han<=den);
   const dvTen=t=>tenKhoa(t.ma,t.dv)+(t.xn||!t.ma||/^X:chua/.test(t.ma)?'':' (dự kiến)');
   const gui=v=>{ const b=(v.noi_dung_bao_cao||[])[0]; return b&&(b.gui_ai||b.hinh_thuc)?[b.gui_ai&&'gửi '+b.gui_ai,b.hinh_thuc].filter(Boolean).join(', '):''; };
   const ngan=(s,n)=>{ s=String(s||''); return s.length>n?s.slice(0,n-1)+'…':s; };
-  const so={hanNay:hanNay.length, duyet:duyet.length, hop:hopN.length, sap:sap.length, moi:moi.length, chuaPhan:chuaPhan.length, khan:khan.length};
-  const tieu='Báo cáo nhanh công việc trong ngày';
+  const so={hanNay:hanNay.length, duyet:duyet.length, hop:hopN.length, sap:sap.length, moi:moi.length, chuaPhan:chuaPhan.length, khan:khan.length, moiBuoi:moiBuoi.length};
+  // văn bản về sau mốc của bản tin: không tính vào số liệu, chỉ nhắc – nêu rõ số nào phải xử lý ngay hôm nay
+  const sauGap=sau.filter(v=>v.trang_thai!=='Hoàn thành'&&(v._khan||v._han===hom||(v._hop&&v._hop.ngay===hom)));
+  const cho=sau.length?'Có thêm '+sau.length+' văn bản về sau mốc của bản tin này, sẽ có trong '+(K.i===0?'bản tin trưa (11h30)':'bản tin chiều (16h30)')+(sauGap.length?'. Cần xem ngay: '+sauGap.slice(0,6).map(v=>v.mat?'văn bản mật':soKH(v)).join('; ')+(sauGap.length>6?'…':''):'')+'.':'';
+  const g0=opts.luc?gioVNcua(opts.luc):null, chuaQuet=!!(K&&K.i&&g0&&(g0.ngay<hom||g0.phut<(K.i===2?780:540)));   // chưa có lượt quét Sổ trong buổi đó
+  const cau=chuaQuet?'Sổ theo dõi chưa có lượt quét trong '+K.buoi+' nên chưa có văn bản mới của '+K.buoi+'.':'';
+  const tieu=K?K.ten+': công việc trong ngày':'Báo cáo nhanh công việc trong ngày';
   const phu=thu(hom)+', ngày '+dmy(hom)+' · phục vụ lãnh đạo nắm bắt, chỉ đạo'+(opts.capNhat?' · số liệu Sổ theo dõi cập nhật '+opts.capNhat:'');
   let h=dauVanBan(tieu,phu,hom,'Lãnh đạo Thuế thành phố'); const tx=[tieu.toUpperCase(), thu(hom)+', '+dmy(hom)+(opts.capNhat?' (số liệu cập nhật '+opts.capNhat+')':''), ''];
   const La=['I','II','III','IV','V','VI','VII','VIII']; let m=0; const muc=t=>{ const s=La[m++]+'. '+t; tx.push(''); tx.push(s.toUpperCase()); return H2(s); };
@@ -411,9 +427,16 @@ function baoCaoSang(DS,hom,opts){
   tom.push(hopN.length?'<b>'+hopN.length+' cuộc họp hôm nay và ngày mai</b> – cần cử thành phần, chuẩn bị tài liệu.':'Không có cuộc họp hôm nay và ngày mai theo văn bản đến.');
   if(sap.length) tom.push('<b>'+sap.length+' nhiệm vụ đến hạn '+(thuHai?'trong tuần này':'đến '+thu(den)+' '+dm(den))+'</b>.');
   if(khan.length) tom.push('<b>'+khan.length+' nhiệm vụ khẩn / hỏa tốc</b> còn hạn trong thời gian trên.');
+  if(K&&K.i) tom.push('Văn bản mới trong '+K.buoi+': <b>'+moiBuoi.length+'</b>'+(moiBuoi.filter(v=>v._khan).length?' (khẩn: '+moiBuoi.filter(v=>v._khan).length+')':'')+'.'+(cau?' '+cau:''));
   tom.push('Văn bản mới nhận từ '+thu(truoc)+' '+dm(truoc)+': <b>'+moi.length+'</b>'+(moi.filter(v=>v._khan).length?' (khẩn: '+moi.filter(v=>v._khan).length+')':'')+'.');
   if(chuaPhan.length) tom.push('<b>'+chuaPhan.length+' văn bản chưa phân đơn vị chủ trì</b>.');
+  if(cho) tom.push(esc(cho));
   h+=muc('Nắm nhanh trong ngày')+'<ul style="margin:0 0 8px 18px;padding:0">'+tom.map(s=>'<li style="margin:2px 0">'+s+'</li>').join('')+'</ul>'; tom.forEach(s=>tx.push('- '+s.replace(/<[^>]+>/g,'')));
+  const oDV=v=>v.mat?'':esc(!chuaDV(v)?v.don_vi_chu_tri+(v.chu_tri_da_xac_nhan?'':' (dự kiến)'):(v.trang_thai==='Chỉ để biết'?'Chỉ để biết':'Chưa phân'));
+  const viecCua=v=>v.mat?'Văn bản mật – xử lý thủ công':((v.nhiem_vu||[]).map(n=>n.noi_dung||n.viec||'').filter(Boolean).join('; ')||v.viec_phai_lam||v.trich_yeu||'(chưa có trích yếu – xem tệp gốc)');
+  // Mới phát sinh trong buổi (bản tin trưa, chiều)
+  if(K&&K.i){ h+=muc('Mới phát sinh trong '+K.buoi)+(cau&&!moiBuoi.length?'<p style="margin:4px 0 8px;font-style:italic">'+esc(cau)+'</p>':bang(['STT','Văn bản',...COT_NG,'Việc phải làm / nội dung','Đơn vị chủ trì','Hạn'],moiBuoi.slice(0,40).map((v,i)=>[i+1,oVB(v),...haiNgay(v),esc(ngan(viecCua(v),260)),oDV(v),v._han?'<b>'+dmy(v._han)+'</b>':'–'])));
+    moiBuoi.slice(0,40).forEach((v,i)=>tx.push((i+1)+'. '+soKH(v)+(v.do_khan?' ['+v.do_khan+']':'')+ngayTx(v)+' – '+ngan(viecCua(v),160)+(v.mat?'':' – '+(chuaDV(v)?'chưa phân':v.don_vi_chu_tri))+(v._han?' – hạn '+dmy(v._han):''))); if(!moiBuoi.length) tx.push(cau||'Không có.'); }
   // II. Phải xong hôm nay
   h+=muc('Việc phải hoàn thành hôm nay')+bang(['STT','Văn bản',...COT_NG,'Việc phải làm','Đơn vị chủ trì','Gửi / hình thức'],hanNay.map((t,i)=>[i+1,oVB(t.v),...haiNgay(t.v),'<b>'+esc(t.nd)+'</b>',esc(dvTen(t)),esc(gui(t.v)||'–')]));
   hanNay.forEach((t,i)=>tx.push((i+1)+'. '+soKH(t.v)+ngayTx(t.v)+' – '+t.nd+' – '+dvTen(t)+(gui(t.v)?' – '+gui(t.v):''))); if(!hanNay.length) tx.push('Không có.');
@@ -446,9 +469,9 @@ function baoCaoSang(DS,hom,opts){
   const dem={}; sap.forEach(t=>dem[t.han]=(dem[t.han]||0)+1); const dinh=Object.entries(dem).sort((a,b)=>b[1]-a[1])[0]; if(dinh&&dinh[1]>=3) cd.push('Hạn dồn vào '+thu(dinh[0])+' '+dm(dinh[0])+' ('+dinh[1]+' nhiệm vụ): nhắc các đơn vị chủ động hoàn thành sớm.');
   if(!cd.length) cd.push('Không có việc gấp. Các đơn vị tiếp tục thực hiện nhiệm vụ theo kế hoạch.');
   h+=muc('Đề xuất chỉ đạo trong ngày')+'<ol style="margin:0 0 8px 20px;padding:0">'+cd.map(s=>'<li style="margin:3px 0">'+s+'</li>').join('')+'</ol>'; cd.forEach((s,i)=>tx.push((i+1)+'. '+s.replace(/<[^>]+>/g,'')));
-  h+='<p style="margin:12px 0 0;font-size:10pt;font-style:italic">'+(opts.song?'Báo cáo tính tại thời điểm xem':'Báo cáo tự lập đầu ngày')+' từ Sổ theo dõi văn bản đến. Đơn vị chủ trì ghi "(dự kiến)" là chưa được Văn phòng xác nhận. Ngày văn bản ghi "–" là chưa đọc được ngày trên tệp gốc. Văn bản mật không nêu nội dung.</p>';
+  h+='<p style="margin:12px 0 0;font-size:10pt;font-style:italic">'+(opts.song?(K?K.ten+' tính':'Báo cáo tính')+' tại thời điểm xem':'Báo cáo tự lập đầu ngày')+' từ Sổ theo dõi văn bản đến. Đơn vị chủ trì ghi "(dự kiến)" là chưa được Văn phòng xác nhận. Ngày văn bản ghi "–" là chưa đọc được ngày trên tệp gốc. Văn bản mật không nêu nội dung.</p>';
   const gonT=t=>({so:soKH(t.v), ng:t.v.noi_gui||'', nd:t.nd, dv:dvTen(t), han:t.han, nb:t.nb, khan:t.v.do_khan||'', nvb:t.v.ngay_van_ban||null, nden:t.v.ngay_nhan||null, k:t.v.so_den||''});
-  return {tieu, html:h, text:tx.join('\n'), so, tom, cd, denNgay:den, ds:{hanNay:hanNay.map(gonT), duyet:duyet.map(gonT), sap:sap.map(gonT),
+  return {tieu, ky:K, cho, chuaQuet:cau, html:h, text:tx.join('\n'), so, tom, cd, denNgay:den, ds:{moiBuoi:moiBuoi.map(v=>({so:soKH(v), nd:viecCua(v), dv:v.mat?'':chuaDV(v)?'Chưa phân':v.don_vi_chu_tri+(v.chu_tri_da_xac_nhan?'':' (dự kiến)'), han:v._han||null, khan:v.mat?'':v.do_khan||'', nvb:v.ngay_van_ban||null, nden:v.ngay_nhan||null, k:v.so_den||''})), hanNay:hanNay.map(gonT), duyet:duyet.map(gonT), sap:sap.map(gonT),
     hop:hopN.map(x=>({so:soKH(x.v), nd:x.v.trich_yeu||'', ngay:x.ngay, gio:x.gio||'', dd:x.dd||'', dv:tenKhoa(x.ma,x.dv), nvb:x.v.ngay_van_ban||null, nden:x.v.ngay_nhan||null, k:x.v.so_den||''})),
     moi:moi.map(v=>({so:soKH(v), ng:v.noi_gui||'', nd:v.mat?'Văn bản mật':(v.trich_yeu||''), dv:v.mat?'':chuaDV(v)?'Chưa phân':v.don_vi_chu_tri, khan:v.mat?'':v.do_khan||'', nvb:v.ngay_van_ban||null, nden:v.ngay_nhan||null, k:v.so_den||''}))}};
 }
@@ -588,5 +611,5 @@ async function saoChep(t){ try{ await navigator.clipboard.writeText(t); return t
 
 g.VBDC={phienBan:1, esc, boDau, norm, homNay, dmy, dm, soNgay, congNgay, thu, THU, THU_N, ngayLam, luiNgayLam, dauTuan, cuoiTuan, kyBaoCao,
   maDV, khoaDV, tenKhoa, TEN_DV, DS_PHONG, DS_DON_VI, dvLienQuan, moKhoaDonVi, coTepKhoaDV, giaiMaKhoa, maHoaKhoa, khoaTuGoc, b64e, b64d, chuanBi, dsViec, dsHop, ttHan, goiY, ngayBatDau, lichViec, thongKeDV, nhanDinh, soKH, laKhanCao,
-  LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, NOI_BO, BAN_APP, layTep, moNguon, datNguon, baoBanMoi, TM_APP, LOAI_BC, baoCao, baoCaoSang, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
+  LV_VP, LV_VP_KHAC, lvVP, lvVanBan, goiYVP, NOI_BO, BAN_APP, layTep, moNguon, datNguon, baoBanMoi, TM_APP, LOAI_BC, baoCao, baoCaoSang, KY_BT, kyBanTin, buoiVe, dauVanBan, trangIn, inTrang, taiWord, taiCSV, taiTep, tenTep, saoChep};
 })(window);

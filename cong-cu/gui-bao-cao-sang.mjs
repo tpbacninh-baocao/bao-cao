@@ -34,7 +34,7 @@ let data;
 try { data = JSON.parse(readFileSync(vao, 'utf8')); if (!Array.isArray(data.van_ban)) throw 0; } catch { thoat('Tệp văn bản đến không hợp lệ – bỏ qua.'); }
 const luc = data.cap_nhat_luc ? new Date(data.cap_nhat_luc) : null;
 const capNhat = luc ? luc.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-const r = V.baoCaoSang(V.chuanBi(data, ngay), ngay, { capNhat });
+const r = V.baoCaoSang(V.chuanBi(data, ngay), ngay, { capNhat, ky: 'sang' });
 const cu = luc && Date.now() - luc.getTime() > 36 * 3600e3 ? '<p style="color:#b91c1c"><b>Lưu ý:</b> số liệu Sổ theo dõi chưa được cập nhật từ ' + capNhat + ' – kiểm tra tác vụ quét văn bản đến.</p>' : '';
 
 const TT = { 'hen-6h': 'Đã nhận, hẹn gửi khoảng 6h sáng.', 'da-gui': 'Đã gửi (mỗi ngày một thư).', 'qua-gio': 'Đã quá buổi sáng – không gửi.', 'da-tat': 'Đang tắt gửi email.', 'khac-ngay': 'Không phải báo cáo của hôm nay – không gửi.' };

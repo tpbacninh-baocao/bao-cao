@@ -668,7 +668,7 @@ const demLoc=()=>['q','tg','lv','ng','dv','ma','tt','ngay','vm'].filter(k=>F[k])
 
 /* ---------- thẻ mục ---------- */
 const MAU_TAB={ds:'#2563eb',sang:'#d97706',dh:'#7c3aed',th:'#0891b2',bc:'#4f46e5',hom:'#dc2626',hop:'#0d9488',han:'#ea580c',mt:'#db2777',dv:'#16a34a',tk:'#475569',vp:'#a16207'};   // màu từng tab
-const TABS=[['ds','📋 Danh sách'],['sang','☀ Báo cáo sáng'],['dh','🧭 Điều hành nhanh'],['th','📚 Tổng hợp'],['bc','📑 Báo cáo nhanh'],['hom','⚡ Hôm nay cần làm'],['hop','🗓 Lịch họp'],['han','⏰ Lịch hạn'],['mt','🎯 Ma trận ưu tiên'],['dv','🏢 Theo đơn vị'],['tk','📊 Thống kê'],['vp','🏛 Văn phòng']];
+const TABS=[['ds','📋 Danh sách'],['sang','☀ Bản tin ngày'],['dh','🧭 Điều hành nhanh'],['th','📚 Tổng hợp'],['bc','📑 Báo cáo nhanh'],['hom','⚡ Hôm nay cần làm'],['hop','🗓 Lịch họp'],['han','⏰ Lịch hạn'],['mt','🎯 Ma trận ưu tiên'],['dv','🏢 Theo đơn vị'],['tk','📊 Thống kê'],['vp','🏛 Văn phòng']];
 function viecHomNay(){
   const ngMai=congNgay(HOM,1);
   return {
@@ -1070,7 +1070,7 @@ async function lamBTAI(kieu){ const b=BTAI&&BTAI.ds&&(BTAI.ds[TH.ai]||BTAI.ds[0]
   if(kieu==='in') VBDC.inTrang(ten,btGiayHTML(b)); else if(kieu==='word') VBDC.taiWord(ten,btGiayHTML(b));
   else if(kieu==='chep'){ const ok=await VBDC.saoChep('BẢN TIN VĂN BẢN ĐẾN – '+(b.ten_ky||'')+'\n\n'+String(b.noi_dung||'').replace(/\*\*/g,'')); thongBao(ok?'✔ Đã sao chép bản tin.':'Không sao chép được – dùng Tải Word.',4000); } }
 
-/* ---------- Báo cáo sáng: tác vụ GitHub "Báo cáo sáng" lập lúc 6h hằng ngày, khóa bằng mật khẩu xem ---------- */
+/* ---------- Bản tin ngày (sáng; từ 11h30 trưa; từ 16h30 chiều). Bản sáng lưu theo ngày: tác vụ GitHub "Báo cáo sáng" lập lúc 6h hằng ngày, khóa bằng mật khẩu xem ---------- */
 let BCS=null;            // {ds:[...]} | {dang} | {loi}
 const BS={chon:''};      // '' = mặc định; 'song' = tính theo số liệu mới nhất; số = báo cáo đã lưu
 async function taiBCS(lai){
@@ -1081,26 +1081,27 @@ async function taiBCS(lai){
   catch(e){ BCS={ds:[],loi:e.message==='SAI_MK'?'Báo cáo đã lưu được khóa bằng mật khẩu xem khác – vẫn xem được bản tính theo số liệu mới nhất.':'Không đọc được báo cáo đã lưu: '+e.message}; }
   if(UI.tab==='sang') ve();
 }
-function bcsSong(){ const r=VBDC.baoCaoSang(C?C.DS:VBDC.chuanBi(DATA,HOM),HOM,{capNhat:gioVN(DATA.cap_nhat_luc),song:true}); return {ngay:HOM,luc:new Date().toISOString(),tieu:r.tieu,html:r.html,text:r.text,song:true}; }
+let KY_BCS='';
+function bcsSong(){ const ky=VBDC.kyBanTin(); KY_BCS=ky.ma; const r=VBDC.baoCaoSang(C?C.DS:VBDC.chuanBi(DATA,HOM),HOM,{capNhat:gioVN(DATA.cap_nhat_luc),song:true,ky:ky.ma,luc:DATA.cap_nhat_luc}); return {ngay:HOM,ky:ky.ma,luc:new Date().toISOString(),tieu:r.tieu,html:r.html,text:r.text,song:true}; }
 function bcsDangXem(){ const ds=(BCS&&BCS.ds)||[];
   if(BS.chon==='song') return bcsSong();
   if(BS.chon!==''&&ds[+BS.chon]) return ds[+BS.chon];
-  return ds.find(b=>b.ngay===HOM)||bcsSong(); }
+  return VBDC.kyBanTin().i?bcsSong():ds.find(b=>b.ngay===HOM)||bcsSong(); }
 function veBCS(){
   if(!BCS){ setTimeout(()=>taiBCS(true),0); BCS={dang:true}; }
   const ds=(BCS&&BCS.ds)||[], b=bcsDangXem();
   const nut='<div class="bc-nut" style="margin:0 0 10px"><button class="nut" data-bcs="in">🖨 In / PDF</button><button class="nut" data-bcs="word">📄 Word</button><button class="nut" data-bcs="chep">📋 Sao chép</button><span class="gian"></span><button class="nut" data-bcs="tai">↻ Tải lại</button>'+
 nutChay('bao-cao-sang.yml','⚙ Lập lại (quản trị)','nut')+'</div>'+
-    '<p class="ghi">Báo cáo nhanh việc lãnh đạo cần nắm trong ngày: việc đến hạn, dự thảo cần duyệt, họp, văn bản mới, việc chưa phân. <b>Tự lập đầu mỗi ngày</b> từ Sổ theo dõi văn bản đến, có trên <b>Trang chủ</b>; bấm “Theo số liệu mới nhất” để tính lại tại thời điểm xem. Mỗi văn bản ghi <b>ngày văn bản</b> và <b>ngày đến cơ quan thuế</b>.</p>';
+    '<p class="ghi">Báo cáo nhanh việc lãnh đạo cần nắm trong ngày: việc đến hạn, dự thảo cần duyệt, họp, văn bản mới, việc chưa phân. Tự đổi theo giờ, có trên <b>Trang chủ</b>: <b>Bản tin sáng</b> (việc đến hết ngày hôm trước) → <b>11h30 Bản tin trưa</b> (thêm việc mới buổi sáng) → <b>16h30 Bản tin chiều</b> (thêm việc mới buổi chiều). Bản sáng được lưu lại theo từng ngày. Mỗi văn bản ghi <b>ngày văn bản</b> và <b>ngày đến cơ quan thuế</b>.</p>';
   const chip=(k,ten,phu,on)=>'<button class="chip'+(on?' on':'')+'" data-bcschon="'+k+'">'+esc(ten)+'<small>'+esc(phu)+'</small></button>';
   const dangSong=!!b.song;
-  const chips='<div class="th-xem">'+chip('song','⟳ Theo số liệu mới nhất','tính lúc xem',dangSong)+
-    ds.slice(0,6).map((x,i)=>chip(i,VBDC.thu(x.ngay)+' '+dmy(x.ngay),'lập '+gioVN(x.luc),!dangSong&&b===x)).join('')+
+  const chips='<div class="th-xem">'+chip('song',VBDC.kyBanTin().bt+' '+VBDC.kyBanTin().ten+' hôm nay','tính lúc xem',dangSong)+
+    ds.slice(0,6).map((x,i)=>chip(i,'Sáng '+VBDC.thu(x.ngay)+' '+dmy(x.ngay),'lập '+gioVN(x.luc),!dangSong&&b===x)).join('')+
     (ds.length>6?'<select id="bcsCu" aria-label="Báo cáo các ngày trước"><option value="">Ngày trước đó…</option>'+ds.slice(6).map((x,i)=>'<option value="'+(i+6)+'"'+(!dangSong&&b===x?' selected':'')+'>'+esc(VBDC.thu(x.ngay)+' '+dmy(x.ngay))+'</option>').join('')+'</select>':'')+'</div>';
   return nut+(BCS&&BCS.dang?'<div class="trong" style="margin-bottom:8px">Đang tải báo cáo đã lưu…</div>':'')+(BCS&&BCS.loi?'<div class="loi" style="margin-bottom:8px">'+esc(BCS.loi)+'</div>':'')+chips+
-    (dangSong&&!ds.some(x=>x.ngay===HOM)&&!(BCS&&BCS.dang)?'<p class="ghi" style="margin:0 0 8px">Báo cáo đầu ngày của hôm nay chưa về – đang hiện bản tự tính theo số liệu mới nhất, dùng được ngay.</p>':'')+
+    (dangSong&&b.ky==='sang'&&!ds.some(x=>x.ngay===HOM)&&!(BCS&&BCS.dang)?'<p class="ghi" style="margin:0 0 8px">Báo cáo đầu ngày của hôm nay chưa về – đang hiện bản tự tính theo số liệu mới nhất, dùng được ngay.</p>':'')+
     '<div class="giay-w"><div class="giay">'+b.html+'</div></div>'; }
-async function lamBCS(kieu){ const b=bcsDangXem(), ten='Bao cao sang '+dmy(b.ngay).replace(/\//g,'-');
+async function lamBCS(kieu){ const b=bcsDangXem(); let ten={trua:'Ban tin trua ',chieu:'Ban tin chieu '}[b.ky]||'Ban tin sang '; ten+=dmy(b.ngay).replace(/\//g,'-');
   if(kieu==='in') VBDC.inTrang(ten,b.html); else if(kieu==='word') VBDC.taiWord(ten,b.html);
   else if(kieu==='chep'){ const ok=await VBDC.saoChep(b.text); thongBao(ok?'✔ Đã sao chép báo cáo – dán vào Zalo, email.':'Không sao chép được – dùng Tải Word.',4000); } }
 
@@ -1796,6 +1797,7 @@ async function tai(nen,bao){
     raw=await r.text(); o=JSON.parse(raw); DONG_BO=r.headers.get('last-modified')||DONG_BO;
   }catch(e){ if(nen){ if(bao) thongBao('Không kết nối được. Kiểm tra mạng rồi thử lại.'); return; } return hienLoi(VBDC.NOI_BO&&e&&e.message&&!/fetch/i.test(e.message)?e.message:'Không tải được dữ liệu. Kiểm tra mạng'+(VBDC.NOI_BO?' (máy phải vào được www.googleapis.com)':'')+' rồi bấm “Làm mới”.'); }
   lanKT=Date.now();
+  if(DATA&&HOM===homNay()&&UI.tab==='sang'&&KY_BCS&&KY_BCS!==VBDC.kyBanTin().ma&&raw===RAW) ve();   // đến 11h30, 16h30: đổi bản tin
   if(DATA&&HOM!==homNay()){ BCS=null; BS.chon=''; if(raw===RAW){ chuanBi(); ve(); } }   // để mở qua đêm: sang ngày mới thì tính lại
   if(DATA&&raw===RAW){ veDau(); if(bao) thongBao('✔ Đã là dữ liệu mới nhất (quét lúc '+esc(gioVN(DATA.cap_nhat_luc))+').',4000); return; }
   if(DV){ try{ return void napDuLieu(await VBDC.giaiMaKhoa(o,DV.khoa),MK,false,raw); }catch(e){ return nen?undefined:hienLoi('Không mở được văn bản của đơn vị.'); } }

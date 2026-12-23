@@ -5,7 +5,7 @@ Lịch hẹn của GitHub (miễn phí) **không bảo đảm giờ**: hẹn 5h4
 
 | Việc | Hiện nay (không phải làm gì) | Sau khi làm Phần A, B dưới đây |
 |---|---|---|
-| Nút **☀ Bản tin sáng** trên Trang chủ | Luôn có ngay khi mở app, tự tính từ văn bản đến mới nhất | Như cũ |
+| Nút bản tin trên Trang chủ (sáng, 11h30 trưa, 16h30 chiều) | Luôn có ngay khi mở app, tự đổi đúng giờ theo đồng hồ của máy; số liệu theo lượt quét Sổ gần nhất | Văn bản mới về app sớm hơn |
 | Báo cáo sáng lưu theo ngày | Hẹn 12 lần từ 0h13 đến 5h43, lần nào GitHub chạy trước thì lập luôn; nếu cả đêm bị bỏ qua thì lập bù trong ngày | Lập trong khoảng 5h20–6h |
 | **Email báo cáo sáng** | Chưa gửi được | Gửi khoảng **6h sáng**, mỗi ngày một thư (Phần A) |
 | Lấy văn bản đến về app | Vài lần/ngày, giờ không cố định | **30 phút/lần**, 6h–23h (Phần B) |

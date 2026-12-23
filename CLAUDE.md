@@ -48,6 +48,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - **Số liệu:** nhập Excel trên app → Xuất file cho Drive (đã khóa) → mọi máy đọc từ Drive, tự kiểm tra 5 phút/lần.
 - **Bản tin, lịch họp, chỉ đạo:** Google Sheet "Bản tin nhanh" (Sheet1, DanhGia, LĐ, LichHop, Chidao) → `lay-tin-tuc.yml` khóa thành `tin-tuc.mahoa.json`. App ghi phân công, chỉ đạo qua Apps Script (địa chỉ + mã trong `cau_hinh.json` đã khóa). Không đưa mã Sheet, link Sheet vào kho.
 - **Giờ chạy:** lịch `schedule` của GitHub trễ 2–5 giờ, bỏ qua phần lớn lượt → KHÔNG hứa giờ dựa vào nó. Giờ đúng do Apps Script (`nhipHenGio`, cần `GH_TOKEN` trong Thuộc tính tập lệnh; email sáng `guiBaoCaoSangDenGio`) – `huong-dan/HUONG_DAN_TU_DONG.md`. Bản tin sáng trên Trang chủ tính ngay trên máy (`VBDC.baoCaoSang`) nên không phụ thuộc lịch.
+- **Bản tin theo buổi** (`VBDC.kyBanTin`, `baoCaoSang` với `ky`): sáng = văn bản đến hết hôm trước; 11h30 trưa = thêm văn bản buổi sáng; 16h30 chiều = thêm buổi chiều. Sổ chỉ có ngày đến; giờ lấy ở `ve_luc` do `ma-hoa-van-ban-den.mjs` ghi khi lần đầu thấy văn bản (tách buổi ở 13h).
 - **Văn bản đến:** kho riêng tư `theo-doi-van-ban` tạo `xuat/van-ban-den.json` → tác vụ `lay-van-ban-den.yml` lấy về, khóa thành `van-ban-den.mahoa.json` → trang tự kiểm tra 2 phút/lần. **Kho này KHÔNG quét lại văn bản trên Drive và không dùng AI** cho văn bản đến: chỉ chép kết quả đã quét của `theo-doi-van-ban` (không tốn token). Không thêm bước quét, đọc PDF vào kho này.
 
 ## Quy tắc nghiệp vụ đã chốt
