@@ -2,14 +2,13 @@ name: Lấy tin tức
 
 # Đọc Google Sheet "Bản tin nhanh" (tin, đánh giá của tác vụ AI, lãnh đạo, lịch họp, chỉ đạo),
 # khóa bằng mật khẩu xem, ghi tin-tuc.mahoa.json để Phần 9 – Thông tin truyền thông và Lịch họp của app đọc.
-# Cần 2 secret: SHEET_TIN_TUC_ID (mã Sheet, đoạn giữa /d/ và /edit trong link) và MAT_KHAU_XEM (đã có).
+# Đọc qua Apps Script (địa chỉ, mã trong cau_hinh.json đã khóa hoặc secret DONG_BO_URL, DONG_BO_MA) nên Sheet để "Hạn chế".
+# SHEET_TIN_TUC_ID chỉ dùng tạm khi Apps Script còn bản cũ.
 on:
-  schedule:
-    - cron: '17 */2 * * *'   # 2 giờ một lần
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: lay-tin-tuc
@@ -30,15 +29,8 @@ jobs:
         env:
           SHEET_TIN_TUC_ID: ${{ secrets.SHEET_TIN_TUC_ID }}
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
+          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
+          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
+          MA_GOC_DON_VI: ${{ secrets.MA_GOC_DON_VI }}
         run: node cong-cu/lay-tin-tuc.mjs tin-tuc.mahoa.json
 
-      - name: Lưu vào kho nếu có thay đổi
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tin-tuc.mahoa.json
-          if git diff --cached --quiet; then echo "Không có thay đổi."; exit 0; fi
-          git commit -m "Cập nhật bản tin"
-          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
-          exit 1

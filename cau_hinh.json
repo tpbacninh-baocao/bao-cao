@@ -2,8 +2,8 @@
   "maHoa": "AES-GCM",
   "kdf": "PBKDF2-SHA256",
   "lap": 250000,
-  "salt": "uwBW9pKbRZ9UeiiycJ/O+g==",
-  "iv": "clNjRos23hvL0wQK",
-  "du": "mEhiFzgnRErL6cHt2vA2aIdKRKh7GgHybsp1MVUE2grAK3VKbCRRc9oPzy3FWKoxw6fZ2nb+oh4vdKi0jOCqeLJPeNwcMDOFm2xyrZhcDXBAFadnjrUNFTNhrAvoBmm+iXzoi92P7Nar9RHdnSE6qHVyhKzA18z68rldK1R5b5ut8AnbfdZm+YoZDEKtYJ3magG19apdgtZjzZqOWxQ+xZ/c41k/4dwMSeqoSHxzlNI70iVE35lFj9SsbvYxvUugMOWfjuTxuHA4wv0jlvkf5/d3v8jTPXfkZ+hHcXPM95IGlEExFH8OkCftofoRu0RJRgSCT4/R4dIjqUiKoZoPGEhiBA==",
+  "salt": "h0y1h7khK/6ZYO53f5ygyg==",
+  "iv": "v1yrCWhMGU53+Quw",
+  "du": "g9Og8aykfae6CjE+F81pnMNu6+Of9v6GXFSvl4FxGcO5DiTub+fxyKb08tR70xtmvgQpDoKkLJnp4gYM4KkbtPpV8cdFhr2ebTg35Qr6oAMCWRm0SNHN2WuyZu9+7pXwGWVpygUMEyK33cLyNey4w9GmVrJzD1QfcpwdKpQhsb/Jec4CrCTGUgPknATguDeBWpuHzJEv5pVNm+Vkh9EwWdjHTFSNWuux+hNTmPSmxM2ulgeprtBh5qvgky0QwjrEKracGczq45LOgHO+82R5jKMEkaqD+zwP2VK/LUtO+Y4zGb0ThkhJuKo6OyDoVVJLpgCIPFgsUlk9HTcPolJ9Asr+leUGIfjqWOWMXQVgaac3Oewtyt3BrTmYNf/y/1kQ11Xtid0MiPm8yK6gn0yG22PJSycdW4XbORrhVRolHN39E9M9KwAlK6c8qAtqf3QQkprIh6rW7SZjd6sWqa+tyW9MwzI/V30q2ZrScfmjEGdGFDxK243aAADkrAV1p3U1n8CaPh0Q5zwC5QUK1Cnei7/zaoTFoEPxydED7eSmPfPEV8xq8Wk3+lbzZZyM62vM+QQvlnmB9nVVlLh5bDHynOj4UDA9sXtosvglVuiBv+sKFVC4N0E5nd43hvOfXfV5+57IMg==",
   "ghiChu": "Số liệu đã khóa bằng mật khẩu – chỉ mở được bằng app Báo cáo điều hành"
 }
