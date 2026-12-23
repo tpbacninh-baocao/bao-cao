@@ -122,7 +122,7 @@ Lưu ý:
 ## Bước 7. Văn bản đến cập nhật ngay (khi Sổ theo dõi quét theo lịch hoặc quét gấp)
 > **Đã thay bằng cách dễ hơn (23/12/2026):** làm `huong-dan/HUONG_DAN_TU_DONG.md`, Phần B. Chỉ làm Bước 7 này nếu cần văn bản về app trong 1–3 phút sau mỗi lần quét; khi đó **bỏ qua mục 7.1** (tệp tác vụ trong kho đã mới hơn bản mẫu).
 
-Cách làm: mỗi khi kho riêng tư **theo-doi-van-ban** có tệp `xuat/van-ban-den.json` mới (quét 9:40, 12:40, 16:40 hoặc quét thủ công), kho đó **gọi ngay** tác vụ "Lấy văn bản đến" của kho trang báo cáo. Khoảng 1–3 phút sau trang Văn bản đến có số mới; trang tự kiểm tra 2 phút/lần và hiện thông báo "🔔 Có n văn bản mới". Tác vụ vẫn tự chạy dự phòng 15 phút sau mỗi lần quét và mỗi giờ trong giờ làm việc.
+Cách làm: mỗi khi kho riêng tư **theo-doi-van-ban** có tệp `xuat/van-ban-den.json` mới (quét 7:40, 10:40, 15:40, 17:40 hoặc quét thủ công), kho đó **gọi ngay** tác vụ "Lấy văn bản đến" của kho trang báo cáo. Khoảng 1–3 phút sau trang Văn bản đến có số mới; trang tự kiểm tra 2 phút/lần và hiện thông báo "🔔 Có n văn bản mới". Tác vụ vẫn tự chạy dự phòng 15 phút sau mỗi lần quét và mỗi giờ trong giờ làm việc.
 
 Hai tệp đã soạn sẵn trong thư mục `huong-dan/tac-vu/` của kho.
 

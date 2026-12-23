@@ -4225,7 +4225,7 @@ function gopTrung(DS){
 const oNgay=d=>d?dmy(d):'–';
 const oLap=v=>v._lap&&v._lap.length>1?'<br><i style="font-size:9.5pt">vào sổ '+v._lap.length+' lần: số đến '+esc(v._lap.join(', '))+'</i>':'';
 /* ---------- BẢN TIN THEO BUỔI: sáng (đến hết hôm trước) → 11h30 trưa (thêm việc mới buổi sáng) → 16h30 chiều (thêm việc mới buổi chiều) ----------
-   Sổ theo dõi chỉ ghi NGÀY đến; giờ lấy ở ve_luc (lượt quét đầu tiên thấy văn bản, do cong-cu/ma-hoa-van-ban-den.mjs ghi). Buổi sáng/chiều tách ở 13h vì lượt quét trưa chạy 12h40. */
+   Sổ theo dõi chỉ ghi NGÀY đến; giờ lấy ở ve_luc (lượt quét đầu tiên thấy văn bản, do cong-cu/ma-hoa-van-ban-den.mjs ghi). Buổi sáng/chiều tách ở 13h; Sổ được quét lúc 7h40, 10h40, 15h40, 17h40 nên kịp cả hai mốc. */
 const KY_BT={sang:{ma:'sang',i:0,ten:'Bản tin sáng',bt:'☀',buoi:'',tu:0}, trua:{ma:'trua',i:1,ten:'Bản tin trưa',bt:'🌤',buoi:'buổi sáng',tu:690}, chieu:{ma:'chieu',i:2,ten:'Bản tin chiều',bt:'🌇',buoi:'buổi chiều',tu:990}};
 const gioVNcua=x=>{ const d=new Date(new Date(x).getTime()+7*36e5); return isNaN(d)?null:{ngay:d.toISOString().slice(0,10), phut:d.getUTCHours()*60+d.getUTCMinutes()}; };
 function kyBanTin(luc){ const p=gioVNcua(luc||Date.now()).phut; return p>=KY_BT.chieu.tu?KY_BT.chieu:p>=KY_BT.trua.tu?KY_BT.trua:KY_BT.sang; }
