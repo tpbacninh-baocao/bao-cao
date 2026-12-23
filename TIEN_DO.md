@@ -62,10 +62,12 @@
 - 23/12/2026: Rà soát app theo Quy chế An toàn thông tin cơ quan thuế và văn bản chấn chỉnh bảo mật dữ liệu của Cục Thuế: đã báo người dùng kết quả và phương án khắc phục (không ghi chi tiết ở đây vì kho công khai). Chưa đổi chức năng nào, chờ người dùng quyết định.
 - 23/12/2026: **Dừng tự viết bản tin AI chiều thứ Sáu** (người dùng yêu cầu): bỏ lịch trong `viet-ban-tin-ai.yml` và bước gọi trong `lay-van-ban-den.yml`. Bấm tay vẫn còn. Quét văn bản đến, bản nội bộ giữ nguyên theo ý người dùng.
 - 23/12/2026: **Lấy tin tức đọc Sheet qua Apps Script** (lệnh `doc_tin`, bản 2026-12-27) để Sheet chuyển sang "Hạn chế" được; Apps Script còn bản cũ thì tạm đọc cách cũ. Hướng dẫn `huong-dan/HUONG_DAN_KHOA_SHEET.md`.
+- 23/12/2026: **Sửa 6 điểm theo Quy chế ATTT 1225/QĐ-CT** (người dùng duyệt): (1) gỡ hẳn bản nội bộ, dừng chép dữ liệu lên Drive; (2) mật khẩu đặt mới ≥ 14 ký tự, đủ 4 loại, có nút 🎲, nhắc đổi 6 tháng (quản trị 2 tháng); (3) bỏ ô nhớ mật khẩu, xóa mật khẩu đã nhớ; (4) số liệu, cài đặt lưu trên máy đều khóa, dữ liệu cũ tự chuyển sang dạng khóa; (5) tự khóa sau 10 phút không thao tác (việc đang làm dở còn nguyên; trình chiếu 99 xã không khóa); (6) sai 5 lần khóa 5 phút. Mật khẩu cũ vẫn dùng được đến khi người dùng đổi. Thêm tác vụ `doi-mat-khau.yml` và `huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`. Đã thử bằng dữ liệu giả ở máy tính, điện thoại dọc, ngang.
 
 ## 3. Việc còn lại (người dùng làm trên GitHub)
 - **Mục Văn phòng (22/12):** (1) dán lại `cong-cu/apps-script-dong-bo.gs` vào Apps Script của Sheet, triển khai phiên bản mới; (2) mở Văn bản đến → 🏛 Văn phòng → ⚙ Phân công → 📂 Nhập từ tệp (tệp phân công đã gửi riêng, không có trên GitHub); (3) rà lại bảng lĩnh vực → người phụ trách; (4) **email giao việc:** dán Apps Script mới → chạy hàm `thuGuiEmail` → Cho phép → Triển khai **phiên bản mới**; nhập email cán bộ → 💾 Lưu → 📧 Gửi thư thử; (5) **tự giao:** ⚙ Phân công → Bật tự giao → 💾 Lưu (nếu nhật ký tác vụ báo thiếu cấu hình đồng bộ: thêm secret `DONG_BO_URL`, `DONG_BO_MA`).
-- **Bản nội bộ (24/12):** dán Apps Script mới → chạy `thuGuiEmail` → Cho phép (thêm quyền Drive) → Triển khai phiên bản mới → Actions: *Bản nội bộ lên Google Drive* → Run workflow → trên máy nội bộ: kiểm tra vào được www.googleapis.com, tải `index.html`, `van-ban-den.html` từ Drive/`du-lieu-app` (xem `huong-dan/HUONG_DAN_BAN_NOI_BO.md`).
+- [ ] **Đổi mật khẩu theo chuẩn mới** (xem, quản trị, 21 đơn vị): làm theo `huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`, sao lưu trước, làm ngoài giờ.
+- [ ] **Xóa thư mục `du-lieu-app` trên Google Drive** (bản nội bộ đã gỡ), rồi dọn thùng rác. Xóa 2 tệp app đã tải về máy nội bộ (nếu có).
 - [ ] Tải ảnh chữ ký người ký trong ⚙ (đăng nhập quản trị) → tạo `chu_ky.mahoa.json` → tải lên kho (xem `huong-dan/HUONG_DAN_SOAN_THONG_BAO.md`).
 - [ ] Làm theo `huong-dan/HUONG_DAN_MAT_KHAU_DON_VI.md`: dán Apps Script mới + `MA_NHAT_KY`; tạo mã gốc, mật khẩu đơn vị; secret `MA_GOC_DON_VI`; tải `khoa_don_vi.json`, `cau_hinh.json`; xuất kết quả đơn vị lên Drive.
 - [ ] Làm theo `huong-dan/HUONG_DAN_DONG_BO_SHEET.md`: secret `SHEET_TIN_TUC_ID`; cài Apps Script, đặt `MA_BI_MAT`; nhập vào ⚙ Cài đặt, tạo lại `cau_hinh.json`.
@@ -79,8 +81,8 @@
 - [ ] (Không bắt buộc) Bước 7 trong `huong-dan/HUONG_DAN_TRUC_TUYEN.md`: để Sổ theo dõi báo sang ngay khi có văn bản mới.
 - [x] Tạo khóa Google AI Studio và secret `GEMINI_API_KEY` (hoặc `ANTHROPIC_API_KEY`) theo `huong-dan/HUONG_DAN_BAN_TIN_AI.md` để dùng Bản tin AI.
 - [ ] Sửa 1378/TCCB-VBNB trên Sổ theo dõi (chọn lại Hoàn thành) hoặc để Claude sửa ở kho theo-doi-van-ban.
-- [ ] Bảo mật: bật 2FA tài khoản GitHub; mật khẩu xem, quản trị ≥ 12 ký tự mạnh; thư mục Drive chỉ chứa file đã khóa, giới hạn khóa API; `VANBAN_TOKEN` chỉ đọc; xóa nhánh cũ `claude/cool-pasteur-yjowui`.
-- [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì đổi cả secret `MAT_KHAU_XEM`.
+- [ ] Bảo mật: bật 2FA tài khoản GitHub; thư mục Drive chỉ chứa file đã khóa, giới hạn khóa API; `VANBAN_TOKEN` chỉ đọc; xóa nhánh cũ `claude/cool-pasteur-yjowui`.
+- [ ] Ghi lịch gia hạn mã `VANBAN_TOKEN`. Đổi mật khẩu xem thì làm đủ các bước trong `HUONG_DAN_DOI_MAT_KHAU.md`.
 - [ ] Khắc phục theo kết quả rà soát an toàn thông tin 23/12/2026; xin ý kiến bằng văn bản của Phòng DLRR, Tiểu ban ATTT trước khi mở rộng app.
 - [x] 23/12/2026: đã dán Apps Script bản 2026-12-27; "Lấy tin tức" đọc qua Apps Script, so với cách cũ nội dung giống hệt.
 - [x] 23/12/2026: Sheet đã chuyển sang "Hạn chế"; chạy lại "Lấy tin tức", "Lấy văn bản đến" đều tốt.

@@ -82,15 +82,3 @@ jobs:
           git commit -m "Cập nhật văn bản đến"
           for i in 1 2 3 4; do git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
           exit 1
-
-      # Bản nội bộ (máy mạng nội bộ chặn trang web): chép các tệp đã khóa lên thư mục "du-lieu-app" trên Google Drive.
-      # Chỉ gửi tệp đã đổi (so mã băm). Lỗi ở bước này không làm hỏng việc lấy văn bản.
-      - name: Đưa dữ liệu lên Google Drive (bản nội bộ)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
-          DONG_BO_URL: ${{ secrets.DONG_BO_URL }}
-          DONG_BO_MA: ${{ secrets.DONG_BO_MA }}
-        run: node cong-cu/day-len-drive.mjs van-ban-den.mahoa.json tin-tuc.mahoa.json bao-cao-sang.mahoa.json ban-tin-ai.mahoa.json chu_ky.mahoa.json

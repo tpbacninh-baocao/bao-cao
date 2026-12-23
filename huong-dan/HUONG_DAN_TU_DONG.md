@@ -21,7 +21,6 @@ Làm bằng tài khoản Google là chủ Sheet "Bản tin nhanh".
 
 - Thư gửi tới **chủ Sheet**. Muốn gửi thêm lãnh đạo: Apps Script → ⚙ **Cài đặt dự án → Thuộc tính tập lệnh → Thêm**: tên `EMAIL_BAO_CAO_SANG`, giá trị là các email cách nhau dấu phẩy (ghi cả email của mình). Ghi `khong` để tắt.
 - GitHub chạy trễ sau 6h thì thư gửi ngay khi có báo cáo (đến 11h); làm thêm Phần B để luôn đúng giờ.
-- Bước này cũng bật việc chép dữ liệu lên Google Drive cho **bản nội bộ**.
 
 ## Phần B. Đồng hồ hẹn giờ và nút chạy ngay trong app (khoảng 5 phút, nên làm)
 1. GitHub → ảnh đại diện → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:

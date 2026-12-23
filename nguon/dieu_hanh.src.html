@@ -975,8 +975,7 @@ body.che-dv [data-cdmo],body.che-dv .cd-f,body.che-dv [data-dvlui],body.che-dv .
 </style>
 </head>
 <body>
-<script>window.NB_APP=/*@@NOI_BO@@*/false&&!/^https?:$/.test(location.protocol);   // bản nội bộ: mở bằng tệp, dữ liệu lấy từ Google Drive
-if(/^https?:$/.test(location.protocol)||window.NB_APP) document.documentElement.classList.add('cho-mo'); else document.documentElement.classList.remove('cho-mo');</script>
+<script>if(/^https?:$/.test(location.protocol)) document.documentElement.classList.add('cho-mo'); else document.documentElement.classList.remove('cho-mo');</script>
 <!-- ============ CỔNG MẬT KHẨU (mở qua trang web) ============ -->
 <div id="cong" class="cong" role="dialog" aria-modal="true" aria-labelledby="congTieu">
   <div class="cong-hop">
@@ -984,10 +983,8 @@ if(/^https?:$/.test(location.protocol)||window.NB_APP) document.documentElement.
     <small>CỤC THUẾ · THUẾ THÀNH PHỐ BẮC NINH</small>
     <h1 id="congTieu">Báo cáo tiến độ phục vụ chỉ đạo, điều hành</h1>
     <p id="congMoTa">Đang kiểm tra quyền truy cập…</p>
-    <form id="congForm" class="hidden" autocomplete="on">
-      <input type="text" name="username" autocomplete="username" value="bao-cao-dieu-hanh" hidden>
-      <input type="password" id="congMk" autocomplete="current-password" placeholder="Mật khẩu xem" aria-label="Mật khẩu xem">
-      <label><input type="checkbox" id="congNho"> Nhớ trên máy này (chỉ chọn khi dùng máy cá nhân)</label>
+    <form id="congForm" class="hidden" autocomplete="off">
+      <input type="password" id="congMk" autocomplete="off" placeholder="Mật khẩu xem" aria-label="Mật khẩu xem">
       <button type="submit" id="congMo">🔓 Mở khóa</button>
       <div id="congLoi" class="cong-loi" role="alert"></div>
     </form>
@@ -1103,8 +1100,7 @@ if(/^https?:$/.test(location.protocol)||window.NB_APP) document.documentElement.
   <div class="box narrow" style="width:min(460px,100%)">
     <div class="box-h"><h2 id="mkTieu">🔑 Mật khẩu</h2></div>
     <div class="box-b"><p id="mkMoTa" class="muted" style="margin-top:0"></p>
-      <input type="password" id="mkO" style="width:100%" autocomplete="current-password">
-      <label id="mkNhoL" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="mkNho"> Nhớ trên máy này (không phải nhập lại)</label>
+      <input type="password" id="mkO" style="width:100%" autocomplete="off">
       <div id="mkLoi" style="color:var(--bad);font-size:13px;margin-top:6px"></div></div>
     <div class="box-f"><button class="btn" id="mkHuy">Hủy</button><button class="btn primary" id="mkOk">Mở</button></div>
   </div>
@@ -1213,9 +1209,6 @@ const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
 const clone = o=>JSON.parse(JSON.stringify(o));
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Link lấy từ dữ liệu (Sheet, văn bản đến): chỉ nhận http(s), chặn javascript:, data:… */
-/* Mật khẩu mạnh: ≥ 12 ký tự, có ít nhất 3 trong 4 loại (chữ thường, chữ hoa, số, ký hiệu). Tệp khóa nằm công khai nên mật khẩu yếu có thể bị dò. */
-const mkManh = m=>String(m||'').length>=12&&[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(m)).length>=3;
-const CANH_MK='⚠ Mật khẩu này YẾU (nên ≥ 12 ký tự, có chữ hoa, chữ thường, số, ký hiệu).\n\nCác tệp đã khóa nằm công khai trên mạng, mật khẩu yếu có thể bị máy tính dò ra.\n\nBấm OK để vẫn dùng, Hủy để đặt lại.';
 const urlWeb = u=>/^https?:\/\/[^\s]+$/i.test(String(u??'').trim())?String(u).trim():'';
 const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function boDau(s){return String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');}
@@ -1303,19 +1296,22 @@ function chuyenTuBanCu(old){
   return st;
 }
 function taiTrangThai(){
-  try{ const s=localStorage.getItem(STORE_KEY); if(s) return chuanHoaTrangThai(JSON.parse(s));
-    const o=localStorage.getItem(OLD_KEY); if(o){ const st=chuyenTuBanCu(JSON.parse(o)); if(Object.keys(st.data.hl).length){ setTimeout(()=>toast('Đã chuyển số liệu Mẫu 02–05 của bản cũ sang Phần 1B. Mẫu 01 cần nhập thêm.','info',8000),800); } return chuanHoaTrangThai(st); }
+  try{ const s=docLS(STORE_KEY); if(s) return chuanHoaTrangThai(JSON.parse(s));
+    const o=docLS(OLD_KEY); if(o){ const st=chuyenTuBanCu(JSON.parse(o)); if(Object.keys(st.data.hl).length){ setTimeout(()=>toast('Đã chuyển số liệu Mẫu 02–05 của bản cũ sang Phần 1B. Mẫu 01 cần nhập thêm.','info',8000),800); } return chuanHoaTrangThai(st); }
   }catch(e){ console.warn(e); }
   return null;
 }
-let S = taiTrangThai() || moiTrangThai();
+let S = moiTrangThai();        // số liệu của máy: đang khóa, chỉ nạp sau khi nhập đúng mật khẩu (moKhoMay)
 let SAMPLE = null;              // dữ liệu giả lập hoặc bản chia sẻ (không lưu)
 let DV_ST = null;               // chế độ đơn vị: dự toán xã, phường của đơn vị (cho Trung tâm điều hành)
 const D = ()=> DV_ST || SAMPLE || S;
 let CHIA_SE = null;
 try{ const el=document.getElementById('duLieuChiaSe'); const o=el?JSON.parse(el.textContent):null; if(o&&o.data){ const meta=o.chiaSe||{}; CHIA_SE=chuanHoaTrangThai(o); CHIA_SE.chiaSe=meta; SAMPLE=CHIA_SE; } }catch(e){ console.warn(e); }
 let HTML_GOC = null;
-function luu(){ if(SAMPLE) return; try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){ toast('Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng “Sao lưu dữ liệu”.','err'); } }
+let DA_NAP=false, NHAC_DONG=false;
+function luu(){ if(SAMPLE||!DA_NAP) return; if(ghiLS(STORE_KEY,JSON.stringify(S))) return;
+  if(VBDC.kho.tt!=='dong') toast('Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng “Sao lưu dữ liệu”.','err');
+  else if(!NHAC_DONG&&!laDV()&&DS_PHAN.some(p=>Object.keys(S.data[p]||{}).length)){ NHAC_DONG=true; toast('⚠ Số liệu <b>chưa lưu trên máy này</b> vì dữ liệu cũ của máy đang khóa bằng mật khẩu khác. Tải lại trang rồi nhập mật khẩu cũ, hoặc dùng “Sao lưu”.','warn',12000); } }
 function luuUI(){ if(SAMPLE) return; luu(); }
 
 /* ---------- Kỳ số liệu ---------- */
@@ -3069,7 +3065,7 @@ function tomTat(p){
   return null;
 }
 /* ---------- Văn bản đến (trang riêng van-ban-den.html, dữ liệu van-ban-den.mahoa.json do tác vụ GitHub Actions ghi) ---------- */
-const CO_VBD=/^https?:$/.test(location.protocol)||!!window.NB_APP;   // có khi mở qua trang web, hoặc bản nội bộ (đọc từ Drive); mở file thường thì ẩn
+const CO_VBD=/^https?:$/.test(location.protocol);   // chỉ có khi mở qua trang web; mở file thì ẩn
 const VBD={dl:null, full:null, loi:null, dang:false, luc:0, mkThu:''};
 function homNayVN(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }catch(e){ return todayIso(); } }
 function tomTatVBD(d){   // cùng cách tính hạn với trang Văn bản đến
@@ -3081,7 +3077,7 @@ function tomTatVBD(d){   // cùng cách tính hạn với trang Văn bản đế
 }
 async function taiVBD(){
   if(laDV()) return taiVBDDonVi();
-  if(!CO_VBD||VBD.dang) return; const ds=[TT.mkXem, ssDoc(XEM_SS), docLS(XEM_KEY), BM().mkXem].filter(Boolean); const mkThu=ds.join('\u0001');
+  if(!CO_VBD||VBD.dang) return; const ds=[TT.mkXem, ssDoc(XEM_SS), BM().mkXem].filter(Boolean); const mkThu=ds.join('\u0001');
   if(VBD.dl&&Date.now()-VBD.luc<5*60000) return; if(!VBD.dl&&mkThu===VBD.mkThu&&Date.now()-VBD.luc<5*60000) return;
   VBD.dang=true; VBD.luc=Date.now(); VBD.mkThu=mkThu;
   try{
@@ -3633,7 +3629,7 @@ function gtc(o,...ten){ if(!o) return ''; for(const t of ten){ if(o[t]!=null&&o[
 const TIN={full:null, dang:false, luc:0, loi:null, mkThu:''};
 async function taiTin(epBuoc){
   if(laDV()) return taiTinDonVi(epBuoc);
-  if(!CO_VBD||TIN.dang) return; const ds=[TT.mkXem, ssDoc(XEM_SS), docLS(XEM_KEY), BM().mkXem].filter(Boolean); const mkThu=ds.join('\u0001');
+  if(!CO_VBD||TIN.dang) return; const ds=[TT.mkXem, ssDoc(XEM_SS), BM().mkXem].filter(Boolean); const mkThu=ds.join('\u0001');
   if(!epBuoc&&Date.now()-TIN.luc<5*60000&&(TIN.full||mkThu===TIN.mkThu)) return;
   TIN.dang=true; TIN.luc=Date.now(); TIN.mkThu=mkThu;
   try{
@@ -3890,11 +3886,11 @@ function veCaiDatChuKy(){
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" id="sCkFile">📄 Tạo file chu_ky.mahoa.json</button></div>`;
 }
 async function taoFileChuKy(){
-  const h=qtHash(); if(!h){ toast('Hãy đặt <b>mật khẩu quản trị</b> trước (mục Bảo mật ở trên) – chữ ký được khóa bằng mật khẩu này.','warn',8000); return; }
+  const bq=BM().qt, moi=!!(bq&&TT.qt&&bq.hash!==TT.qt.hash), h=moi?bq:qtHash(); if(dangChoThu('qt')) return; if(!h){ toast('Hãy đặt <b>mật khẩu quản trị</b> trước (mục Bảo mật ở trên) – chữ ký được khóa bằng mật khẩu này.','warn',8000); return; }
   const ds=dsChuKy(); if(!ds.length){ toast('Chưa có chữ ký nào – bấm 📷 Chọn ảnh ở từng người ký.','warn'); return; }
-  const r=await hoiMatKhau('🔐 Xác nhận mật khẩu quản trị','Chữ ký sẽ được khóa bằng <b>mật khẩu quản trị</b>. Hãy nhập lại mật khẩu quản trị.',false,''); if(!r) return;
+  const r=await hoiMatKhau('🔐 Xác nhận mật khẩu quản trị','Chữ ký sẽ được khóa bằng <b>mật khẩu quản trị</b>. Hãy nhập lại mật khẩu quản trị'+(moi?' <b>MỚI</b> (vừa đặt)':'')+'.',''); if(!r) return;
   let txt; loading(true,'Đang khóa chữ ký…');
-  try{ const x=await bamMK(r.mk,h.salt); if(x.hash!==h.hash){ toast('Mật khẩu quản trị không đúng.','err'); return; }
+  try{ const x=await bamMK(r.mk,h.salt); if(x.hash!==h.hash){ toast(VBDC.thuSai.loi('qt','Mật khẩu quản trị'),'err'); return; } VBDC.thuSai.dung('qt');
     const salt=b64e(crypto.getRandomValues(new Uint8Array(16))), iv=crypto.getRandomValues(new Uint8Array(12)); const k=await khoaCK(r.mk,salt,true);
     const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({ds:ds.map(o=>({ten:o.ten,cv:o.cv||'',png:o.png,w:o.w,h:o.h})), luc:new Date().toISOString()})));
     txt=JSON.stringify({phien_ban:1, maHoa:'AES-GCM', kdf:'PBKDF2-SHA256', lap:LAP, salt, iv:b64e(iv), du:b64e(ct), ghiChu:'Chữ ký người ký – khóa bằng mật khẩu quản trị, chỉ mở được bằng app Báo cáo điều hành'});
@@ -3925,7 +3921,7 @@ function ldTheoTen(t){ return dsLanhDao().find(o=>norm(o.ten)===norm(t)); }
 function quyenHanTu(cv){ return /^phó/i.test(cv||'')?'KT. TRƯỞNG THUẾ THÀNH PHỐ\nPHÓ TRƯỞNG THUẾ THÀNH PHỐ':/^trưởng/i.test(cv||'')?'TRƯỞNG THUẾ THÀNH PHỐ':String(cv||'').toUpperCase(); }
 function tbMacDinh(h,loai){
   const pc=Object.assign({ld:[],dv:'',ph:[],cd:''},h.pc||{},(typeof docFormPC==='function'&&docFormPC()||{}).pc||{});
-  const tenDV=t=>tenDayChon(t)||t; const nho=(()=>{ try{ return JSON.parse(localStorage.getItem(TBM_KEY)||'{}'); }catch(e){ return {}; } })();
+  const tenDV=t=>tenDayChon(t)||t; const nho=(()=>{ try{ return JSON.parse(docLS(TBM_KEY)||'{}'); }catch(e){ return {}; } })();
   const loaiGoc=loaiVBTuSo(h.so); const hop=/hội nghị/i.test(h.noiDung||'')?'Hội nghị':'cuộc họp';
   const canCu=`Thực hiện ${loaiGoc} số ${h.so}${h.ngayVB?' ngày '+fmtDate(h.ngayVB):''}${h.noiMoi?' của '+h.noiMoi:''}${h.noiDung?' về việc '+chuDauThuong(boVv(h.noiDung)):''}, Thuế thành phố Bắc Ninh `+(loai==='GM'?'trân trọng kính mời:':'thông báo thời gian, địa điểm, thành phần tham dự như sau:');
   const ld=(pc.ld||[]).map(t=>{ const o=ldTheoTen(t); return o?`Đồng chí ${o.ten} – ${o.cv}`:`Đồng chí ${t}`; });
@@ -4055,7 +4051,7 @@ function taoDocxTB(m){
 }
 async function xuatTB(chiaSe){
   docTB(); const m=taoMoHinhTB(); if(!m.ty.trim()){ toast('Hãy nhập trích yếu.','warn'); return; }
-  try{ localStorage.setItem(TBM_KEY,JSON.stringify(Object.assign((()=>{ try{ return JSON.parse(localStorage.getItem(TBM_KEY)||'{}'); }catch(e){ return {}; } })(),{nguoiKy:m.nguoiKy,[m.loai==='GM'?'khGM':'khTB']:m.kh}))); }catch(e){}
+  try{ ghiLS(TBM_KEY,JSON.stringify(Object.assign((()=>{ try{ return JSON.parse(docLS(TBM_KEY)||'{}'); }catch(e){ return {}; } })(),{nguoiKy:m.nguoiKy,[m.loai==='GM'?'khGM':'khTB']:m.kh}))); }catch(e){}
   let blob; try{ blob=taoDocxTB(m); }catch(e){ console.error(e); toast('Không tạo được file Word: '+esc(e.message),'err'); return; }
   const ten=(m.loai==='GM'?'GM_':'TB_')+tenTep(m.ty).slice(0,60)+'.docx';
   ghiNK(chiaSe?'Chia sẻ thông báo':'Tải thông báo',`${m.tieuDe} · ${m.hopSo||''} · ký: ${m.nguoiKy||''}${m.ck?' (có chữ ký)':''}`);
@@ -4521,9 +4517,12 @@ function moCaiDat(){
     <div style="margin-top:8px"><button class="btn sm" id="sPlanReset">↺ Khôi phục Phụ lục 01 gốc (8.028)</button></div>
     <h4>Bảo mật</h4>
     <p class="muted" style="margin:0 0 6px;font-size:12px"><b>Mật khẩu xem</b>: khóa file số liệu trên Drive và file cau_hinh.json (link Drive, khóa API) – báo cho lãnh đạo, cán bộ được xem. <b>Mật khẩu quản trị</b>: chỉ người cập nhật biết – cần để mở Nhập số liệu, Cài đặt, Xuất file cho Drive, Sao lưu, Bản chia sẻ. Hiện tại: mật khẩu xem <b>${BM().mkXem||TT.mkXem?'đã có':'chưa đặt'}</b> · mật khẩu quản trị <b>${qtHash()?'đã đặt':'chưa đặt'}</b>.</p>
-    <div class="form-grid"><label style="grid-column:span 2">Mật khẩu xem (khóa số liệu)<input type="password" id="sMkXem" value="${esc(BM().mkXem||TT.mkXem||'')}" autocomplete="new-password" placeholder="Ít nhất 8 ký tự"></label><label style="grid-column:span 2">Mật khẩu quản trị mới (để trống = giữ nguyên)<input type="password" id="sMkQT" autocomplete="new-password" placeholder="Ít nhất 8 ký tự, khác mật khẩu xem"></label></div>
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sMkHien">👁 Hiện/ẩn mật khẩu</button><button class="btn sm primary" id="sMkLuu">💾 Lưu mật khẩu cho máy này</button><button class="btn sm" id="sQtKhoa">🔒 Khóa lại quyền quản trị</button></div>
-    <p class="muted" style="margin:6px 0 0;font-size:12px">Đặt hoặc đổi mật khẩu xong: (1) bấm <b>Tạo file cau_hinh.json</b> bên dưới và tải lên GitHub thay file cũ; (2) bấm <b>⬇ Xuất → ☁ Xuất file cho Google Drive</b> và chép đè lên Drive; (3) báo mật khẩu xem mới cho mọi người. Mật khẩu xem được lưu trên máy này để tự khóa mỗi lần xuất file.</p>
+    <p class="muted" style="margin:0 0 6px;font-size:12px"><b>Quy tắc khi đặt mới</b> (Quy chế ATTT 1225/QĐ-CT): ít nhất 14 ký tự, đủ chữ hoa, chữ thường, số, ký hiệu đặc biệt, không chứa tên tài khoản. Mật khẩu xem, đơn vị đổi 6 tháng/lần; quản trị 2 tháng/lần. Làm theo <b>huong-dan/HUONG_DAN_DOI_MAT_KHAU.md</b>.</p>
+    <ul class="mk-han" style="margin:0 0 8px;padding-left:18px;font-size:13px">${hanMK().map(x=>`<li>${x.can?'⚠':'✔'} <b>${x.ten}</b>: <span style="color:var(--${x.can?'bad':'good'})">${x.chu}</span></li>`).join('')}</ul>
+    ${VBDC.kho.lech?'<p style="margin:0 0 8px;font-size:13px;color:var(--bad)">⚠ Trên máy này còn số liệu khóa bằng mật khẩu cũ. Tải lại trang rồi nhập mật khẩu cũ để mở; hoặc <button class="btn sm danger" id="sKhoBo">🗑 Bỏ hẳn số liệu cũ đó</button></p>':''}
+    <div class="form-grid"><label style="grid-column:span 2">Mật khẩu xem (khóa số liệu)<input type="password" id="sMkXem" value="${esc(BM().mkXem||TT.mkXem||'')}" autocomplete="new-password" placeholder="Ít nhất 14 ký tự, đủ 4 loại"></label><label style="grid-column:span 2">Mật khẩu quản trị mới (để trống = giữ nguyên)<input type="password" id="sMkQT" autocomplete="new-password" placeholder="Ít nhất 14 ký tự, đủ 4 loại, khác mật khẩu xem"></label></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-mktao="sMkXem">🎲 Tạo mật khẩu xem mới</button><button class="btn sm" data-mktao="sMkQT">🎲 Tạo mật khẩu quản trị mới</button><button class="btn sm" id="sMkHien">👁 Hiện/ẩn mật khẩu</button><button class="btn sm primary" id="sMkLuu">💾 Lưu mật khẩu cho máy này</button><button class="btn sm" id="sQtKhoa">🔒 Khóa lại quyền quản trị</button></div>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">Đặt hoặc đổi mật khẩu xong: (1) bấm <b>Tạo file cau_hinh.json</b> bên dưới và tải lên GitHub thay file cũ; (2) bấm <b>⬇ Xuất → ☁ Xuất file cho Google Drive</b> và chép đè lên Drive; (3) báo mật khẩu xem mới cho mọi người. Mật khẩu cũ vẫn mở được app cho đến khi file mới lên GitHub. Mọi thứ lưu trên máy này đều đã khóa bằng mật khẩu.</p>
     ${veCaiDatDonVi()}
     <div id="sCkVung">${veCaiDatChuKy()}</div>
     <h4>Đồng bộ Google Sheet (phân công lịch họp, chỉ đạo)</h4>
@@ -4693,12 +4692,13 @@ function xuatBanChiaSe(){
 }
 function saoLuu(){ const st=SAMPLE?SAMPLE:S; taiXuong(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}),`Sao_luu_bao_cao_dieu_hanh_${todayIso()}.json`); toast('Đã tải file sao lưu.','ok'); }
 async function khoiPhuc(file){
-  try{ let o=JSON.parse(await file.text());
+  const mkDung=TT.mkXem; try{ let o=JSON.parse(await file.text());
     if(o&&o.maHoa){ let ro=null; const ok=await layMkXem(async mk=>{ try{ ro=await giaiMa(o,mk); return true; }catch(e){ return false; } }, true); if(!ok) return; o=JSON.parse(ro); }
     if(o&&o.tuan&&!o.data) o=chuyenTuBanCu(o); if(!o||!o.data) throw new Error('File không đúng định dạng sao lưu.');
     if(DS_PHAN.some(p=>Object.keys(S.data[p]||{}).length) && !confirm('Khôi phục sẽ thay toàn bộ dữ liệu hiện có. Tiếp tục?')) return;
     SAMPLE=null; S=chuanHoaTrangThai(o); luu(); render(); toast('Đã khôi phục dữ liệu.','ok');
   }catch(e){ toast('Không khôi phục được: '+esc(e.message),'err'); }
+  finally{ if(mkDung) TT.mkXem=mkDung; }
 }
 
 /* =====================================================================
@@ -4770,7 +4770,7 @@ const NGUON_KEY='dashboardDieuHanhBacNinh2026_nguon', DRIVE_CACHE='dashboardDieu
 const GAPI='https://www.googleapis.com/drive/v3/files';
 const TT={qt:null, qtMo:false, mkXem:null, canMK:false, cauHinh:null, tu:'', st:null, file:null, kiemTra:null, loi:null, roi:false, dangTai:false, canXuat:false, hen:null};
 /* ---------- Mã hóa bằng mật khẩu (AES-GCM 256, khóa sinh từ mật khẩu bằng PBKDF2-SHA256) – chạy ngay trong trình duyệt ---------- */
-const LAP=250000, XEM_KEY='dashboardDieuHanhBacNinh2026_mkxem', BM_KEY='dashboardDieuHanhBacNinh2026_baomat', QT_SS='dashboardDieuHanhBacNinh2026_qt';
+const LAP=250000, BM_KEY='dashboardDieuHanhBacNinh2026_baomat', QT_SS='dashboardDieuHanhBacNinh2026_qt';
 function b64e(buf){ const u=new Uint8Array(buf); let x=''; for(let i=0;i<u.length;i+=0x8000) x+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(x); }
 function b64d(t){ const b=atob(t); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 function coMaHoa(){ if(!(window.crypto&&crypto.subtle)) throw new Error('Trình duyệt này không hỗ trợ mã hóa – hãy mở bằng Chrome/Edge qua đường link https.'); }
@@ -4781,63 +4781,72 @@ async function maHoa(txt,mk){ coMaHoa(); const salt=crypto.getRandomValues(new U
 async function giaiMa(o,mk){ try{ const k=await khoaTuMK(mk,b64d(o.salt),o.lap||LAP); const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},k,b64d(o.du)); return new TextDecoder().decode(pt); }catch(e){ if(/hỗ trợ mã hóa/.test(e.message)) throw e; throw new Error('SAI_MK'); } }
 async function bamMK(mk,saltB64){ coMaHoa(); const salt=saltB64?b64d(saltB64):crypto.getRandomValues(new Uint8Array(16)); const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:LAP,hash:'SHA-256'},g,256); return {salt:b64e(salt),hash:b64e(bits)}; }
-const docLS=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, ghiLS=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }, xoaLS=k=>{ try{ localStorage.removeItem(k); }catch(e){} };
-function BM(){ try{ return JSON.parse(docLS(BM_KEY)||'{}')||{}; }catch(e){ return {}; } }   // cài đặt bảo mật của máy quản trị: {mkXem, qt:{salt,hash}}
-/* Hộp hỏi mật khẩu (trả về {mk, nho} hoặc null nếu bấm Hủy) */
+const docLS=k=>VBDC.kho.doc(k), ghiLS=(k,v)=>VBDC.kho.ghi(k,v), xoaLS=k=>VBDC.kho.xoa(k);   // kho khóa của máy (van_ban_den_chung.js)
+function BM(){ try{ return JSON.parse(docLS(BM_KEY)||'{}')||{}; }catch(e){ return {}; } }   // cài đặt bảo mật của máy quản trị: {mkXem, qt:{salt,hash}, dv, ngay:{xem,qt}}
+/* Hộp hỏi mật khẩu (trả về {mk} hoặc null nếu bấm Hủy) */
 let HOI_MK=null;
-function hoiMatKhau(tieu,moTa,coNho,loi){
+function hoiMatKhau(tieu,moTa,loi){
   if(HOI_MK) return HOI_MK;
-  HOI_MK=new Promise(res=>{ const m=$('#mMatKhau'); $('#mkTieu').textContent=tieu; $('#mkMoTa').innerHTML=moTa; $('#mkO').value=''; $('#mkLoi').textContent=loi||''; $('#mkNhoL').classList.toggle('hidden',!coNho);
+  HOI_MK=new Promise(res=>{ const m=$('#mMatKhau'); $('#mkTieu').textContent=tieu; $('#mkMoTa').innerHTML=moTa; $('#mkO').value=''; $('#mkLoi').textContent=loi||'';
     m.classList.remove('hidden'); setTimeout(()=>{ try{ $('#mkO').focus(); }catch(e){} },60);
     const xong=v=>{ m.classList.add('hidden'); $('#mkOk').onclick=null; $('#mkHuy').onclick=null; $('#mkO').onkeydown=null; HOI_MK=null; res(v); };
-    $('#mkOk').onclick=()=>{ const v=$('#mkO').value; if(!v){ $('#mkLoi').textContent='Hãy nhập mật khẩu.'; return; } xong({mk:v,nho:$('#mkNho').checked}); };
+    $('#mkOk').onclick=()=>{ const v=$('#mkO').value; if(!v){ $('#mkLoi').textContent='Hãy nhập mật khẩu.'; return; } xong({mk:v}); };
     $('#mkHuy').onclick=()=>xong(null);
     $('#mkO').onkeydown=e=>{ if(e.key==='Enter') $('#mkOk').click(); else if(e.key==='Escape') xong(null); }; });
   return HOI_MK;
 }
 /* Lấy "mật khẩu xem": thử mật khẩu đã biết trước, sai/không có thì hỏi (nếu được phép hỏi) */
 async function layMkXem(thuGiai, choHoi){
-  for(const mk of [TT.mkXem, ssDoc(XEM_SS), docLS(XEM_KEY), BM().mkXem].filter(Boolean)){ if(await thuGiai(mk)){ TT.mkXem=mk; return true; } }
+  for(const mk of [TT.mkXem, ssDoc(XEM_SS), BM().mkXem].filter(Boolean)){ if(await thuGiai(mk)){ TT.mkXem=mk; return true; } }
   if(!choHoi) return false;
   let loi='';
-  for(let i=0;i<6;i++){
-    const r=await hoiMatKhau('🔑 Nhập mật khẩu xem báo cáo','Số liệu báo cáo đã được khóa. Hãy nhập <b>mật khẩu xem</b> do Văn phòng cung cấp.',true,loi); if(!r) return false;
+  while(!dangChoThu('xem')){
+    const r=await hoiMatKhau('🔑 Nhập mật khẩu xem báo cáo','Số liệu báo cáo đã được khóa. Hãy nhập <b>mật khẩu xem</b> do Văn phòng cung cấp.',loi); if(!r) return false;
     loading(true,'Đang mở khóa…'); let ok=false; try{ ok=await thuGiai(r.mk); }finally{ loading(false); }
-    if(ok){ TT.mkXem=r.mk; if(r.nho) ghiLS(XEM_KEY,r.mk); else xoaLS(XEM_KEY); TT.canMK=false; return true; }
-    loi='Mật khẩu không đúng, hãy nhập lại.';
+    if(ok){ VBDC.thuSai.dung('xem'); TT.mkXem=r.mk; TT.canMK=false; return true; }
+    loi=VBDC.thuSai.loi('xem');
   }
   return false;
 }
+/* Nhập sai 5 lần → khóa 5 phút */
+function dangChoThu(loai){ const c=VBDC.thuSai.chu(loai); if(c) toast('🔒 '+c,'err',8000); return !!c; }
 /* Quyền quản trị: khóa Nhập số liệu, Cài đặt, Xuất file cho Drive, Sao lưu/Khôi phục, Bản chia sẻ */
 function qtHash(){ return TT.qt||BM().qt||null; }
 function daMoQT(){ const h=qtHash(); if(!h) return true; if(TT.qtMo) return true; try{ if(sessionStorage.getItem(QT_SS)===h.hash){ TT.qtMo=true; return true; } }catch(e){} return false; }
 async function canQT(){
   if(daMoQT()) return true; const h=qtHash(); let loi='';
-  for(let i=0;i<6;i++){
-    const r=await hoiMatKhau('🔐 Chức năng dành cho quản trị','Nhập số liệu, Cài đặt, Xuất file cho Google Drive, Sao lưu, Bản chia sẻ chỉ dành cho người quản trị. Hãy nhập <b>mật khẩu quản trị</b>.',false,loi); if(!r) return false;
+  while(!dangChoThu('qt')){
+    const r=await hoiMatKhau('🔐 Chức năng dành cho quản trị','Nhập số liệu, Cài đặt, Xuất file cho Google Drive, Sao lưu, Bản chia sẻ chỉ dành cho người quản trị. Hãy nhập <b>mật khẩu quản trị</b>.',loi); if(!r) return false;
     loading(true,'Đang kiểm tra…'); let x=null; try{ x=await bamMK(r.mk,h.salt); }catch(e){ loading(false); toast(esc(e.message),'err'); return false; } loading(false);
-    if(x.hash===h.hash){ TT.qtMo=true; try{ sessionStorage.setItem(QT_SS,h.hash); }catch(e){} moChuKy(r.mk).catch(()=>{}); render(); toast('🔓 Đã mở quyền quản trị (đến khi đóng trình duyệt).','ok'); return true; }
-    loi='Mật khẩu quản trị không đúng.';
+    if(x.hash===h.hash){ VBDC.thuSai.dung('qt'); TT.qtMo=true; ssGhi(QT_SS,h.hash);
+      if(VBDC.kho.lech&&await VBDC.kho.moLai(r.mk,TT.mkXem)){ await VBDC.kho.xong(); alert('Đã mở lại số liệu lưu trên máy này. App sẽ tải lại trang.'); location.reload(); return false; }
+      VBDC.kho.themMK('qt',r.mk,true).catch(()=>{}); moChuKy(r.mk).catch(()=>{}); render(); toast('🔓 Đã mở quyền quản trị (đến khi đóng trình duyệt hoặc app tự khóa).','ok'); setTimeout(nhacDoiMK,1500); return true; }
+    loi=VBDC.thuSai.loi('qt','Mật khẩu quản trị');
   }
   return false;
 }
+/* Đổi mật khẩu định kỳ: mật khẩu xem, đơn vị 6 tháng; quản trị 2 tháng. Chưa có ngày đặt = đặt trước khi có quy tắc mới. */
+function hanMK(){ const n=Object.assign({},BM().ngay,(TT.cauHinhGoc||{}).ngayMK), dv=VBDC.ngayKhoaDV(), hom=homNayVN(), ra=[];
+  const x=(ten,ngay,thang)=>{ const han=VBDC.hanDoiMK(ngay,thang); ra.push({ten, ngay, han, can:!han||han<=hom, chu:!han?'chưa đúng chuẩn mới – cần đổi':han<=hom?`đã quá ${thang} tháng (đặt ngày ${fmtDate(ngay)}) – cần đổi`:`đặt ngày ${fmtDate(ngay)}, đổi trước ${fmtDate(han)}`}); };
+  if(CONG.coMK) x('Mật khẩu xem',n.xem,6); if(qtHash()) x('Mật khẩu quản trị',n.qt,2); if(dv!=null) x('Mật khẩu đơn vị',dv,6); return ra; }
+function nhacDoiMK(){ try{ const ds=hanMK().filter(x=>x.can); if(ds.length) toast('🔑 Đến hạn đổi mật khẩu:<br>'+ds.map(x=>`• <b>${x.ten}</b>: ${x.chu}`).join('<br>')+'<br>Mở ⚙ Cài đặt → Bảo mật.','warn',12000); }catch(e){ console.warn(e); } }
 const quaQT=f=>async(...a)=>{ if(await canQT()) return f(...a); };
 function khoNhap(){ return (SAMPLE&&SAMPLE===TT.st)?TT.st:S; }
 function maTuLink(x){ const s=String(x||'').trim(); let m=s.match(/\/folders\/([\w-]{10,})/); if(m) return {loai:'thuMuc',id:m[1]};
   m=s.match(/\/file\/d\/([\w-]{10,})/)||s.match(/[?&]id=([\w-]{10,})/); if(m) return {loai:'file',id:m[1]};
   if(/^[\w-]{20,}$/.test(s)) return {loai:'thuMuc',id:s}; return null; }
-function cauHinhCucBo(){ try{ const o=JSON.parse(localStorage.getItem(NGUON_KEY)||'null'); return o&&o.link&&o.khoa?o:null; }catch(e){ return null; } }
+function cauHinhCucBo(){ try{ const o=JSON.parse(docLS(NGUON_KEY)||'null'); return o&&o.link&&o.khoa?o:null; }catch(e){ return null; } }
 function gioDrive(t){ if(!t) return '–'; const d=new Date(t); return d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+d.toLocaleDateString('vi-VN'); }
 async function docCauHinh(){
-  const c=cauHinhCucBo(); if(c){ TT.tu='Cài đặt trên máy này'; if(window.VBDC) VBDC.datNguon(c); return c; }
-  if(/^https?:$/.test(location.protocol)||window.NB_APP){
+  const c=cauHinhCucBo(); if(c){ TT.tu='Cài đặt trên máy này'; return c; }
+  if(/^https?:$/.test(location.protocol)){
     let o=null; try{ const r=await VBDC.layTep('cau_hinh.json'); if(r.ok) o=await r.json(); }catch(e){}
     if(o&&o.maHoa){   // cấu hình đã khóa bằng mật khẩu xem
       let cfg=null; const ok=await layMkXem(async mk=>{ try{ cfg=JSON.parse(await giaiMa(o,mk)); return true; }catch(e){ return false; } }, true);
       if(!ok){ TT.canMK=true; return null; } o=cfg; TT.canMK=false;
     }
     if(o&&typeof o==='object') TT.cauHinhGoc=o;   // giữ cả các mục khác (đồng bộ Google Sheet…)
-    if(o&&o.link&&o.khoa){ TT.qt=o.qt||null; TT.tu=(window.NB_APP?'cấu hình gói trong bản nội bộ':'file cau_hinh.json của trang')+(TT.mkXem?' (đã khóa)':''); VBDC.datNguon(o); return o; }
+    if(o&&o.link&&o.khoa){ TT.qt=o.qt||null; TT.tu='file cau_hinh.json của trang'+(TT.mkXem?' (đã khóa)':''); return o; }
   }
   return null;
 }
@@ -4892,13 +4901,13 @@ async function taiTuDrive(baoLoi){
     const f=await timFileMoiNhat(TT.cauHinh); TT.kiemTra=new Date().toISOString(); TT.loi=null;
     if(!TT.st||!TT.file||f.id!==TT.file.id||f.modifiedTime!==TT.file.modifiedTime){
       const r=await taiNoiDung(f.id, TT.cauHinh.khoa);
-      const txt=await r.text(); let o; try{ o=JSON.parse(txt); }catch(e){ throw new Error('File “'+f.name+'” không đọc được (không phải JSON).'); }
+      const txt=await r.text(); let o, daKhoa=false; try{ o=JSON.parse(txt); daKhoa=!!(o&&o.maHoa&&o.du); }catch(e){ throw new Error('File “'+f.name+'” không đọc được (không phải JSON).'); }
       if(o&&o.maHoa){ let ro=null; const ok=await layMkXem(async mk=>{ try{ ro=await giaiMa(o,mk); return true; }catch(e){ return false; } }, !!baoLoi);
         if(!ok){ TT.canMK=true; throw new Error('Cần nhập đúng mật khẩu xem để mở số liệu.'); } o=JSON.parse(ro); }
       if(o&&o.tuan&&!o.data) o=chuyenTuBanCu(o);
       if(!o||!o.data) throw new Error('File “'+f.name+'” không phải file sao lưu của công cụ.');
       const coTruoc=!!TT.st; TT.st=chuanHoaTrangThai(o); TT.st.trucTuyen=true; TT.file=f;
-      try{ localStorage.setItem(DRIVE_CACHE, JSON.stringify({file:f, raw:txt})); }catch(e){}   // lưu nguyên bản (đã khóa nếu có) để xem khi mất mạng
+      if(daKhoa) ghiLS(DRIVE_CACHE, JSON.stringify({file:f, raw:txt})); else xoaLS(DRIVE_CACHE);   // chỉ giữ bản đã khóa để xem khi mất mạng
       if(!TT.roi&&!CHIA_SE){ vaoTrucTuyen(TT.st); render(); if(coTruoc) toast('🌐 Đã có số liệu mới từ Google Drive.','ok'); }
     } else capNhatBannerTT();
     if(baoLoi===2) toast(`Kết nối được. File mới nhất: <b>${esc(f.name)}</b>, sửa lúc ${gioDrive(f.modifiedTime)}.`,'ok',7000);
@@ -4919,7 +4928,7 @@ async function batDauTrucTuyen(baoLoi){
 }
 /* So mật khẩu xem với file cau_hinh.json đang có trên trang web: true = khớp, false = khác, null = không kiểm được */
 async function kiemMkXem(mk){
-  if(!/^https?:$/.test(location.protocol)&&!window.NB_APP) return null;
+  if(!/^https?:$/.test(location.protocol)) return null;
   try{ const r=await VBDC.layTep('cau_hinh.json'); if(!r.ok) return null; const o=await r.json(); if(!o||!o.maHoa) return null;
     try{ await giaiMa(o,mk); return true; }catch(e){ return false; } }catch(e){ return null; }
 }
@@ -4929,8 +4938,8 @@ async function xuatChoDrive(){
   const o=clone(st); delete o.chiaSe; delete o.trucTuyen; o.xuatLuc=new Date().toISOString();
   let mk=BM().mkXem||TT.mkXem; let txt;
   if(!mk){   // chưa có mật khẩu xem trên máy này → hỏi, không tự xuất bản không khóa
-    const r=await hoiMatKhau('🔒 Khóa file số liệu','Nhập <b>mật khẩu xem</b> (mật khẩu đã dùng khi tạo file cau_hinh.json) để khóa file trước khi đưa lên Drive.',true,'');
-    if(r){ mk=r.mk; if(r.nho){ const bm=BM(); bm.mkXem=mk; ghiLS(BM_KEY,JSON.stringify(bm)); } TT.mkXem=mk; }
+    const r=await hoiMatKhau('🔒 Khóa file số liệu','Nhập <b>mật khẩu xem</b> (mật khẩu đã dùng khi tạo file cau_hinh.json) để khóa file trước khi đưa lên Drive.','');
+    if(r){ mk=r.mk; TT.mkXem=mk; }
     else if(!confirm('⚠ Bạn chưa nhập mật khẩu nên file sẽ KHÔNG được khóa – ai có link Drive đều đọc được số liệu.\n\nBấm OK để vẫn xuất file KHÔNG khóa, bấm Hủy để dừng.')) return;
   }
   if(mk){
@@ -4955,11 +4964,12 @@ function cauHinhTuO(){ const link=$('#sDriveLink').value.trim(), khoa=$('#sDrive
    Mở app qua trang web (GitHub Pages): phải nhập đúng mật khẩu xem mới hiện giao diện và dùng được chức năng.
    Sai mật khẩu hoặc không có mật khẩu → toàn bộ app bị che, không có nút “Hủy” để vào xem.
    Mật khẩu được thử bằng cách giải mã file đã khóa của trang (cau_hinh.json, dự phòng van-ban-den.mahoa.json):
-   không lưu mật khẩu trong mã nguồn. Mở file trên máy (file://) thì không có cổng – như trước đây.
+   không lưu mật khẩu trong mã nguồn. Mở file trên máy (file://): chỉ có cổng khi máy đang giữ số liệu đã khóa.
+   Mật khẩu không được nhớ trên máy: chỉ giữ trong phiên đang mở (chuyển sang trang Văn bản đến không phải nhập lại).
    ===================================================================== */
 const XEM_SS='dashboardDieuHanhBacNinh2026_mkxem_phien', KHOA_SS='dashboardDieuHanhBacNinh2026_dakhoa';
 const ssDoc=k=>{ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }, ssGhi=(k,v)=>{ try{ sessionStorage.setItem(k,v); }catch(e){} }, ssXoa=k=>{ try{ sessionStorage.removeItem(k); }catch(e){} };
-const CONG={khoa:false, coMK:false, mau:null, sai:0, choDen:0, xong:null};
+const CONG={khoa:false, coMK:false, mau:null, xong:null, may:false};
 async function layMauKhoa(){
   let loiMang=0;
   for(const f of ['cau_hinh.json','van-ban-den.mahoa.json']){
@@ -4972,11 +4982,9 @@ async function layMauKhoa(){
   return {mau:null, loiMang};
 }
 async function thuMkCong(mk){ if(!mk||!CONG.mau) return false; try{ await giaiMa(CONG.mau,mk); return true; }catch(e){ if(e&&/hỗ trợ mã hóa/.test(e.message)) throw e; return false; } }
-function moCong(mk,nho,vai){
-  if(window.NB_APP&&mk&&!(vai&&vai.loai==='dv')) VBDC.moNguon(mk);   // bản nội bộ: mở luôn nguồn Drive
+function moCong(mk,vai){
   if(vai&&vai.loai==='dv'){ Object.assign(VAI,vai); TT.mkXem=null; } else { VAI.loai='ld'; TT.mkXem=mk; }
-  ssGhi(XEM_SS,mk); ssXoa(KHOA_SS);
-  if(nho===true) ghiLS(XEM_KEY,mk); else if(nho===false) xoaLS(XEM_KEY);
+  ssGhi(XEM_SS,mk); ssXoa(KHOA_SS); VBDC.tuKhoa.ghi();
   CONG.khoa=false; document.documentElement.classList.remove('cho-mo');
   const f=CONG.xong; CONG.xong=null; if(f) f(true);
 }
@@ -4985,46 +4993,75 @@ function hienCong(moTa,coForm,loi){
   $('#congMoTa').innerHTML=moTa; $('#congForm').classList.toggle('hidden',!coForm); $('#congThu').classList.toggle('hidden',coForm); $('#congLoi').textContent=loi||'';
   if(coForm) setTimeout(()=>{ try{ $('#congMk').focus(); }catch(e){} },60);
 }
+const LOI_CHAO='Báo cáo phục vụ chỉ đạo, điều hành – <b>chỉ dành cho người được cấp mật khẩu</b>. Nhập <b>mật khẩu</b> do Văn phòng cung cấp (lãnh đạo hoặc mật khẩu của đơn vị) để mở.';
 async function kiemCong(){
+  const lau=!!ssDoc(XEM_SS)&&VBDC.tuKhoa.quaLau(); if(lau) boPhien();        // mở lại thẻ cũ, máy vừa thức dậy: quá 10 phút không dùng thì phải nhập lại
+  if(CONG.may){ CONG.coMK=true; const mk=ssDoc(XEM_SS); if(mk&&await thuMatKhau(mk)) return moCong(mk,{loai:'ld'}); hienCong('Máy này đang giữ số liệu đã khóa. Nhập <b>mật khẩu xem</b> để mở.',true); return; }
   const {mau,loiMang}=await layMauKhoa(); CONG.mau=mau;
   const coDV=window.VBDC?await VBDC.coTepKhoaDV():false;
   if(!mau&&!coDV){
     if(loiMang){ hienCong('Không kiểm tra được quyền truy cập (mất mạng hoặc trang chưa tải xong). Kiểm tra kết nối rồi bấm <b>Thử lại</b>.',false); return; }
-    CONG.coMK=false; moCong(TT.mkXem||'',null); return;      // trang chưa đặt mật khẩu xem (không có file khóa) → mở như cũ
+    CONG.coMK=false; moCong(TT.mkXem||''); return;      // trang chưa đặt mật khẩu xem (không có file khóa) → mở như cũ
   }
   CONG.coMK=true;
-  if(ssDoc(KHOA_SS)!=='1'){   // vừa bấm “Khóa app” thì không tự mở bằng mật khẩu đã nhớ
-    for(const mk of [TT.mkXem, ssDoc(XEM_SS), docLS(XEM_KEY), BM().mkXem].filter(Boolean)){ const v=await thuMatKhau(mk); if(v){ CONG.tuDong=true; moCong(mk,null,v); return; } }
+  if(ssDoc(KHOA_SS)!=='1'){   // cùng phiên (chuyển trang, tải lại trang): không phải nhập lại
+    for(const mk of [TT.mkXem, ssDoc(XEM_SS)].filter(Boolean)){ const v=await thuMatKhau(mk); if(v){ CONG.tuDong=true; moCong(mk,v); return; } }
   }
-  hienCong('Báo cáo phục vụ chỉ đạo, điều hành – <b>chỉ dành cho người được cấp mật khẩu</b>. Nhập <b>mật khẩu</b> do Văn phòng cung cấp (lãnh đạo hoặc mật khẩu của đơn vị) để mở.',true);
+  hienCong((lau?'App đã tự khóa vì hơn 10 phút không dùng.<br>':'')+LOI_CHAO,true);
 }
+/* Bỏ mọi thứ của phiên đang mở (mật khẩu xem, quyền quản trị, chữ ký) */
+function boPhien(){ [XEM_SS,QT_SS,CK_SS].forEach(ssXoa); }
 function khoiDongCong(){
-  const web=/^https?:$/.test(location.protocol)||!!window.NB_APP;
-  if(!web){ document.documentElement.classList.remove('cho-mo'); return Promise.resolve(true); }
+  const web=/^https?:$/.test(location.protocol); let mkMay=''; try{ mkMay=web||CHIA_SE?'':(JSON.parse(localStorage.getItem(BM_KEY)||'{}')||{}).mkXem||''; }catch(e){}
+  CONG.may=!web&&!CHIA_SE&&(VBDC.kho.co()||!!mkMay); CONG.mkMay=mkMay;
+  if(!web&&!CONG.may){ document.documentElement.classList.remove('cho-mo'); return Promise.resolve(true); }
   document.documentElement.classList.add('cho-mo'); CONG.khoa=true;
   const p=new Promise(res=>{ CONG.xong=res; });
   $('#congForm').addEventListener('submit',async e=>{ e.preventDefault();
     const mk=$('#congMk').value, nut=$('#congMo'), hop=$('.cong-hop');
-    if(Date.now()<CONG.choDen){ $('#congLoi').textContent=`Nhập sai nhiều lần – chờ ${Math.ceil((CONG.choDen-Date.now())/1000)} giây rồi thử lại.`; return; }
+    if(choCong()) return;
     if(!mk){ $('#congLoi').textContent='Hãy nhập mật khẩu.'; return; }
     nut.disabled=true; $('#congLoi').textContent='Đang kiểm tra…';
     let ok=null; try{ ok=await thuMatKhau(mk); }catch(err){ $('#congLoi').textContent=err.message; nut.disabled=false; return; }
     nut.disabled=false;
-    if(ok){ CONG.sai=0; CONG.tuDong=false; $('#congMk').value=''; moCong(mk,$('#congNho').checked,ok); return; }
-    CONG.sai++; demSai(); $('#congMk').value=''; hop.classList.remove('lac'); void hop.offsetWidth; hop.classList.add('lac');
-    if(CONG.sai>=5){ const giay=Math.min(300,30*Math.pow(2,CONG.sai-5)); CONG.choDen=Date.now()+giay*1000; $('#congLoi').textContent=`Mật khẩu không đúng (${CONG.sai} lần). Tạm khóa ${giay} giây.`; }
-    else $('#congLoi').textContent=`Mật khẩu không đúng, hãy nhập lại (lần ${CONG.sai}/5).`;
+    if(ok){ VBDC.thuSai.dung('xem'); CONG.tuDong=false; $('#congMk').value=''; moCong(mk,ok); return; }
+    demSai(); $('#congMk').value=''; hop.classList.remove('lac'); void hop.offsetWidth; hop.classList.add('lac');
+    $('#congLoi').textContent=VBDC.thuSai.loi('xem'); choCong();
     $('#congMk').focus(); });
   $('#congThu').onclick=()=>{ $('#congMoTa').textContent='Đang kiểm tra quyền truy cập…'; $('#congThu').classList.add('hidden'); kiemCong().catch(e=>hienCong(esc(e.message),false)); };
-  kiemCong().catch(e=>hienCong('Không mở được: '+esc(e.message),false));
+  choCong(); kiemCong().catch(e=>hienCong('Không mở được: '+esc(e.message),false));
   return p;
 }
-/* Khóa app trên máy này: quên mật khẩu đã nhớ, khóa quyền quản trị, hiện lại cổng */
+/* Đang tạm khóa vì nhập sai 5 lần: hiện đồng hồ đếm lùi trên cổng */
+function choCong(){ const c=VBDC.thuSai.chu('xem'); $('#congMo').disabled=!!c; if(!c){ if(CONG.demCho){ clearInterval(CONG.demCho); CONG.demCho=null; $('#congLoi').textContent=''; } return false; }
+  $('#congLoi').textContent=c; if(!CONG.demCho) CONG.demCho=setInterval(choCong,1000); return true; }
+/* Mở kho số liệu của máy bằng mật khẩu vừa nhập, rồi mới nạp số liệu đã nhập */
+async function moKhoMay(){
+  const kho=VBDC.kho; kho.khiLoi=m=>toast('⚠ '+esc(m),'err',12000);
+  if(laDV()){ kho.dong(); return; }
+  await kho.mo(CHIA_SE?null:TT.mkXem);
+  if(kho.lech&&!CHIA_SE){ let loi='';      // mật khẩu xem đã đổi: số liệu trên máy còn khóa bằng mật khẩu cũ
+    while(!dangChoThu('kho')){ const r=await hoiMatKhau('🔑 Mở lại số liệu trên máy này','Mật khẩu xem đã đổi, số liệu và cài đặt lưu trên máy này còn khóa bằng mật khẩu cũ. Hãy nhập <b>mật khẩu xem CŨ</b> (hoặc mật khẩu quản trị) – chỉ một lần.<br>Bấm Hủy để bỏ qua: app vẫn xem được bình thường, dữ liệu cũ giữ nguyên, lần sau hỏi lại.',loi); if(!r) break;
+      loading(true,'Đang mở khóa…'); let ok=false; try{ ok=await kho.moLai(r.mk,TT.mkXem); }finally{ loading(false); }
+      if(ok){ VBDC.thuSai.dung('kho'); toast('Đã mở lại số liệu trên máy này và chuyển sang mật khẩu mới.','ok'); break; } loi=VBDC.thuSai.loi('kho'); } }
+  S=taiTrangThai()||moiTrangThai(); S.ui.phan='home'; DA_NAP=true;
+  const c=docJSON(DRIVE_CACHE,null); if(c&&!/"maHoa"/.test(String(c.raw||'').slice(0,40))) xoaLS(DRIVE_CACHE);
+}
+/* 10 phút không thao tác → tự khóa. Đang trình chiếu màn hình điều hành 99 xã thì không khóa. */
+function batTuKhoa(){
+  if(!CONG.coMK) return;
+  VBDC.tuKhoa.batDau({ canQT:()=>!laDV()&&!!qtHash()&&TT.qtMo, mien:()=>DH.mo&&(!!DH.tu||!!document.fullscreenElement),
+    khiKhoa(){ ghiNK('Tự khóa','10 phút không thao tác'); guiNK(true); TT.mkPhien=ssDoc(XEM_SS)||TT.mkXem; boPhien(); },
+    async kiem(mk){ if(mk===TT.mkPhien) return 'xem'; const h=!laDV()&&TT.qtMo&&qtHash(); return h&&(await bamMK(mk,h.salt)).hash===h.hash?'qt':''; },
+    khiMo(vai,mk){ ssGhi(XEM_SS,TT.mkPhien); ssXoa(KHOA_SS); if(vai==='qt'){ ssGhi(QT_SS,qtHash().hash); moChuKy(mk).catch(()=>{}); return; }
+      if(!laDV()&&qtHash()&&TT.qtMo) VBDC.kho.xong().then(()=>location.reload()); } });
+}
+/* Khóa app trên máy này: bỏ mật khẩu của phiên, khóa quyền quản trị, hiện lại cổng */
 function khoaApp(){
-  if(!confirm('Khóa app trên máy này?\n\nLần mở sau phải nhập lại mật khẩu xem (nên dùng khi dùng máy chung).')) return;
+  if(!confirm('Khóa app trên máy này?\n\nLần mở sau phải nhập lại mật khẩu.')) return;
   ghiNK('Khóa app',''); guiNK(true);
-  xoaLS(XEM_KEY); ssXoa(XEM_SS); ssGhi(KHOA_SS,'1'); TT.mkXem=null; TT.qtMo=false; try{ sessionStorage.removeItem(QT_SS); }catch(e){} dongChuKy();
-  setTimeout(()=>location.reload(),300);
+  boPhien(); ssGhi(KHOA_SS,'1'); TT.mkXem=null; TT.qtMo=false; dongChuKy();
+  VBDC.kho.xong().then(()=>setTimeout(()=>location.reload(),300));
 }
 
 /* =====================================================================
@@ -5042,6 +5079,7 @@ const MK_SAI_KEY='dashboardDieuHanhBacNinh2026_mksai', TB_KEY='dashboardDieuHanh
 /* Thử một mật khẩu: mật khẩu xem (lãnh đạo) trước, sau đó mật khẩu đơn vị */
 async function thuMatKhau(mk){
   if(!mk) return null;
+  if(CONG.may) return (VBDC.kho.co()?await VBDC.kho.thuMK(mk):mk===CONG.mkMay)?{loai:'ld'}:null;
   if(CONG.mau&&await thuMkCong(mk)) return {loai:'ld'};
   if(window.VBDC){ try{ const v=await VBDC.moKhoaDonVi(mk); if(v) return Object.assign({loai:'dv'},v); }catch(e){ console.warn(e); } }
   return null;
@@ -5172,8 +5210,19 @@ function renderDVDonVi(){
   const T=taoTDonVi(DVKQ.du); TH_DV=T; el.innerHTML=veChiTietDV(T,VAI.ma); veBieuDoDV(T,VAI.ma); thuGon(el);
 }
 
+/* ---------- Cài đặt: đặt mật khẩu mới (bắt buộc đúng chuẩn; mật khẩu đang dùng, không đổi thì không chặn) ---------- */
+const TEN_TK=['admin','quantri','lanhdao','vanphong'];
+function kiemMKMoi(mkXem,mkQT){
+  const cu=[BM().mkXem,TT.mkXem].includes(mkXem); let l=mkXem&&!cu?VBDC.loiMK('Mật khẩu xem',mkXem,TEN_TK):''; if(!l&&mkQT) l=VBDC.loiMK('Mật khẩu quản trị',mkQT,TEN_TK);
+  if(!l&&mkQT&&mkQT===mkXem) l='Mật khẩu quản trị phải khác mật khẩu xem.'; if(!l&&Object.values((BM().dv||{}).mk||{}).some(x=>x&&(x===mkQT||(!cu&&x===mkXem)))) l='Mật khẩu này đang dùng cho một đơn vị – hãy đặt mật khẩu khác.';
+  if(l){ toast(esc(l),'warn',10000); return false; } return true; }
+function ghiMKMoi(bm,mkXem,mkQT){ const n=bm.ngay=Object.assign({},bm.ngay), h=homNayVN(); if(mkQT) n.qt=h;
+  if(mkXem&&!VBDC.kiemMK(mkXem,TEN_TK).length){ const doi=mkXem!==(bm.mkXem||TT.mkXem); if(doi||!(n.xem||((TT.cauHinhGoc||{}).ngayMK||{}).xem)) n.xem=h; } if(mkXem) bm.mkXem=mkXem; return bm; }
+/* Ghi vào kho của máy; kho mở được bằng cả mật khẩu mới lẫn mật khẩu đang dùng trên trang web */
+async function luuMKMoi(bm,mkXem,mkQT){ if(mkXem) await VBDC.kho.themMK('xem',mkXem); if(mkQT) await VBDC.kho.themMK('qt',mkQT); ghiLS(BM_KEY,JSON.stringify(bm)); TT.qtMo=true; await VBDC.kho.xong(); }
+
 /* ---------- Cài đặt: mật khẩu đơn vị (máy quản trị) ---------- */
-function taoMKDonVi(ma){ const a='abcdefghjkmnpqrstuvwxyz23456789'; const r=crypto.getRandomValues(new Uint8Array(12)); const s=[...r].map(x=>a[x%a.length]).join(''); return ma+'-'+s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8); }
+const taoMKDonVi=ma=>VBDC.taoMK([ma]);
 const taoMaNgauNhien=n=>VBDC.b64e(crypto.getRandomValues(new Uint8Array(n)));
 function veCaiDatDonVi(){
   const b=BM().dv||{}; const mk=b.mk||{}; const goc=b.goc||(TT.cauHinhGoc&&TT.cauHinhGoc.dvGoc)||'';
@@ -5181,8 +5230,8 @@ function veCaiDatDonVi(){
     <p class="muted" style="margin:0 0 6px;font-size:12px">Mỗi đơn vị một mật khẩu: chỉ xem kết quả, thứ hạng của đơn vị mình; văn bản đến đơn vị chủ trì, phối hợp; lịch họp, chỉ đạo liên quan; bản tin (không có chỉ đạo). <b>Mật khẩu xem</b> hiện tại vẫn dành cho lãnh đạo. Làm theo <b>huong-dan/HUONG_DAN_MAT_KHAU_DON_VI.md</b>.</p>
     <div class="form-grid"><label style="grid-column:span 2">Mã gốc đơn vị (đặt vào GitHub secret <b>MA_GOC_DON_VI</b>)<input type="text" id="sDvGoc" value="${esc(goc)}" placeholder="bấm 🎲 Tạo mã gốc"></label><label style="grid-column:span 2">Mã nhật ký (đặt vào Apps Script: thuộc tính <b>MA_NHAT_KY</b>)<input type="text" id="sDvNK" value="${esc(b.nk||'')}" placeholder="bấm 🎲 Tạo mã nhật ký"></label></div>
     <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sDvTaoGoc">🎲 Tạo mã gốc</button><button class="btn sm" id="sDvTaoNK">🎲 Tạo mã nhật ký</button><button class="btn sm" data-dvchep="sDvGoc">📋 Sao chép mã gốc</button><button class="btn sm" data-dvchep="sDvNK">📋 Sao chép mã nhật ký</button></div>
-    <div class="table-wrap"><table class="rpt"><thead><tr><th>Đơn vị</th><th>Mật khẩu (ít nhất 8 ký tự, khác nhau, khác mật khẩu xem)</th><th></th></tr></thead><tbody>${VBDC.DS_DON_VI.map(ma=>`<tr><td><b>${esc(VBDC.TEN_DV[ma]||ma)}</b> <span class="muted">(${ma})</span></td><td><input type="text" data-dvmk="${ma}" value="${esc(mk[ma]||'')}" autocomplete="off" style="width:100%;min-width:200px"></td><td><button class="btn sm" data-dvtao="${ma}" title="Tạo mật khẩu ngẫu nhiên">🎲</button></td></tr>`).join('')}</tbody></table></div>
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sDvTaoHet">🎲 Tạo mật khẩu cho ô còn trống</button><button class="btn sm" id="sDvLuu">💾 Lưu trên máy này</button><button class="btn sm primary" id="sDvFile">📄 Tạo file khoa_don_vi.json</button><button class="btn sm" id="sDvIn">🖨 In phiếu giao mật khẩu</button></div>
+    <div class="table-wrap"><table class="rpt"><thead><tr><th>Đơn vị</th><th>Mật khẩu (ít nhất 14 ký tự, đủ hoa, thường, số, ký hiệu; không chứa mã đơn vị; khác nhau)</th><th></th></tr></thead><tbody>${VBDC.DS_DON_VI.map(ma=>`<tr><td><b>${esc(VBDC.TEN_DV[ma]||ma)}</b> <span class="muted">(${ma})</span></td><td><input type="text" data-dvmk="${ma}" value="${esc(mk[ma]||'')}" autocomplete="off" style="width:100%;min-width:200px">${mk[ma]&&VBDC.kiemMK(mk[ma],[ma]).length?'<br><small style="color:var(--bad)">⚠ chưa đúng chuẩn mới</small>':''}</td><td><button class="btn sm" data-dvtao="${ma}" title="Tạo mật khẩu ngẫu nhiên">🎲</button></td></tr>`).join('')}</tbody></table></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sDvTaoHet">🎲 Tạo mật khẩu cho ô còn trống</button><button class="btn sm" id="sDvTaoLai">🔁 Tạo lại tất cả theo chuẩn mới</button><button class="btn sm" id="sDvLuu">💾 Lưu trên máy này</button><button class="btn sm primary" id="sDvFile">📄 Tạo file khoa_don_vi.json</button><button class="btn sm" id="sDvIn">🖨 In phiếu giao mật khẩu</button></div>
     <p class="muted" style="margin:6px 0 0;font-size:12px">Đổi mật khẩu một đơn vị: sửa ô → <b>Tạo file khoa_don_vi.json</b> → tải lên GitHub thay file cũ. Mã gốc chỉ đổi khi nghi bị lộ (phải đặt lại secret và tạo lại mọi thứ).</p>`;
 }
 function docODonVi(){ const mk={}; $$('[data-dvmk]').forEach(i=>{ const v=i.value.trim(); if(v) mk[i.dataset.dvmk]=v; }); return {goc:$('#sDvGoc').value.trim(), nk:$('#sDvNK').value.trim(), mk}; }
@@ -5192,7 +5241,7 @@ async function taoFileKhoaDV(){
   if(!goc||goc.length<32){ toast('Mã gốc đơn vị chưa đúng – bấm 🎲 Tạo mã gốc.','warn'); return; }
   const ds=Object.entries(o.mk); if(!ds.length){ toast('Chưa nhập mật khẩu đơn vị nào.','warn'); return; }
   const mkXem=BM().mkXem||TT.mkXem||'';
-  for(const [ma,mk] of ds){ if(mk.length<8){ toast(`Mật khẩu ${esc(ma)} cần ít nhất 8 ký tự.`,'warn'); return; } if(mk===mkXem){ toast(`Mật khẩu ${esc(ma)} trùng mật khẩu xem của lãnh đạo.`,'warn'); return; } }
+  for(const [ma,mk] of ds){ const l=VBDC.loiMK('Mật khẩu '+ma,mk,[ma]); if(l){ toast(esc(l)+'<br>Bấm 🎲 ở đơn vị đó, hoặc <b>🔁 Tạo lại tất cả theo chuẩn mới</b>.','warn',9000); return; } if(mk===mkXem){ toast(`Mật khẩu ${esc(ma)} trùng mật khẩu xem của lãnh đạo.`,'warn'); return; } }
   if(new Set(ds.map(x=>x[1])).size!==ds.length){ toast('Có 2 đơn vị trùng mật khẩu – mỗi đơn vị phải khác nhau.','warn'); return; }
   const thieu=VBDC.DS_DON_VI.filter(ma=>!o.mk[ma]); if(thieu.length&&!confirm(`Các đơn vị chưa có mật khẩu (sẽ không đăng nhập được): ${thieu.join(', ')}.\n\nVẫn tạo file?`)) return;
   const dr=TT.cauHinh||cauHinhCucBo(); if(!dr&&!confirm('Chưa có cấu hình Google Drive – đơn vị sẽ không xem được kết quả, thứ hạng. Vẫn tạo file?')) return;
@@ -5203,7 +5252,7 @@ async function taoFileKhoaDV(){
       const du={ma, ten:VBDC.TEN_DV[ma]||ma, khoa:await VBDC.khoaTuGoc(o.goc,ma), chung, drive:dr?{link:dr.link,khoa:dr.khoa}:null, nhatKy:db&&o.nk?{url:db.url,ma:o.nk}:null};
       const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(du))); ra.push({iv:b64e(iv),du:b64e(ct)}); }
     for(let i=ra.length-1;i>0;i--){ const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1); [ra[i],ra[j]]=[ra[j],ra[i]]; }
-    taiXuong(new Blob([JSON.stringify({phien_ban:1,kdf:'PBKDF2-SHA256',lap:LAP,salt:b64e(salt),ds:ra,ghiChu:'Thông tin đăng nhập của các đơn vị – mỗi mục chỉ mở được bằng mật khẩu của đơn vị đó'},null,1)],{type:'application/json'}),'khoa_don_vi.json');
+    taiXuong(new Blob([JSON.stringify({phien_ban:1,tao:homNayVN(),kdf:'PBKDF2-SHA256',lap:LAP,salt:b64e(salt),ds:ra,ghiChu:'Thông tin đăng nhập của các đơn vị – mỗi mục chỉ mở được bằng mật khẩu của đơn vị đó'},null,1)],{type:'application/json'}),'khoa_don_vi.json');
     toast(`Đã tạo <b>khoa_don_vi.json</b> cho ${ds.length} đơn vị – tải lên GitHub (thư mục gốc của kho) thay file cũ.`,'ok',10000); }
   catch(e){ toast('Lỗi: '+esc(e.message),'err'); } finally{ loading(false); }
 }
@@ -5212,7 +5261,7 @@ function inPhieuMK(){ const o=luuODonVi(); const link=location.href.split(/[?#]/
   VBDC.inTrang('Phiếu giao mật khẩu đơn vị',ds.map((ma,i)=>`<div style="${i?'page-break-before:always;':''}border:2px solid #0b3270;border-radius:12px;padding:24px 28px;margin:10px 0"><div style="font-size:12pt;color:#555">CỤC THUẾ · ${esc(TEN_CQ.toUpperCase())}</div>
     <h2 style="margin:8px 0 14px;font-size:18pt">PHIẾU GIAO MẬT KHẨU – APP BÁO CÁO ĐIỀU HÀNH</h2><p style="font-size:14pt">Đơn vị: <b>${esc(VBDC.TEN_DV[ma]||ma)}</b></p>
     <p style="font-size:13pt">Địa chỉ app: <b>${esc(link)}</b></p><p style="font-size:16pt">Mật khẩu: <b style="font-family:Consolas,monospace;letter-spacing:.06em">${esc(o.mk[ma])}</b></p>
-    <ul style="font-size:12pt;line-height:1.6"><li>Mật khẩu chỉ mở được số liệu, thứ hạng, văn bản, lịch họp của đơn vị mình.</li><li>Không chia sẻ mật khẩu ra ngoài đơn vị. Mỗi lần đăng nhập được ghi nhật ký.</li><li>Máy dùng chung: bỏ chọn “Nhớ trên máy này”, dùng xong bấm 🔒 Khóa app.</li></ul></div>`).join('')); }
+    <ul style="font-size:12pt;line-height:1.6"><li>Mật khẩu chỉ mở được số liệu, thứ hạng, văn bản, lịch họp của đơn vị mình.</li><li>Không chia sẻ mật khẩu ra ngoài đơn vị. Mỗi lần đăng nhập được ghi nhật ký.</li><li>Không bấm “Lưu mật khẩu” khi trình duyệt hỏi. Dùng xong bấm 🔒 Khóa app; 10 phút không dùng app tự khóa.</li><li>Nhập sai 5 lần thì phải chờ 5 phút.</li></ul></div>`).join('')); }
 function chepO(id){ const i=$('#'+id); if(i&&i.value) VBDC.saoChep(i.value).then(ok=>toast(ok?'Đã sao chép.':'Không sao chép được – hãy chọn ô và Ctrl+C.',ok?'ok':'warn')); }
 
 /* ---------- Nhật ký đăng nhập, sử dụng ---------- */
@@ -5231,7 +5280,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 window.addEventListener('pagehide',()=>guiNK(true));
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="van-ban-den.html"]'); if(a){ ghiNK('Mở Văn bản đến',a.getAttribute('href')); guiNK(true); } },true);
 function dangNhapXong(){ const s=docJSON(MK_SAI_KEY,{n:0}); xoaLS(MK_SAI_KEY);
-  ghiNK('Đăng nhập',(CONG.tuDong?'tự đăng nhập (mật khẩu đã nhớ)':'nhập mật khẩu')+(s.n?` · trước đó nhập sai ${s.n} lần (lần cuối ${fmtLuc(s.luc)})`:'')); }
+  ghiNK('Đăng nhập',(CONG.tuDong?'mở lại trong phiên':'nhập mật khẩu')+(s.n?` · trước đó nhập sai ${s.n} lần (lần cuối ${fmtLuc(s.luc)})`:'')); }
 const TEN_PHAN_NK={home:'Trang chủ',ns:'1. Thu NSNN',cd:'2. Chiến dịch 03, 06',hl:'3. Hài lòng NNT',ktn:'4. KT trụ sở NNT',ktc:'5. KT trụ sở CQT',no:'6. Nợ thuế',dv:'7. Tổng hợp / kết quả đơn vị',tt:'9. Thông tin truyền thông'};
 /* Xem nhật ký (lãnh đạo, có đồng bộ Google Sheet) */
 const NKX={ds:[], dv:'', hd:'', ngay:'7', q:''};
@@ -5359,31 +5408,31 @@ function ganSuKien(){
     else if(b.dataset.dvchep){ chepO(b.dataset.dvchep); }
     else if(b.dataset.dvtao){ const i=$(`[data-dvmk="${b.dataset.dvtao}"]`); if(i&&(!i.value||confirm('Thay mật khẩu đang có của đơn vị này?'))) i.value=taoMKDonVi(b.dataset.dvtao); }
     else if(b.id==='sDvTaoHet'){ $$('[data-dvmk]').forEach(i=>{ if(!i.value.trim()) i.value=taoMKDonVi(i.dataset.dvmk); }); luuODonVi(); toast('Đã tạo mật khẩu cho các ô trống và lưu trên máy này.','ok'); }
+    else if(b.id==='sDvTaoLai'){ if(!confirm('Thay mật khẩu của TẤT CẢ đơn vị bằng mật khẩu mới?\n\nMật khẩu cũ vẫn dùng được cho đến khi tải khoa_don_vi.json mới lên GitHub. Sau đó phải phát lại phiếu mật khẩu cho từng đơn vị.')) return; $$('[data-dvmk]').forEach(i=>{ i.value=taoMKDonVi(i.dataset.dvmk); }); luuODonVi(); toast('Đã tạo lại mật khẩu cho 21 đơn vị và lưu trên máy này. Tiếp theo: <b>Tạo file khoa_don_vi.json</b> và <b>In phiếu giao mật khẩu</b>.','ok',9000); }
+    else if(b.dataset.mktao){ const i=$('#'+b.dataset.mktao); i.value=VBDC.taoMK(TEN_TK); i.type='text'; toast('Đã điền mật khẩu mới – hãy <b>ghi lại</b> rồi bấm <b>💾 Lưu mật khẩu cho máy này</b>.','ok',8000); }
+    else if(b.id==='sKhoBo'){ if(!confirm('Bỏ hẳn số liệu cũ đang khóa trên máy này? Không lấy lại được (bản trên Google Drive không ảnh hưởng).')) return; VBDC.kho.boKhoCu(); location.reload(); }
     else if(b.id==='sDvLuu'){ luuODonVi(); toast('Đã lưu mã gốc, mã nhật ký, mật khẩu đơn vị trên máy này.','ok'); }
     else if(b.id==='sDvFile'){ taoFileKhoaDV(); }
     else if(b.id==='sDvIn'){ inPhieuMK(); }
     else if(b.id==='sDbXoa'){ xoaLS(DB_KEY); DB.du=null; moCaiDat(); toast('Đã bỏ cấu hình đồng bộ trên máy này.'); }
     else if(b.id==='sDriveFile'){ const c=cauHinhTuO(); if(!c) return; (async()=>{
-        const mkXem=$('#sMkXem').value, mkQT=$('#sMkQT').value; let qt=BM().qt||TT.qt||null;
-        if(mkQT){ if(mkQT.length<8){ toast('Mật khẩu quản trị cần ít nhất 8 ký tự.','warn'); return; } if(!mkManh(mkQT)&&!confirm(CANH_MK)) return; qt=await bamMK(mkQT); }
+        const mkXem=$('#sMkXem').value, mkQT=$('#sMkQT').value; if(!kiemMKMoi(mkXem,mkQT)) return; const bm=ghiMKMoi(BM(),mkXem,mkQT); if(mkQT) bm.qt=await bamMK(mkQT); const qt=bm.qt||TT.qt||null;
         if(!qt&&!confirm('Chưa có MẬT KHẨU QUẢN TRỊ – ai mở trang cũng vào được Cài đặt, Nhập số liệu. Vẫn tạo file?')) return;
-        const o=Object.assign({},c,qt?{qt}:{}); let out; { const url=$('#sDbUrl').value.trim(), ma=$('#sDbMa').value.trim(); if(url&&ma) o.dongBo={url,ma}; const g=($('#sDvGoc')||{}).value; if(g&&g.trim()) o.dvGoc=g.trim(); }
-        if(mkXem){ if(mkXem.length<8){ toast('Mật khẩu xem cần ít nhất 8 ký tự.','warn'); return; } if(!mkManh(mkXem)&&!confirm(CANH_MK)) return; loading(true,'Đang khóa cấu hình…'); try{ out=await maHoa(JSON.stringify(o),mkXem); }finally{ loading(false); } }
+        const o=Object.assign({},c,qt?{qt}:{},{ngayMK:Object.assign({},(TT.cauHinhGoc||{}).ngayMK,bm.ngay)}); let out; { const url=$('#sDbUrl').value.trim(), ma=$('#sDbMa').value.trim(); if(url&&ma) o.dongBo={url,ma}; const g=($('#sDvGoc')||{}).value; if(g&&g.trim()) o.dvGoc=g.trim(); }
+        if(mkXem){ loading(true,'Đang khóa cấu hình…'); try{ out=await maHoa(JSON.stringify(o),mkXem); }finally{ loading(false); } }
         else { if(!confirm('Chưa có MẬT KHẨU XEM – file cau_hinh.json sẽ KHÔNG khóa, ai cũng đọc được link Drive và khóa API. Vẫn tạo file?')) return; out=o; }
         taiXuong(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),'cau_hinh.json');
-        { const bm=BM(); if(mkXem){ bm.mkXem=mkXem; TT.mkXem=mkXem; } if(qt) bm.qt=qt; ghiLS(BM_KEY,JSON.stringify(bm)); }   // để “Xuất file cho Google Drive” tự khóa bằng đúng mật khẩu này
+        if(qt) bm.qt=qt; await luuMKMoi(bm,mkXem,mkQT);   // để “Xuất file cho Google Drive” tự khóa bằng đúng mật khẩu này
         toast(`Đã tạo file cau_hinh.json${mkXem?' (🔒 đã khóa)':''} – tải file này lên GitHub thay file cũ. Mật khẩu đã được lưu trên máy này: từ nay “Xuất file cho Google Drive” sẽ tự khóa.`,'ok',10000); })(); }
     else if(b.id==='sMkHien'){ ['#sMkXem','#sMkQT'].forEach(x=>{ const i=$(x); i.type=i.type==='password'?'text':'password'; }); }
-    else if(b.id==='sMkLuu'){ (async()=>{ const bm=BM(); const mkXem=$('#sMkXem').value, mkQT=$('#sMkQT').value;
-        if(mkXem&&mkXem.length<8){ toast('Mật khẩu xem cần ít nhất 8 ký tự.','warn'); return; }
-        if(mkQT){ if(mkQT.length<8){ toast('Mật khẩu quản trị cần ít nhất 8 ký tự.','warn'); return; } if(mkQT===mkXem){ toast('Mật khẩu quản trị phải khác mật khẩu xem.','warn'); return; } bm.qt=await bamMK(mkQT); }
-        if(mkXem) bm.mkXem=mkXem; else delete bm.mkXem;
-        ghiLS(BM_KEY,JSON.stringify(bm)); TT.qtMo=true; try{ if(bm.qt) sessionStorage.setItem(QT_SS,(TT.qt||bm.qt).hash); }catch(e){}
-        toast('Đã lưu mật khẩu cho máy này. Nhớ tạo lại cau_hinh.json và xuất lại file cho Drive.','ok',8000); moCaiDat(); render(); })(); }
+    else if(b.id==='sMkLuu'){ (async()=>{ const mkXem=$('#sMkXem').value, mkQT=$('#sMkQT').value; if(!kiemMKMoi(mkXem,mkQT)) return;
+        const bm=ghiMKMoi(BM(),mkXem,mkQT); if(mkQT) bm.qt=await bamMK(mkQT); if(!mkXem) delete bm.mkXem;
+        await luuMKMoi(bm,mkXem,mkQT); if(bm.qt) ssGhi(QT_SS,(TT.qt||bm.qt).hash);
+        toast('Đã lưu mật khẩu cho máy này (đã khóa). Tiếp theo: <b>Tạo file cau_hinh.json</b>, tải lên GitHub, rồi xuất lại file cho Drive.','ok',9000); moCaiDat(); render(); })().catch(e=>toast('Lỗi: '+esc(e.message),'err')); }
     else if(b.id==='sQtKhoa'){ TT.qtMo=false; try{ sessionStorage.removeItem(QT_SS); }catch(e){} dongChuKy(); $('#mSettings').classList.add('hidden'); render(); toast('🔒 Đã khóa lại quyền quản trị.'); }
-    else if(b.id==='sDriveLuu'){ const c=cauHinhTuO(); if(c){ try{ localStorage.setItem(NGUON_KEY,JSON.stringify(c)); }catch(e){} $('#mSettings').classList.add('hidden'); TT.st=null; TT.file=null; TT.roi=false; batDauTrucTuyen(true); toast('Đã lưu cấu hình cho máy này, đang đọc Google Drive…'); } }
-    else if(b.id==='sDriveXoa'){ try{ localStorage.removeItem(NGUON_KEY); localStorage.removeItem(DRIVE_CACHE); }catch(e){} if(SAMPLE&&SAMPLE===TT.st) SAMPLE=null; TT.st=null; TT.file=null; $('#mSettings').classList.add('hidden'); batDauTrucTuyen(false); toast('Đã bỏ cấu hình trên máy này.'); }
-    else if(b.id==='sClear'){ if(!confirm('Xóa TOÀN BỘ số liệu đã nhập và cài đặt? Nên “Sao lưu” trước.')) return; SAMPLE=null; S=moiTrangThai(); try{ localStorage.removeItem(STORE_KEY); }catch(e){} $('#mSettings').classList.add('hidden'); render(); toast('Đã xóa dữ liệu.','ok'); } });
+    else if(b.id==='sDriveLuu'){ const c=cauHinhTuO(); if(c){ ghiLS(NGUON_KEY,JSON.stringify(c)); $('#mSettings').classList.add('hidden'); TT.st=null; TT.file=null; TT.roi=false; batDauTrucTuyen(true); toast('Đã lưu cấu hình cho máy này, đang đọc Google Drive…'); } }
+    else if(b.id==='sDriveXoa'){ xoaLS(NGUON_KEY); xoaLS(DRIVE_CACHE); if(SAMPLE&&SAMPLE===TT.st) SAMPLE=null; TT.st=null; TT.file=null; $('#mSettings').classList.add('hidden'); batDauTrucTuyen(false); toast('Đã bỏ cấu hình trên máy này.'); }
+    else if(b.id==='sClear'){ if(!confirm('Xóa TOÀN BỘ số liệu đã nhập và cài đặt? Nên “Sao lưu” trước.')) return; SAMPLE=null; S=moiTrangThai(); xoaLS(STORE_KEY); xoaLS(OLD_KEY); $('#mSettings').classList.add('hidden'); render(); toast('Đã xóa dữ liệu.','ok'); } });
   $('#mSettings').addEventListener('input',e=>{ if(e.target.dataset.plan&&e.target.dataset.plan.endsWith('|tong')) $('#sPlanSum').textContent=fmtNum(sum($$('[data-plan$="|tong"]').map(i=>Number(i.value)||0))); });
   window.addEventListener('afterprint',()=>render());
   let rt, hepCu=hep(); window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ chinhTab(); if(hep()!==hepCu){ hepCu=hep(); render(); } else resizeAll(); datViTriMenuCot(); },150); });   // xoay điện thoại: vẽ lại nhãn
@@ -5391,12 +5440,13 @@ function ganSuKien(){
 window.addEventListener('error',e=>{ try{ loading(false); toast('Có lỗi: '+esc(e.message),'err'); }catch(_){} });
 document.addEventListener('DOMContentLoaded',()=>{
   HTML_GOC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;   // chụp trước khi vẽ giao diện (dùng tạo bản chia sẻ)
-  S.ui.phan='home'; if(CHIA_SE) CHIA_SE.ui.phan='home';   // mở app: hiện Trang chủ (6 chức năng)
+  if(CHIA_SE) CHIA_SE.ui.phan='home';   // mở app: hiện Trang chủ (6 chức năng)
   let th='light'; try{ th=localStorage.getItem(THEME_KEY)||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); }catch(e){}
   setTheme(th); ganSuKien(); if(!CO_VBD) document.body.classList.add('khong-vbd');
   ganSuKienDV(); ganSuKienTT();
-  khoiDongCong().then(()=>{   // qua web: chỉ chạy tiếp khi đã nhập đúng mật khẩu xem
-    $('#btnKhoa').classList.toggle('hidden',!CONG.coMK); if(window.NB_APP) VBDC.baoBanMoi();
+  khoiDongCong().then(moKhoMay).then(()=>{   // qua web: chỉ chạy tiếp khi đã nhập đúng mật khẩu xem
+    batTuKhoa();
+    $('#btnKhoa').classList.toggle('hidden',!CONG.coMK);
     if(laDV()){ batDauDonVi(); dangNhapXong(); return; }
     try{ render(); }catch(e){ console.error(e); toast('Lỗi hiển thị: '+esc(e.message),'err'); }
     setTimeout(dangNhapXong,1500);   // đợi đọc xong cấu hình (địa chỉ ghi nhật ký)

@@ -21,7 +21,7 @@ Danh sách 21 đơn vị: Văn phòng; Phòng QLDN số 1, 2, 3; Phòng CNTK; Ph
 1. Mở app bằng **mật khẩu xem** → ⚙ **Cài đặt** (nhập mật khẩu quản trị) → mục **👥 Mật khẩu đơn vị**.
 2. Bấm **🎲 Tạo mã gốc** → **📋 Sao chép mã gốc** (dùng ở bước 3).
 3. Bấm **🎲 Tạo mã nhật ký** → **📋 Sao chép mã nhật ký** → dán vào Apps Script (bước 1.2).
-4. Bấm **🎲 Tạo mật khẩu cho ô còn trống** (hoặc tự gõ; mỗi đơn vị một mật khẩu, ≥ 8 ký tự, khác nhau, khác mật khẩu xem).
+4. Bấm **🎲 Tạo mật khẩu cho ô còn trống** (hoặc tự gõ; mỗi đơn vị một mật khẩu, ít nhất 14 ký tự, đủ chữ hoa, chữ thường, số, ký hiệu, không chứa mã đơn vị; khác nhau, khác mật khẩu xem).
 5. Bấm **📄 Tạo file khoa_don_vi.json** → tải về.
 6. Bấm **🖨 In phiếu giao mật khẩu** → mỗi đơn vị một trang để giao.
 7. Kéo xuống mục Google Drive → **📄 Tạo file cau_hinh.json** (file mới chứa thêm mã gốc, đã khóa bằng mật khẩu xem).
@@ -51,6 +51,6 @@ Thời gian, vai trò (lãnh đạo / đơn vị), đơn vị, hành động (đ
 - **Đổi mật khẩu xem của lãnh đạo**: như cũ; mật khẩu đơn vị không bị ảnh hưởng.
 
 ## Lưu ý an toàn
-- Mỗi đơn vị giữ mật khẩu riêng, không gửi qua nhóm chung. Máy dùng chung: bỏ chọn "Nhớ trên máy này", dùng xong bấm 🔒.
+- Mỗi đơn vị giữ mật khẩu riêng, không gửi qua nhóm chung. App không nhớ mật khẩu trên máy; dùng xong bấm 🔒. Đổi 6 tháng/lần (`HUONG_DAN_DOI_MAT_KHAU.md`).
 - Văn bản mật không đưa vào dữ liệu đơn vị.
 - Đơn vị phối hợp được xác định theo cột "Phối hợp" trên Sổ theo dõi; "các phòng", "các Thuế cơ sở", "các đơn vị" được hiểu là tất cả đơn vị thuộc nhóm đó.

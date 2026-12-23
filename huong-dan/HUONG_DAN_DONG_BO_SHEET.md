@@ -37,8 +37,6 @@
 
 > **Cấp quyền gửi email (bắt buộc, làm 1 lần):** trong trình soạn Apps Script, ở thanh trên chọn hàm **thuGuiEmail** → bấm **▶ Chạy** → *Xem xét quyền* → chọn tài khoản → *Nâng cao* → *Đi tới … (không an toàn)* → **Cho phép**. Hộp thư của tài khoản chủ Sheet sẽ nhận "[Văn phòng] Thư thử". Sau đó **Triển khai → Quản lý các bản triển khai → ✎ → Phiên bản mới → Triển khai** (bỏ bước này thì địa chỉ web app vẫn chạy mã cũ).
 
-> **24/12/2026 – bản nội bộ:** Apps Script thêm việc chép tệp (đã khóa) lên thư mục `du-lieu-app` trong thư mục Drive số liệu → cần dán lại mã, chạy `thuGuiEmail` để **cho phép thêm quyền Google Drive**, rồi triển khai **phiên bản mới**. Xem `huong-dan/HUONG_DAN_BAN_NOI_BO.md`.
-
 > **Tự giao việc chạy trên GitHub** (tác vụ *Lấy văn bản đến*): lấy địa chỉ, mã Apps Script trong `cau_hinh.json` (đã khóa). Nếu nhật ký tác vụ báo *"Chưa có cấu hình đồng bộ"* thì thêm 2 secret của kho: `DONG_BO_URL` (địa chỉ web app) và `DONG_BO_MA` (mã bí mật đồng bộ).
 
 ## Bước 3. Cho tác vụ AI đánh giá tin (tùy chọn, nên làm)

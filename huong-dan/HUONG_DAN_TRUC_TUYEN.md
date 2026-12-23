@@ -99,7 +99,7 @@ Có 2 mật khẩu:
 - **Mật khẩu xem**: khóa file số liệu trên Drive và file `cau_hinh.json` (trong đó có link Drive và khóa API). Báo mật khẩu này cho lãnh đạo, cán bộ được xem.
 - **Mật khẩu quản trị**: chỉ người cập nhật biết. Phải nhập mới mở được **Nhập số liệu, ⚙ Cài đặt, Xuất file cho Google Drive, Sao lưu/Khôi phục, Bản chia sẻ**.
 
-Mỗi mật khẩu dài ít nhất 8 ký tự, và 2 mật khẩu phải khác nhau.
+Mỗi mật khẩu dài **ít nhất 14 ký tự**, đủ chữ hoa, chữ thường, số, ký hiệu đặc biệt; 2 mật khẩu phải khác nhau. Bấm 🎲 để app tạo giúp. Đổi mật khẩu đã có: làm theo `huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`.
 
 Các bước làm:
 1. Mở link trang web. Bấm **⚙ Cài đặt**, tìm mục **Bảo mật**:
@@ -109,14 +109,14 @@ Các bước làm:
 3. Tải `cau_hinh.json` mới lên GitHub, thay file cũ: **Add file → Upload files → Commit changes**.
 4. Bấm **⬇ Xuất → ☁ Xuất file cho Google Drive**. File xuất ra đã khóa; chép đè lên thư mục Drive.
 5. Báo **mật khẩu xem** cho mọi người.
-   - Lần đầu mở link, mỗi người nhập mật khẩu xem và tích **Nhớ trên máy này**.
-   - Muốn chặn ai, đổi mật khẩu xem rồi làm lại các bước 2–5.
+   - Mỗi lần mở app phải nhập mật khẩu (app không nhớ mật khẩu trên máy). Để yên 10 phút app tự khóa; sai 5 lần tạm khóa 5 phút.
+   - Muốn chặn ai, đổi mật khẩu xem theo `huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`.
 
 Các file mở bằng Notepad lúc này chỉ còn chuỗi ký tự vô nghĩa. Người lấy được link Drive, khóa API hay xem kho GitHub cũng **không đọc được số liệu**.
 
 Lưu ý:
 - **Quên mật khẩu xem thì không mở được file đã khóa.** Hãy ghi mật khẩu vào nơi an toàn.
-- Máy của người quản trị có lưu mật khẩu xem để mỗi lần xuất tự khóa. Không dùng máy dùng chung cho việc này.
+- Máy của người quản trị có lưu mật khẩu xem và số liệu, đã khóa; phải nhập mật khẩu mới mở được. Không dùng máy dùng chung cho việc này.
 - Việc khóa Cài đặt bằng mật khẩu quản trị là để người xem không tình cờ thấy hay sửa cấu hình. Quyền **sửa số liệu thật sự** nằm ở tài khoản Google Drive của bạn, vì chỉ bạn ghi đè được file.
 
 ## Bước 7. Văn bản đến cập nhật ngay (khi Sổ theo dõi quét theo lịch hoặc quét gấp)
