@@ -1,5 +1,5 @@
 // Viết "Bản tin văn bản đến phục vụ giao ban" bằng AI, theo kỳ: tuần này / tuần trước / tháng này / tháng trước.
-// Chạy trong tác vụ GitHub "Viết bản tin AI" (tự chạy chiều thứ Sáu, hoặc quản trị bấm khi cần). Dữ liệu vào: xuat/van-ban-den.json của Sổ theo dõi (đã lấy về).
+// Chạy trong tác vụ GitHub "Viết bản tin AI" (chỉ khi quản trị bấm; tự chạy đã dừng 23/12/2026). Dữ liệu vào: xuat/van-ban-den.json của Sổ theo dõi (đã lấy về).
 // Kết quả: ban-tin-ai.mahoa.json – khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng), giữ 10 bản tin gần nhất.
 // AI dùng: GEMINI_API_KEY (Google AI Studio) nếu có, nếu không thì ANTHROPIC_API_KEY (Claude).
 // Dùng:  GEMINI_API_KEY=... (hoặc ANTHROPIC_API_KEY=...) MAT_KHAU_XEM=... node cong-cu/viet-ban-tin-ai.mjs <van-ban-den.json> <ky> <ban-tin-ai.mahoa.json>
@@ -38,7 +38,7 @@ if (existsSync(ra)) { try { const o = JSON.parse(readFileSync(ra, 'utf8')); cons
   const dc = createDecipheriv('aes-256-gcm', khoa(Buffer.from(o.salt, 'base64')), Buffer.from(o.iv, 'base64')); dc.setAuthTag(buf.subarray(buf.length - 16));
   const cu = JSON.parse(Buffer.concat([dc.update(buf.subarray(0, buf.length - 16)), dc.final()]).toString('utf8')); if (Array.isArray(cu.ban_tin)) ds = cu.ban_tin; } catch { /* tệp cũ lỗi hoặc đổi mật khẩu: bắt đầu lại */ } }
 
-/* TU_DONG=1: lượt tự chạy chiều thứ Sáu. Lịch có thể gọi nhiều lần nên chỉ viết khi từ trưa thứ Sáu đến nay chưa có bản tin tuần này. */
+/* TU_DONG=1: lượt tự chạy chiều thứ Sáu (hiện KHÔNG tác vụ nào dùng). Lịch có thể gọi nhiều lần nên chỉ viết khi từ trưa thứ Sáu đến nay chưa có bản tin tuần này. */
 if (process.env.TU_DONG === '1') {
   const moc = new Date(cong(dauTuan(HOM), 4) + 'T12:00:00+07:00');
   if (Date.now() < moc.getTime()) { console.log('BO-QUA: chưa đến chiều thứ Sáu.'); process.exit(0); }

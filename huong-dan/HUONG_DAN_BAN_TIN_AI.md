@@ -4,9 +4,9 @@ Trang **Văn bản đến → 📚 Tổng hợp → 🤖 Bản tin AI** hiện c
 (I. Tình hình tiếp nhận; II. Chỉ đạo quan trọng; III. Nhiệm vụ theo đơn vị chủ trì; IV. Lịch họp, mốc hạn; V. Đề xuất chỉ đạo).
 
 - Phần "Bản tin chỉ đạo" (không AI, không tốn phí) vẫn là mặc định, dùng tóm tắt đã quét sẵn.
-- Bản tin tuần **tự viết vào chiều thứ Sáu**, từ 15h (đúng giờ khi đã bật đồng hồ hẹn giờ – `HUONG_DAN_TU_DONG.md`, Phần B; chưa bật thì có thể trễ vài giờ, sang tối). Mỗi tuần chỉ viết một lần.
-- Kỳ khác, hoặc cần gấp: **quản trị bấm**. Chiều thứ Sáu đã bấm viết tuần này thì máy không viết lại.
-- Tắt tự viết: kho GitHub → Actions → Viết bản tin AI → ⋯ → **Disable workflow** (khi đó cũng không bấm tay được).
+- **Đã dừng tự viết từ 23/12/2026**, chờ cấp có thẩm quyền phê duyệt việc dùng AI. Máy không tự gửi văn bản cho AI để viết bản tin nữa.
+- Nút bấm tay vẫn còn. **Không bấm khi chưa được phê duyệt**: mỗi lần bấm là một lần gửi nội dung văn bản cho AI.
+- Khóa luôn cả nút bấm tay: kho GitHub → Actions → Viết bản tin AI → ⋯ → **Disable workflow**.
 - Bản tin được khóa bằng **mật khẩu xem**, chỉ mở được trong app. **Văn bản mật không gửi cho AI.**
 - AI chỉ dựa trên dữ liệu đã quét; vẫn phải **đối chiếu văn bản gốc** trước khi đưa vào báo cáo chính thức.
 
