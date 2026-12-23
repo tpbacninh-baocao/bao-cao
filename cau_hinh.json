@@ -2,8 +2,8 @@
   "maHoa": "AES-GCM",
   "kdf": "PBKDF2-SHA256",
   "lap": 250000,
-  "salt": "h0y1h7khK/6ZYO53f5ygyg==",
-  "iv": "v1yrCWhMGU53+Quw",
-  "du": "g9Og8aykfae6CjE+F81pnMNu6+Of9v6GXFSvl4FxGcO5DiTub+fxyKb08tR70xtmvgQpDoKkLJnp4gYM4KkbtPpV8cdFhr2ebTg35Qr6oAMCWRm0SNHN2WuyZu9+7pXwGWVpygUMEyK33cLyNey4w9GmVrJzD1QfcpwdKpQhsb/Jec4CrCTGUgPknATguDeBWpuHzJEv5pVNm+Vkh9EwWdjHTFSNWuux+hNTmPSmxM2ulgeprtBh5qvgky0QwjrEKracGczq45LOgHO+82R5jKMEkaqD+zwP2VK/LUtO+Y4zGb0ThkhJuKo6OyDoVVJLpgCIPFgsUlk9HTcPolJ9Asr+leUGIfjqWOWMXQVgaac3Oewtyt3BrTmYNf/y/1kQ11Xtid0MiPm8yK6gn0yG22PJSycdW4XbORrhVRolHN39E9M9KwAlK6c8qAtqf3QQkprIh6rW7SZjd6sWqa+tyW9MwzI/V30q2ZrScfmjEGdGFDxK243aAADkrAV1p3U1n8CaPh0Q5zwC5QUK1Cnei7/zaoTFoEPxydED7eSmPfPEV8xq8Wk3+lbzZZyM62vM+QQvlnmB9nVVlLh5bDHynOj4UDA9sXtosvglVuiBv+sKFVC4N0E5nd43hvOfXfV5+57IMg==",
+  "salt": "+IJio+Mp7QvUYMDV+hqgPA==",
+  "iv": "oXZu2RYO+udzWLXS",
+  "du": "nXSRHcfppJ5sV2buudaXHYtfxpBTs+mhuEZEjsbH0WzxlRKLKS1CFOEFK6QA0kE9u89zoMUGKcIK66dyeml/ljgMerO2JLIpqH6QBz4rwJQRGFb28SsueKJEpFnMJ5gCEpKWVNm8UmwEstAjIoRtPpqDaSdXFabl9zjYyHRN3OTU5i0hCVKS0LX6EhtSUOOcfsmzd1qK7bVJYMmf3xUG3ceZgsRETXsRv9weufx1lk4/d3+u69PONwx8hqiNdNx//MrxzAqDprtKp6SLx9Oqx3Mj6IRkjFjnGZELQCyCOZfBgFfyRj3NHxvK2TFXxCnLy9TwEgsFbS2blBcuLqwi/sNmXU+P2DGS/B3PHz7A1l6TAbPl7armB0LgDnKxr6DUowmvkWA7EXVCJzInEAnMBjW2rfl6WvCKRMCV4Tn8/YkLVIcmJlNJGRYuR/EKNpr/yo4oEyrs/iEG8RzyDjnTSjTqI97U+jmV7SNCcwjsxoawnTmFoDCDofK4Sh8b7+4L0pB/GbUh9Mnd77EudGZJKmE9MeVMZEYbfKtAerB5dbqt0jMJ8AkyBOEKFcZEeY7RC996weyzxCdLlYJUpHVxx63XN3yCsfxvahWTLYrj+e+y3KX0h0sjEr/kouCRh8P7fErIUAUzfDLE73DaNPza7MM76YA6fjO48N3zGuidopUebrYCJd9+4G1nnXX3HRqqT6AyFQ==",
   "ghiChu": "Số liệu đã khóa bằng mật khẩu – chỉ mở được bằng app Báo cáo điều hành"
 }
