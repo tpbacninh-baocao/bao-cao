@@ -39,7 +39,8 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 - **Bản nội bộ đã gỡ bỏ** (23/12/2026, theo Quy chế ATTT 1225/QĐ-CT): không làm lại bản mở bằng tệp đọc qua Drive để đi vòng chỗ mạng chặn.
 - **Quy tắc mật khẩu** (`VBDC.kiemMK`): đặt mới ≥ 14 ký tự, đủ hoa, thường, số, ký hiệu, không chứa tên tài khoản; nhắc đổi 6 tháng (xem, đơn vị), 2 tháng (quản trị). Mật khẩu cũ vẫn mở được đến khi người dùng đổi. Không có ô nhớ mật khẩu. Sai 5 lần khóa 5 phút (`VBDC.thuSai`). Không thao tác 10 phút tự khóa (`VBDC.tuKhoa`), trừ màn hình điều hành 99 xã đang trình chiếu.
 - **Dữ liệu lưu trên máy luôn khóa** qua `VBDC.kho` (khóa dữ liệu bọc bằng mật khẩu xem, quản trị). Khóa lưu mới có số liệu, mã, tên người phải thêm vào `KHO_DS`; không ghi thẳng `localStorage`.
-- Đổi mật khẩu xem: `doi-mat-khau.yml` + `cong-cu/khoa-lai.mjs` khóa lại 4 tệp dữ liệu (`huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`).
+- Đổi mật khẩu xem (`huong-dan/HUONG_DAN_DOI_MAT_KHAU.md`): mật khẩu ĐANG DÙNG luôn là mật khẩu mở được `cau_hinh.json` trên web. Mỗi tác vụ chạy `cong-cu/khoa-lai.mjs` ở đầu: chọn đúng trong 2 secret `MAT_KHAU_XEM`, `MAT_KHAU_XEM_CU`, khóa lại 4 tệp dữ liệu nếu lệch, đưa vào biến `MK_DUNG`; không khớp thì giữ nguyên, không ghi. Bước mới dùng mật khẩu xem phải lấy `env.MK_DUNG`, không lấy thẳng secret. App đối chiếu với web ở ⚙ Bảo mật (`doiChieuWeb`), chặn xuất Drive khi lệch.
+- Hộp hỏi mật khẩu lúc mở app: bấm Thoát/Esc hoặc sai 5 lần thì về màn hình đăng nhập, không để lộ app trống (người dùng yêu cầu).
 
 ## Phân quyền (mật khẩu)
 - Mục **🏛 Văn phòng** (trang Văn bản đến) chỉ mở bằng mật khẩu quản trị. Tên cán bộ Văn phòng, bảng phân công, số liệu giao việc **không đưa vào kho**: chỉ ở máy quản trị và Google Sheet (VP_PhanCong, VP_TheoDoi).

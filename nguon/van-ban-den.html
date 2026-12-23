@@ -1182,17 +1182,17 @@ function taiQT(){
     try{ const r=await VBDC.layTep('cau_hinh.json'); if(r.ok){ let o=await r.json(); if(o&&o.maHoa){ try{ o=JSON.parse(await giaiMa(o,MK)); }catch(e){ o=null; } } if(o&&typeof o==='object') QT.cfg=o; } }catch(e){}
     let bm={}; try{ bm=JSON.parse(ls(BM_KEY)||'{}')||{}; }catch(e){}
     const ok=h=>h&&typeof h.hash==='string'&&typeof h.salt==='string';
-    QT.h=ok(QT.cfg&&QT.cfg.qt)?QT.cfg.qt:ok(bm.qt)?bm.qt:null;
+    QT.h=ok(QT.cfg&&QT.cfg.qt)?QT.cfg.qt:ok(bm.qt)?bm.qt:null; QT.h2=ok(bm.qt)?bm.qt:null;     // h2: mật khẩu quản trị mới đặt trên máy này, chưa lên trang web
     QT.mo=!!(QT.h&&ssGet(QT_SS)===QT.h.hash); QT.xong=true;
     if(QT.mo) napVPD();
   })();
   return QT.cho;
 }
+async function laMKQT(mk){ const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
+  for(const h of [QT.h,QT.h2]) if(h&&VBDC.b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(h.salt),iterations:250000,hash:'SHA-256'},g,256))===h.hash) return true; return false; }
 async function thuQT(mk){
   if(!QT.h||!mk) return false;
-  const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(QT.h.salt),iterations:250000,hash:'SHA-256'},g,256);
-  if(VBDC.b64e(bits)!==QT.h.hash) return false;
+  if(!await laMKQT(mk)) return false;
   QT.mo=true; ssSet(QT_SS,QT.h.hash); if(VBDC.kho.lech) await VBDC.kho.moLai(mk,MK).catch(()=>{}); VBDC.kho.themMK('qt',mk,true).catch(()=>{}); napVPD(); veDau(); return true;
 }
 
@@ -1811,8 +1811,7 @@ function giuPhien(mk){ if(!VBDC.tuKhoa.dangKhoa) ssSet(XEM_SS,mk); batTuKhoa(); 
 /* 10 phút không thao tác → tự khóa */
 function batTuKhoa(){
   VBDC.tuKhoa.batDau({ canQT:()=>!DV&&QT.mo, mien:()=>false, khiKhoa:boPhien,
-    async kiem(mk){ if(mk===MK) return 'xem'; if(DV||!QT.mo||!QT.h) return ''; const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
-      return VBDC.b64e(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(QT.h.salt),iterations:250000,hash:'SHA-256'},g,256))===QT.h.hash?'qt':''; },
+    async kiem(mk){ if(mk===MK) return 'xem'; return !DV&&QT.mo&&QT.h&&await laMKQT(mk)?'qt':''; },
     khiMo(vai){ ssSet(XEM_SS,MK); if(vai==='qt') ssSet(QT_SS,QT.h.hash); else if(!DV&&QT.mo) VBDC.kho.xong().then(()=>location.reload()); } });
 }
 /* Mật khẩu đơn vị: mở khóa thông tin đơn vị (khoa_don_vi.json) rồi tải văn bản của riêng đơn vị */

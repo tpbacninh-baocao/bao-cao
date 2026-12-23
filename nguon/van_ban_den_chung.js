@@ -80,10 +80,10 @@ function dvLienQuan(s){
 const b64d=t=>{ const b=atob(t), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
 const b64e=buf=>{ const u=new Uint8Array(buf); let x=''; for(let i=0;i<u.length;i+=0x8000) x+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(x); };
 let KHOA_DV_TEP=null;
-async function moKhoaDonVi(mk){
+async function moKhoaDonVi(mk,tep){      // tep: dùng tệp vừa tải thay cho bản đã đọc lúc mở trang
   if(!mk||!(window.crypto&&crypto.subtle)) return null;
   if(!KHOA_DV_TEP){ try{ const r=await fetch('khoa_don_vi.json?t='+Date.now(),{cache:'no-store'}); KHOA_DV_TEP=r.ok?await r.json():false; }catch(e){ return null; } }
-  const o=KHOA_DV_TEP; if(!o||!Array.isArray(o.ds)) return null;
+  const o=tep||KHOA_DV_TEP; if(!o||!Array.isArray(o.ds)) return null;
   const g=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64d(o.salt),iterations:o.lap||250000,hash:'SHA-256'},g,{name:'AES-GCM',length:256},false,['decrypt']);
   for(const e of o.ds){ try{ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},k,b64d(e.du)); const v=JSON.parse(new TextDecoder().decode(pt)); if(v&&v.ma&&v.khoa) return v; }catch(x){} }
@@ -632,7 +632,7 @@ const kho={
   dong(){ KHO.tt='dong'; KHO.m.clear(); },     // mật khẩu đơn vị: không đọc, không ghi dữ liệu của máy
   moLai:(mkCu,mkMoi)=>motLuot(async()=>{ const meta=docMeta(); if(!meta||!mkCu) return false; const r=await thuBoc(mkCu,meta); if(!r) return false; KHO.meta=meta; KHO.dk=r.dk; if(mkMoi) await themBoc('xem',mkMoi); await napKho(); return true; }),
   async themMK(loai,mk,chot){ if(!mk) return; if(KHO.tt==='mo') return motLuot(()=>{ KHO.meta=docMeta()||KHO.meta; return themBoc(loai,mk,chot); }); if(KHO.tt==='thuong'&&loai==='xem') return kho.mo(mk); },
-  thuMK:async mk=>{ const m=docMeta(); return !!(m&&mk&&await thuBoc(mk,m)); },
+  thuMK:async mk=>{ const m=docMeta(), x=m&&mk?await thuBoc(mk,m):null; return x?x.boc.loai:''; },     // 'xem' | 'qt' | '' (không mở được)
   boKhoCu(){ KHO_DS.forEach(k=>xoa0(k+DUOI)); xoa0(KHO_META); }
 };
 if(g.addEventListener&&g.localStorage) g.addEventListener('storage',e=>{ if(KHO.tt!=='mo'||!e.key||!e.key.endsWith(DUOI)) return; const k=e.key.slice(0,-DUOI.length); if(!KHO_DS.includes(k)||KHO.ban.has(k)) return;
