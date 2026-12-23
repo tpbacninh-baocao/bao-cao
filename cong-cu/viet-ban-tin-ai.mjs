@@ -9,8 +9,9 @@ import { pbkdf2Sync, randomBytes, createCipheriv, createDecipheriv } from 'node:
 
 const LAP = 250000, MO_HINH_CLAUDE = 'claude-opus-5-5', GIU = 10;
 const GEMINI = (process.env.GEMINI_API_KEY || '').trim(), CLAUDE = (process.env.ANTHROPIC_API_KEY || '').trim();
-// Mô hình Gemini: đặt biến GEMINI_MODEL để đổi; mặc định thử lần lượt (mô hình nào không còn thì thử mô hình sau)
-const MO_HINH_GEMINI = (process.env.GEMINI_MODEL || '').trim() ? [process.env.GEMINI_MODEL.trim()] : ['gemini-flash-latest', 'gemini-2.5-flash'];
+// Mô hình Gemini: thử lần lượt; mô hình nào quá tải (503), hết hạn mức (429) hay không còn (404) thì chuyển ngay sang mô hình sau.
+// Biến GEMINI_MODEL (nếu đặt) được thử trước tiên.
+const MO_HINH_GEMINI = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 const [, , vao, ky = 'tuan-nay', ra] = process.argv;
 const mk = process.env.MAT_KHAU_XEM || '';
 if (!vao || !ra) { console.error('Thiếu tham số: <tệp-vào> <kỳ> <tệp-ra>'); process.exit(2); }
@@ -89,21 +90,43 @@ if (process.env.THU_NGHIEM) {
     contents: [{ role: 'user', parts: [{ text: 'Dữ liệu văn bản đến (JSON):\n' + JSON.stringify(duLieu) + `\n\nHãy viết bản tin văn bản đến ${K.ten} theo đúng bố cục và yêu cầu.` }] }],
     generationConfig: { maxOutputTokens: 32768, temperature: 0.3 } });
   const cho = ms => new Promise(r => setTimeout(r, ms));
-  let kq = null, loiCuoi = '';
-  ngoai: for (const mh of MO_HINH_GEMINI) {
-    for (let lan = 1; lan <= 3; lan++) {
+  const giay = Number(process.env.THU_NHANH) ? 1 : 1000;   // THU_NHANH: chỉ dùng khi thử với máy chủ giả
+  // Hỏi Google các mô hình khóa này đang dùng được, để có thêm mô hình dự phòng khi mô hình chính quá tải
+  async function dsMoHinh() {
+    const them = [];
+    try {
+      const r = await fetch(`${goc}/v1beta/models?pageSize=1000`, { headers: { 'x-goog-api-key': GEMINI }, signal: AbortSignal.timeout(30000) });
+      const j = r.ok ? await r.json() : {};
+      const so = t => parseFloat((/gemini-(\d+(?:\.\d+)?)/.exec(t) || [])[1] || 0);
+      (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(t => /^gemini-\d+(\.\d+)?-flash(-lite)?$/.test(t))   // chỉ bản chính thức viết chữ, bỏ bản ảnh, giọng nói, thử nghiệm
+        .sort((x, y) => /lite/.test(x) - /lite/.test(y) || so(y) - so(x)).slice(0, 6).forEach(t => them.push(t));
+    } catch { /* không lấy được danh sách thì dùng danh sách mặc định */ }
+    return [...new Set([(process.env.GEMINI_MODEL || '').trim(), MO_HINH_GEMINI[0], ...them, MO_HINH_GEMINI[1]].filter(Boolean))];
+  }
+  let kq = null, loiCuoi = '', ds = await dsMoHinh();
+  const het = Date.now() + 22 * 60 * giay, NGHI = [30, 60, 120, 180, 180];
+  console.log('Các mô hình sẽ thử lần lượt:', ds.join(', '));
+  vong: for (let vg = 0; vg <= NGHI.length && ds.length; vg++) {
+    for (const mh of [...ds]) {
+      if (Date.now() > het) break vong;
       let r, j = {};
-      try { r = await fetch(`${goc}/v1beta/models/${encodeURIComponent(mh)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI }, body: than, signal: AbortSignal.timeout(600000) });
+      try { r = await fetch(`${goc}/v1beta/models/${encodeURIComponent(mh)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI }, body: than, signal: AbortSignal.timeout(360000) });
         j = await r.json().catch(() => ({})); }
-      catch (e) { loiCuoi = 'Không gọi được AI Gemini: ' + e.message; if (lan < 3) { await cho(lan * 10000); continue; } break ngoai; }
-      if (r.ok) { kq = { mh, j }; break ngoai; }
+      catch (e) { loiCuoi = 'Không gọi được AI Gemini: ' + e.message; console.log(mh + ': không kết nối được – thử mô hình khác.'); continue; }
+      const ung = (j.candidates || [])[0], coChu = ((ung && ung.content && ung.content.parts) || []).some(p => p.text && !p.thought);
+      if (r.ok && (coChu || (j.promptFeedback && j.promptFeedback.blockReason))) { kq = { mh, j }; break vong; }
+      if (r.ok) { loiCuoi = 'Gemini không trả về nội dung (' + ((ung && ung.finishReason) || 'không rõ') + ').'; console.log(mh + ': trả lời rỗng – thử mô hình khác.'); continue; }
       const tt = (j.error && j.error.status) || '', ly = ((j.error && j.error.details) || []).map(d => d.reason).filter(Boolean)[0] || '', tb = (j.error && j.error.message) || '';
       if (r.status === 400 && ly === 'API_KEY_INVALID') { console.error('Khóa Gemini (GEMINI_API_KEY) không đúng – tạo lại khóa ở Google AI Studio rồi dán lại secret.'); process.exit(5); }
       if (r.status === 403) { console.error('Google từ chối khóa Gemini (' + (ly || tt) + '): kiểm tra khóa tạo ở aistudio.google.com, dự án còn hoạt động.'); process.exit(5); }
-      if (r.status === 404) { loiCuoi = 'Không có mô hình ' + mh + ' (' + tb + ')'; console.log(loiCuoi + ' – thử mô hình khác.'); continue ngoai; }
-      if (r.status === 429 || r.status >= 500) { loiCuoi = (r.status === 429 ? 'Gemini báo hết hạn mức miễn phí / quá nhiều yêu cầu' : 'Gemini đang lỗi máy chủ') + ' (' + r.status + ' ' + tt + ').'; if (lan < 3) { await cho(lan * 20000); continue; } break ngoai; }
-      console.error('Gemini báo lỗi ' + r.status + ' ' + tt + ': ' + tb); process.exit(5);
+      if (r.status === 429 || r.status >= 500) {
+        loiCuoi = r.status === 429 ? 'Gemini báo hết hạn mức miễn phí / quá nhiều yêu cầu (429). Chờ sang ngày hôm sau hoặc bật thanh toán cho dự án Google.' : 'Máy chủ Gemini của Google đang quá tải (' + r.status + ' ' + tt + '). Đã thử mọi mô hình nhiều lần – chạy lại sau 1–2 giờ.';
+        console.log(mh + ': ' + (r.status === 429 ? 'hết hạn mức' : 'quá tải') + ' (' + r.status + ') – thử mô hình khác.'); continue; }
+      // 404 (mô hình không còn), 400 (mô hình không nhận yêu cầu này): bỏ hẳn mô hình đó
+      loiCuoi = 'Gemini báo lỗi ' + r.status + ' ' + tt + ' (mô hình ' + mh + '): ' + tb; console.log(loiCuoi + ' – bỏ mô hình này.'); ds = ds.filter(x => x !== mh);
     }
+    if (vg < NGHI.length && ds.length) { if (Date.now() + NGHI[vg] * giay > het) break; console.log('Chưa mô hình nào nhận – chờ ' + NGHI[vg] + ' giây rồi thử lại.'); await cho(NGHI[vg] * giay); }
   }
   if (!kq) { console.error(loiCuoi || 'Không gọi được AI Gemini.'); process.exit(5); }
   const j = kq.j, ung = (j.candidates || [])[0];

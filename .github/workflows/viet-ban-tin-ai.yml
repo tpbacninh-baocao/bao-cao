@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CO_GEMINI: ${{ secrets.GEMINI_API_KEY != '' && '1' || '' }}
-    timeout-minutes: 20
+    timeout-minutes: 40   # Google quá tải thì tác vụ tự đổi mô hình, chờ rồi thử lại (tối đa khoảng 28 phút)
     steps:
       - uses: actions/checkout@v4
 
