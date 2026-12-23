@@ -68,6 +68,7 @@
 - 23/12/2026: Rà soát lại theo Quy chế ATTT: các điểm sửa được trong app đã xong; phần còn lại cần phê duyệt của cấp có thẩm quyền hoặc xử lý trên Drive (đã báo riêng người dùng).
 - 23/12/2026: Kiểm tra lại quyền chia sẻ trên Drive (chỉ xem, không thay đổi); kết quả và việc cần làm đã báo riêng người dùng. App không đổi.
 - 23/12/2026: **Lọc văn bản đến trước khi dùng:** bỏ hẳn văn bản có độ mật; che tên doanh nghiệp, mã số thuế bằng “•••” trong trích yếu, tóm tắt, nhiệm vụ, thành phần họp, tên tệp (bước `loc-van-ban-den.mjs` chạy đầu tiên trong 3 tác vụ; app lọc thêm lần nữa khi mở). Áp dụng cho cả bản tin, email, gói đơn vị, báo cáo sáng đã lưu. Tên dự án không kèm tên công ty chưa che.
+- 23/12/2026: **Công cụ làm sạch tài liệu trước khi đưa lên AI** (làm riêng, NGOÀI app, không nằm trong kho): một tệp HTML chạy ngoại tuyến, đã gửi người dùng. Muốn sửa tiếp thì người dùng đính kèm lại tệp đó (mã nguồn nằm ngay trong tệp).
 
 ## 3. Việc còn lại (người dùng làm trên GitHub)
 - **Mục Văn phòng (22/12):** (1) dán lại `cong-cu/apps-script-dong-bo.gs` vào Apps Script của Sheet, triển khai phiên bản mới; (2) mở Văn bản đến → 🏛 Văn phòng → ⚙ Phân công → 📂 Nhập từ tệp (tệp phân công đã gửi riêng, không có trên GitHub); (3) rà lại bảng lĩnh vực → người phụ trách; (4) **email giao việc:** dán Apps Script mới → chạy hàm `thuGuiEmail` → Cho phép → Triển khai **phiên bản mới**; nhập email cán bộ → 💾 Lưu → 📧 Gửi thư thử; (5) **tự giao:** ⚙ Phân công → Bật tự giao → 💾 Lưu (nếu nhật ký tác vụ báo thiếu cấu hình đồng bộ: thêm secret `DONG_BO_URL`, `DONG_BO_MA`).
