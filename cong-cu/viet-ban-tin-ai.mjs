@@ -1,5 +1,5 @@
 // Viết "Bản tin văn bản đến phục vụ giao ban" bằng AI, theo kỳ: tuần này / tuần trước / tháng này / tháng trước.
-// Chạy trong tác vụ GitHub "Viết bản tin AI" (quản trị bấm khi cần). Dữ liệu vào: xuat/van-ban-den.json của Sổ theo dõi (đã lấy về).
+// Chạy trong tác vụ GitHub "Viết bản tin AI" (tự chạy chiều thứ Sáu, hoặc quản trị bấm khi cần). Dữ liệu vào: xuat/van-ban-den.json của Sổ theo dõi (đã lấy về).
 // Kết quả: ban-tin-ai.mahoa.json – khóa bằng mật khẩu xem (AES-GCM 256, PBKDF2-SHA256 250.000 vòng), giữ 10 bản tin gần nhất.
 // AI dùng: GEMINI_API_KEY (Google AI Studio) nếu có, nếu không thì ANTHROPIC_API_KEY (Claude).
 // Dùng:  GEMINI_API_KEY=... (hoặc ANTHROPIC_API_KEY=...) MAT_KHAU_XEM=... node cong-cu/viet-ban-tin-ai.mjs <van-ban-den.json> <ky> <ban-tin-ai.mahoa.json>
@@ -30,6 +30,20 @@ function kyBT(k) { const y = +HOM.slice(0, 4), m = +HOM.slice(5, 7);
   if (k === 'thang-truoc') { const yy = m === 1 ? y - 1 : y, mm = m === 1 ? 12 : m - 1; return { tu: yy + '-' + p2(mm) + '-01', den: cuoiThang(yy, mm), ten: 'Tháng ' + mm + '/' + yy, loai: 'tháng' }; }
   const tu = dauTuan(HOM); return { tu, den: cong(tu, 6), ten: 'Tuần ' + dmy(tu).slice(0, 5) + ' – ' + dmy(cong(tu, 6)), loai: 'tuần' }; }
 const K = kyBT(ky);
+
+/* ---------- các bản tin đã có (đã khóa bằng mật khẩu xem) ---------- */
+const khoa = salt => pbkdf2Sync(Buffer.from(mk, 'utf8'), salt, LAP, 32, 'sha256');
+let ds = [];
+if (existsSync(ra)) { try { const o = JSON.parse(readFileSync(ra, 'utf8')); const buf = Buffer.from(o.du, 'base64');
+  const dc = createDecipheriv('aes-256-gcm', khoa(Buffer.from(o.salt, 'base64')), Buffer.from(o.iv, 'base64')); dc.setAuthTag(buf.subarray(buf.length - 16));
+  const cu = JSON.parse(Buffer.concat([dc.update(buf.subarray(0, buf.length - 16)), dc.final()]).toString('utf8')); if (Array.isArray(cu.ban_tin)) ds = cu.ban_tin; } catch { /* tệp cũ lỗi hoặc đổi mật khẩu: bắt đầu lại */ } }
+
+/* TU_DONG=1: lượt tự chạy chiều thứ Sáu. Lịch có thể gọi nhiều lần nên chỉ viết khi từ trưa thứ Sáu đến nay chưa có bản tin tuần này. */
+if (process.env.TU_DONG === '1') {
+  const moc = new Date(cong(dauTuan(HOM), 4) + 'T12:00:00+07:00');
+  if (Date.now() < moc.getTime()) { console.log('BO-QUA: chưa đến chiều thứ Sáu.'); process.exit(0); }
+  if (ds.some(b => b.ky === ky && b.tu === K.tu && new Date(b.luc) >= moc)) { console.log('BO-QUA: đã có bản tin ' + K.ten + ' viết chiều thứ Sáu.'); process.exit(0); }
+}
 
 /* ---------- nhóm nơi phát hành (khớp trang Văn bản đến) ---------- */
 const boDau = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -62,7 +76,7 @@ const conHan = d.van_ban.filter(v => !v.mat && v.trang_thai !== 'Hoàn thành' &
 const duLieu = { ky: K.ten, tu: K.tu, den: K.den, hom_nay: HOM, so_van_ban_trong_ky: trongKy.length, so_van_ban_mat_trong_ky: soMat,
   van_ban_trong_ky: trongKy.map(gon), van_ban_nhan_truoc_ky_con_han_30_ngay: conHan.map(gon) };
 
-if (!trongKy.length && !conHan.length) { console.error('Kỳ ' + K.ten + ' chưa có văn bản đến nào – không viết bản tin.'); process.exit(6); }
+if (!trongKy.length && !conHan.length) { console.error('Kỳ ' + K.ten + ' chưa có văn bản đến nào – không viết bản tin.'); process.exit(process.env.TU_DONG === '1' ? 0 : 6); }
 
 const HE_THONG = `Bạn là chuyên viên tổng hợp của Văn phòng Thuế thành phố Bắc Ninh (thuộc Cục Thuế), viết bản tin văn bản đến phục vụ lãnh đạo trong cuộc họp giao ban ${K.loai}.
 Yêu cầu bắt buộc:
@@ -167,11 +181,6 @@ if (process.env.THU_NGHIEM) {
 }
 
 /* ---------- ghép với các bản tin cũ, khóa bằng mật khẩu xem ---------- */
-const khoa = salt => pbkdf2Sync(Buffer.from(mk, 'utf8'), salt, LAP, 32, 'sha256');
-let ds = [];
-if (existsSync(ra)) { try { const o = JSON.parse(readFileSync(ra, 'utf8')); const buf = Buffer.from(o.du, 'base64');
-  const dc = createDecipheriv('aes-256-gcm', khoa(Buffer.from(o.salt, 'base64')), Buffer.from(o.iv, 'base64')); dc.setAuthTag(buf.subarray(buf.length - 16));
-  const cu = JSON.parse(Buffer.concat([dc.update(buf.subarray(0, buf.length - 16)), dc.final()]).toString('utf8')); if (Array.isArray(cu.ban_tin)) ds = cu.ban_tin; } catch { /* tệp cũ lỗi hoặc đổi mật khẩu: bắt đầu lại */ } }
 const moi = { ky, ten_ky: K.ten, tu: K.tu, den: K.den, luc: new Date().toISOString(), mo_hinh: moHinh, so_van_ban: trongKy.length, noi_dung: noiDung };
 ds = [moi, ...ds.filter(b => !(b.ky === ky && b.tu === K.tu))].slice(0, GIU);
 const salt = randomBytes(16), iv = randomBytes(12); const c = createCipheriv('aes-256-gcm', khoa(salt), iv);

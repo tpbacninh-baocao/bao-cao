@@ -12,6 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
 
 concurrency:
@@ -82,6 +83,17 @@ jobs:
           git commit -m "Cập nhật văn bản đến"
           for i in 1 2 3 4; do git pull --rebase -q -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0; sleep $((i*3)); done
           exit 1
+
+      # Chiều thứ Sáu (15h–17h59): gọi tác vụ viết bản tin AI tuần này; đã viết rồi thì tác vụ đó tự bỏ qua
+      - name: Bản tin AI chiều thứ Sáu
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" = 5 ] && [[ "$(TZ=Asia/Ho_Chi_Minh date +%H)" =~ ^1[567]$ ]]; then
+            gh workflow run viet-ban-tin-ai.yml --repo "$GITHUB_REPOSITORY" --ref main -f ky=tuan-nay -f tu_dong=true
+          else echo "Chưa đến giờ viết bản tin tuần."; fi
 
       # Bản nội bộ (máy mạng nội bộ chặn trang web): chép các tệp đã khóa lên thư mục "du-lieu-app" trên Google Drive.
       # Chỉ gửi tệp đã đổi (so mã băm). Lỗi ở bước này không làm hỏng việc lấy văn bản.

@@ -1,9 +1,12 @@
 name: Viết bản tin AI
 
-# Quản trị bấm "Run workflow" khi cần (không chạy tự động). AI (Gemini nếu có secret GEMINI_API_KEY, nếu không thì Claude) đọc văn bản đến của kỳ đã chọn,
+# Tự viết bản tin tuần vào chiều thứ Sáu (người dùng duyệt 23/12/2026): tác vụ "Lấy văn bản đến" gọi từ 15h, lịch dưới đây dự phòng.
+# Đã có bản tin viết chiều thứ Sáu thì các lượt sau bỏ qua, không gọi AI. Quản trị vẫn bấm "Run workflow" khi cần. AI (Gemini nếu có secret GEMINI_API_KEY, nếu không thì Claude) đọc văn bản đến của kỳ đã chọn,
 # viết bản tin kiểu báo cáo giao ban, khóa bằng mật khẩu xem rồi ghi ban-tin-ai.mahoa.json.
 # App mở mục "📚 Tổng hợp" → "🤖 Bản tin AI" để đọc, in, chép vào báo cáo tuần/tháng.
 on:
+  schedule:
+    - cron: '13,43 8-14 * * 5'   # thứ Sáu, 15:13 → 21:43 giờ Việt Nam (GitHub có thể trễ)
   workflow_dispatch:
     inputs:
       ky:
@@ -11,6 +14,10 @@ on:
         type: choice
         default: tuan-nay
         options: [tuan-nay, tuan-truoc, thang-nay, thang-truoc]
+      tu_dong:
+        description: 'Lượt tự chạy (đã có bản tin chiều thứ Sáu thì bỏ qua)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +34,8 @@ jobs:
     timeout-minutes: 40   # Google quá tải thì tác vụ tự đổi mô hình, chờ rồi thử lại (tối đa khoảng 28 phút)
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # bản mới nhất, để thấy bản tin lượt trước vừa ghi
 
       - uses: actions/setup-node@v4
         with:
@@ -56,7 +65,8 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAT_KHAU_XEM: ${{ secrets.MAT_KHAU_XEM }}
-          KY: ${{ inputs.ky }}
+          KY: ${{ inputs.ky || 'tuan-nay' }}
+          TU_DONG: ${{ (github.event_name == 'schedule' || inputs.tu_dong) && '1' || '' }}
         run: node cong-cu/viet-ban-tin-ai.mjs "$RUNNER_TEMP/van-ban-den.json" "$KY" ban-tin-ai.mahoa.json
 
       - name: Lưu vào kho
