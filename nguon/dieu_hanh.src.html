@@ -2175,7 +2175,9 @@ function renderNS(){
     if(N) k.push(kpi('Thu nội địa (lũy kế)', `${tyDong(N.lk)} <small>tỷ</small>`, `${fmtPct(N.pDT)} dự toán (tiến độ TG ${fmtPct(st.tg)})${N.pPD!=null?` · ${fmtPct(N.pPD)} chỉ tiêu phấn đấu`:''}`, N.pDT, st.tg));
     if(N) k.push(kpi(st.loai==='ngay'?`Thu nội địa trong tháng ${st.thang||''}`:`Thu nội địa tháng ${st.thang||''}`, `${tyDong(N.thThang)} <small>tỷ</small>`, N.ckThang!=null?`Cùng kỳ tháng: ${tyDong(N.ckThang)} tỷ (${fmtPct(chia(N.thThang,N.ckThang))})`:''));
     if(N) k.push(kpi(st.ngayB?`Thu thêm so với ${fmtDM(st.ngayB)}`:'Thu thêm so với kỳ trước', st.ngayB?`${tyDong(N.dB)} <small>tỷ</small>`:'–', st.ngayB?`Lũy kế ${fmtDM(st.ngayB)}: ${tyDong(N.lkB)} tỷ`:'Chưa có kỳ trước'));
-    if(SD&&TP) k.push(kpi('Tiền SDĐ · Thuế, phí', `${fmtPct(SD.pDT)} <small>· ${fmtPct(TP.pDT)}</small>`, `SDĐ ${tyDong(SD.lk)} tỷ · Thuế, phí ${tyDong(TP.lk)} tỷ`));
+    const oThu=(ten,x)=>k.push(kpi(ten, `${tyDong(x.lk)} <small>tỷ <span style="white-space:nowrap">· ${fmtPct(x.pDT)}</span></small>`, [x.dt!=null?`Dự toán ${tyDong(x.dt)} tỷ`:'',x.pCK!=null?`${fmtPct(x.pCK)} cùng kỳ`:''].filter(Boolean).join(' · '), x.pDT, st.tg));
+    if(SD) oThu('Tiền sử dụng đất (lũy kế)',SD);
+    if(TP) oThu('Thuế, phí (lũy kế)',TP);
     const kh=st.items.filter(x=>x.loai==='khoan'&&x.dt);
     k.push(kpi('Khoản thu (có dự toán)', `${kh.filter(x=>x.mau==='bad'||x.mau==='warn').length}<small>/${kh.length} chậm tiến độ</small>`, `${tag('bad',kh.filter(x=>x.mau==='bad').length+' chậm nhiều')} ${tag('done',kh.filter(x=>x.mau==='done').length+' đạt DT')}`));
     if(N) nx.push(`Đến ngày <b>${fmtDate(st.ngay)}</b>${T?`, tổng thu NSNN trên địa bàn đạt <b>${tyDong(T.lk)}</b> tỷ đồng (${fmtPct(T.pDT)} dự toán${T.pCK!=null?`, ${fmtPct(T.pCK)} cùng kỳ`:''})`:''}${HQ?`, trong đó cơ quan Hải quan thu <b>${tyDong(HQ.lk)}</b> tỷ (${fmtPct(HQ.pDT)} dự toán${HQ.pCK!=null?`, ${fmtPct(HQ.pCK)} cùng kỳ`:''})`:''}; thu nội địa <b>${tyDong(N.lk)}</b> tỷ đồng, đạt <b>${fmtPct(N.pDT)}</b> dự toán (tiến độ thời gian ${fmtPct(st.tg)}${N.pCK!=null?`; ${fmtPct(N.pCK)} cùng kỳ`:''}).`);
@@ -2186,13 +2188,12 @@ function renderNS(){
     for(const x of kh.filter(x=>x.pCK!=null&&x.pCK<0.9&&x.ckLk>1000)) cb.push({lv:'warn',t:`<b>${esc(x.ten)}</b>: chỉ bằng ${fmtPct(x.pCK)} cùng kỳ năm trước.`});
   }
   if(dv){ const T=dv.TONG;
-    k.push(kpi(`Theo đơn vị – tổng thu (đến ${fmtDM(dv.ngay)})`, `${fmtPct(T.pT)}`, `Thuế, phí ${fmtPct(T.pP)} · tiến độ TG ${fmtPct(dv.tg)}`, T.pT, dv.tg));
     const ch=dv.rows.filter(r=>!r.na&&(r.mauP==='bad'));
     nx.push(`Theo đơn vị (đến ${fmtDate(dv.ngay)}): toàn Thuế TP thu ${tyDong(T.thT)} tỷ, đạt ${fmtPct(T.pT)} dự toán; riêng thuế, phí đạt ${fmtPct(T.pP)}. Khối phòng ${fmtPct(dv.I.pP)}, khối Thuế cơ sở ${fmtPct(dv.II.pP)} (thuế, phí).`);
     for(const r of ch) cb.push({lv:'bad',t:`<b>${r.id}</b>: thuế, phí đạt ${fmtPct(r.pP)} dự toán (tiến độ thời gian ${fmtPct(dv.tg)}).`});
   }
   NX.ns=[...nx.map(s=>s.replace(/<[^>]+>/g,'')),'Cảnh báo:',...cb.map(a=>'- '+a.t.replace(/<[^>]+>/g,''))].join('\n');
-  h+=khungKPI('k-ns-kpi','Thu NSNN – chỉ số chính',k.join(''));
+  if(k.length) h+=khungKPI('k-ns-kpi','Thu NSNN – chỉ số chính',k.join(''));
   if(st){
     h+=`<div class="grid g-21">`+the({id:'k-ns-kh', tieu:'Tỷ lệ thực hiện dự toán theo khoản thu', phu:`Đến ${fmtDate(st.ngay)} · vạch xanh: tiến độ thời gian ${fmtPct(st.tg)} · màu: xanh đậm đạt DT, xanh đạt tiến độ, vàng chậm, đỏ chậm > ${fmtNum(cd.nsCham*100)} điểm %`, body:'<div id="cNsKh" class="chart tall"></div>'})+
       the({id:'k-ns-nx', tieu:'📝 Nhận xét & 🚨 cảnh báo', phu:'Tự động từ số liệu', tools:'<button class="btn sm" data-copy="ns">Sao chép</button>', body:`<div class="comment">${nx.map(s=>`<p>${s}</p>`).join('')}</div><div class="alerts">${canhBaoHTML(cb)}</div>`})+`</div>`;
