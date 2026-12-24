@@ -62,6 +62,9 @@ def main():
     html = doc(NGUON / "dieu_hanh.src.html")
     html = html.replace("<!--@@FONT@@-->", font_css())
     html = gan_vbdc(html, "dieu_hanh.src.html")
+    ma = "/*@@THUKY@@*/"
+    assert html.count(ma) == 1, f"dieu_hanh.src.html: thiếu ô {ma}"
+    html = html.replace(ma, doc(NGUON / "thu_ky.js").replace("</script", "<\\/script"))
     ban_do = doc(NGUON / "ban_do_99_xa.json").replace("</", "<\\/")
     assert '"@@BANDO@@"' in html
     html = html.replace('"@@BANDO@@"', ban_do)

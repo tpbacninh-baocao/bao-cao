@@ -17,6 +17,7 @@
 nguon/dieu_hanh.src.html    mã nguồn app (SỬA Ở ĐÂY)
 nguon/van-ban-den.html      mã nguồn trang Văn bản đến (SỬA Ở ĐÂY)
 nguon/van_ban_den_chung.js  thư viện dùng chung của 2 trang (ô /*@@VBDC@@*/)
+nguon/thu_ky.js             phần 10 – Phòng Thư ký (ô /*@@THUKY@@*/ trong dieu_hanh.src.html)
 nguon/ban_do_99_xa.json     bản đồ 99 xã, phường (tinhthanhpho.com, CC BY 4.0)
 dong_goi.py                 đóng gói ra index.html, van-ban-den.html
 thu-vien/                   danh sách thư viện (package.json, package-lock.json)
@@ -45,6 +46,7 @@ cau_hinh.json, van-ban-den.mahoa.json, tin-tuc.mahoa.json, khoa_don_vi.json, don
 
 ## Phân quyền (mật khẩu)
 - Mục **🏛 Văn phòng** (trang Văn bản đến) chỉ mở bằng mật khẩu quản trị. Tên cán bộ Văn phòng, bảng phân công, số liệu giao việc **không đưa vào kho**: chỉ ở máy quản trị và Google Sheet (VP_PhanCong, VP_TheoDoi).
+- Mục **10. Thư ký** chỉ hiện sau khi đăng nhập quản trị (`laThuKy`); mật khẩu xem, đơn vị, bản chia sẻ không thấy; khóa quản trị thì xóa kết quả (`tkyDon`). Chạy theo quy tắc ngay trên máy, **không gọi AI, không gửi gì ra ngoài** (người dùng chưa duyệt dùng AI). Thêm mảng thư ký = 1 dòng trong `TKY_DS`; thêm mục báo cáo đột xuất = 1 dòng trong `TKY_MUC`. Sổ yêu cầu lưu trên máy, đã khóa (`TKY_KEY` trong `KHO_DS`).
 - **Mật khẩu xem** = lãnh đạo (toàn bộ). **Mật khẩu đơn vị** (21 đơn vị, `VBDC.DS_DON_VI`) = chỉ dữ liệu đơn vị mình; không chỉ đạo, phân công, nhập, cài đặt. **Mật khẩu quản trị** = nhập, cài đặt, xuất.
 - Dữ liệu đơn vị khóa bằng khóa riêng = HMAC-SHA256(mã gốc, "bao-cao-don-vi|<MÃ>"); mã gốc ở secret `MA_GOC_DON_VI`, máy quản trị, `cau_hinh.json` (đã khóa). Không bao giờ đưa số liệu đơn vị khác vào gói của một đơn vị (chỉ giá trị của mình + thứ hạng, số đơn vị).
 - Nhật ký đăng nhập, sử dụng: trang NhatKy qua Apps Script (`MA_NHAT_KY` chỉ ghi được nhật ký).
