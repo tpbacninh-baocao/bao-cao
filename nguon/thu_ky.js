@@ -95,7 +95,7 @@ function tkyHop(C){
   const r=tkyMoi('hop'), ds=C.hop.filter(h=>h.sap&&h.ngay<=(C.den>addDays(C.hom,7)?C.den:addDays(C.hom,7))&&!(h.ngay===C.hom&&phutToi(h)!=null&&phutToi(h)<-180)); if(!C.hop.length&&!VBD.full&&!TIN.full){ r.trong=CO_VBD?'Đang tải lịch họp…':'Chỉ có khi mở app qua trang web.'; return r; }
   r.ngay=C.hom; const hom=ds.filter(h=>h.c===0), mai=ds.filter(h=>h.c===1), chua=ds.filter(h=>!h.daPC); const nh=h=>`${h.gio?h.gio+' ':''}${VBDC.thu(h.ngay)} ${VBDC.dm(h.ngay)}`;
   for(const h of ds){ const gan=h.c<=1, khi=h.c===0||(!h.daPC&&h.c<=2)?'hom':h.ngay<=C.den?'tuan':'sau'; const dv=h.pc.dv?tenDVChon(maDVChung(h.pc.dv)||h.pc.dv):(h.dvDuKien?h.dvDuKien+' (dự kiến)':'');
-    tkyThemViec(r,{khi, gap:gan&&!h.daPC, khan:gan&&!h.daPC?'Chưa phân công':'', nd:`Họp ${esc(nh(h))}${h.dd?' tại '+esc(tkyNgan(h.dd,80)):''}: ${esc(tkyNgan(h.noiDung||h.so,160))}`, lam:!h.daPC?'Trình phân công lãnh đạo dự, đơn vị chuẩn bị':gan?`Kiểm tra tài liệu, nhắc thành phần dự${(h.pc.ld||[]).length?' ('+esc(h.pc.ld.join(', '))+')':''}`:'Theo dõi đơn vị chuẩn bị nội dung',
+    tkyThemViec(r,{khi, gap:gan&&!h.daPC, khan:gan&&!h.daPC?'Chưa phân công':'', nd:`Họp ${esc(nh(h))}${h.dd?(/^theo /i.test(h.dd)?', địa điểm ':' tại ')+esc(tkyNgan(/^theo /i.test(h.dd)?h.dd.charAt(0).toLowerCase()+h.dd.slice(1):h.dd,80)):''}: ${esc(tkyNgan(h.noiDung||h.so,160))}`, lam:!h.daPC?'Trình phân công lãnh đạo dự, đơn vị chuẩn bị':gan?`Kiểm tra tài liệu, nhắc thành phần dự${(h.pc.ld||[]).length?' ('+esc(h.pc.ld.join(', '))+')':''}`:'Theo dõi đơn vị chuẩn bị nội dung',
       dv:esc(dv||'Văn phòng'), mas:[maDVChung(h.pc.dv||h.dvDuKien||'')], han:h.ngay, gio:h.gio||'', goc:esc([h.so,h.noiMoi].filter(Boolean).join(' – ')), hop:h.id, k:h.soDen||'', ngayVB:h.ngayVB||null, diem:95-h.c*5, b0:h.daPC?'lam':'nhan', moc:[['Ngày văn bản',h.ngayVB],['Ngày họp',h.ngay]]}); }
   if(chua.length) r.quyet.push(`Phân công lãnh đạo dự, đơn vị chuẩn bị cho <b>${chua.length} cuộc họp</b>: ${tkyLiet(chua,h=>`${esc(nh(h))} (${esc(tkyNgan(h.noiDung||h.so,60))})`,4,'cuộc họp')}.`);
   if(hom.length||mai.length) r.dx.push(`Trước giờ họp: chốt thành phần dự, tài liệu, ý kiến phát biểu cho ${hom.length+mai.length} cuộc họp hôm nay và ngày mai.`);
@@ -509,31 +509,31 @@ function tkyManPhai(r){
   const ds=tkyLocViec(r,TKY.buoc), v=tkyTim(TKY.sel), i=v?ds.indexOf(v):-1;
   if(!v) return '<div class="h"><b>THÔNG TIN VIỆC</b></div><p class="k">Chọn một việc trên màn hình bên trái.</p>';
   return `<div class="h"><b>THÔNG TIN VIỆC</b><button data-tky="lk" data-d="-1" aria-label="Việc trước"${i>0?'':' disabled'}>◀</button><small>${i<0?'–':i+1}/${ds.length}</small><button data-tky="lk" data-d="1" aria-label="Việc sau"${i<ds.length-1?'':' disabled'}>▶</button></div>
-    <div class="t">${v.khan?`<u>${esc(v.khan)}</u> `:''}${v.nd}</div>
+    <div class="g"><div class="t">${v.khan?`<u>${esc(v.khan)}</u> `:''}${v.nd}</div>
     <div class="m">${[v.dv&&`<span>🏢 ${v.dv}</span>`,v.goc&&`<span>📄 ${v.goc}</span>`,v.han&&`<span>⏰ ${v.gio?esc(v.gio)+' ':''}${fmtDate(v.han)}</span>`].filter(Boolean).join('')}</div>
-    ${tkyBuocHTML(v)}<div class="n">${tkyNutViec(v,true)}</div>`;
+    ${tkyBuocHTML(v)}</div><div class="n">${tkyNutViec(v,true)}</div>`;
 }
 /* Vẽ lại riêng hai màn hình, giữ chỗ đang cuộn */
 function tkyVeMan(){ const r=TKY.r, a=$('#tkpM1'), b=$('#tkpM2'); if(!r||!a||!b) return; const y=$('.ds',a)?.scrollTop||0; a.firstElementChild.innerHTML=tkyManTrai(r); b.firstElementChild.innerHTML=tkyManPhai(r); $('.ds',a).scrollTop=y; }
 function tkyMoHinh(r){
   if(!tkyTim(TKY.sel)) TKY.sel=(tkyLocViec(r,TKY.buoc)[0]||r.viec[0]||{}).id||null;
   const ng=(ma,ten,mau,viec,tt,noi)=>{ const g=viec.filter(v=>v.gap).length, n=viec.length; return `<button class="tkp-ng ${tt}" data-tky="mo" data-ma="${ma}" style="--mc:${mau};${tkyViTri(ma)}" aria-label="${ma==='chinh'?'Thư ký chính':'Thư ký '+tkyTen(ma)}: ${n} việc"><span class="ten"><i></i>${ten}${n?`<b class="${g?'gap':''}">${n}</b>`:''}</span><span class="noi">${noi}</span></button>`; };
-  const man=k=>{ const m=TKP[k]||[0,0,50,30]; return `left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%`; }, tl=TKP.cr||[1880,1326], th=TKP.ch||[960,1351];
+  const man=k=>{ const m=TKP[k]||[0,0,50,30]; return `left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%`; }, tl=TKP.cr||[1880,1098], th=TKP.ch||[960,1420];
   return `<div class="tkp-khung"><div class="tkp" style="--tl:${tl[0]}/${tl[1]};--tn:${(tl[0]/tl[1]).toFixed(4)};--th:${th[0]}/${th[1]}">
-    <div class="tkp-dau"><small>THUẾ THÀNH PHỐ BẮC NINH</small><h2>Phòng Thư ký</h2><p>${VBDC.thu(r.C.hom)}, ${fmtDate(r.C.hom)}<br>${TKY_DS.length} thư ký · tổng hợp lúc <span id="tkyGio">${tkyGio(r)}</span></p></div>
-    <div class="tkp-nut"><button class="btn primary" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button><button class="btn" data-tky="toi" data-tab="C">⚡ Yêu cầu đột xuất</button><button class="btn" data-tky="kieu" data-v="ds">☰ Xem dạng danh sách</button></div>
-    <div class="tkp-man m1" id="tkpM1" style="${man('man1')}"><div>${tkyManTrai(r)}</div></div><div class="tkp-man m2" id="tkpM2" style="${man('man2')}"><div>${tkyManPhai(r)}</div></div>
-    <div class="tkp-phong"><div class="tkp-anh"></div>${ng('chinh','Thư ký chính','#1d4ed8',r.so.viec,r.L.gap.length?'bad':'good',r.nam[0])}${TKY_DS.map(x=>{ const R=r.R[x.ma]; return ng(x.ma,x.gon,x.mau,R.viec,R.trong?'na':R.tt,R.trong||R.chot); }).join('')}<button class="tkp-khay" data-tky="bang" style="${tkyViTri('nhan')}" aria-label="Bảng luồng việc"><span class="ten">📨 Luồng việc</span></button></div>
+    <div class="tkp-tren"><div class="tkp-dau"><h2>Phòng Thư ký</h2><p>${VBDC.thu(r.C.hom)}, ${fmtDate(r.C.hom)} · ${TKY_DS.length} thư ký tổng hợp lúc <span id="tkyGio">${tkyGio(r)}</span></p></div>
+    <div class="tkp-nut"><button class="btn primary" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button><button class="btn" data-tky="toi" data-tab="C">⚡ Yêu cầu đột xuất</button><button class="btn" data-tky="kieu" data-v="ds">☰ Xem dạng danh sách</button></div></div>
+    <div class="tkp-san"><div class="tkp-man m1" id="tkpM1" style="${man('man1')}"><div>${tkyManTrai(r)}</div></div><div class="tkp-man m2" id="tkpM2" style="${man('man2')}"><div>${tkyManPhai(r)}</div></div>
+    <div class="tkp-phong"><div class="tkp-anh"></div>${ng('chinh','Thư ký chính','#1d4ed8',r.so.viec,r.L.gap.length?'bad':'good',r.nam[0])}${TKY_DS.map(x=>{ const R=r.R[x.ma]; return ng(x.ma,x.gon,x.mau,R.viec,R.trong?'na':R.tt,R.trong||R.chot); }).join('')}</div></div>
   </div></div>`;
 }
 /* Phong bì bay từ bàn này sang bàn khác khi luân chuyển việc */
 function tkyBay(tu,den,nhe){
-  const ph=$('#p-tk .tkp-phong'), a=ph&&$(tu==='nhan'?'.tkp-khay':`[data-ma="${tu}"]`,ph), b=ph&&$(den==='nhan'?'.tkp-khay':`[data-ma="${den}"]`,ph); if(!a||!b||a===b||!ph.animate||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const g=ph.getBoundingClientRect(), t=e=>{ const q=e.getBoundingClientRect(); return [q.left-g.left+q.width/2,q.top-g.top+q.height*.35]; }, [x0,y0]=t(a), [x1,y1]=t(b); if(!a.offsetWidth||!b.offsetWidth) return;
+  const ph=$('#p-tk .tkp-phong'), tim=ma=>ma==='nhan'?$('#tkpM1'):$(`[data-ma="${ma}"]`,ph), a=ph&&tim(tu), b=ph&&tim(den); if(!a||!b||a===b||!ph.animate||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g=ph.getBoundingClientRect(), t=e=>{ const q=e.getBoundingClientRect(); return [q.left-g.left+q.width/2,q.top-g.top+q.height*(e.id?.8:.35)]; }, [x0,y0]=t(a), [x1,y1]=t(b); if(!a.offsetWidth||!b.offsetWidth) return;
   const e=document.createElement('span'); e.className='tkp-thu'+(nhe?' nhe':''); e.textContent='✉️'; ph.appendChild(e); const cao=Math.min(90,Math.hypot(x1-x0,y1-y0)*.3), kf=[]; for(let i=0;i<=12;i++){ const k=i/12; kf.push({transform:`translate(${x0+(x1-x0)*k}px,${y0+(y1-y0)*k-Math.sin(Math.PI*k)*cao}px) translate(-50%,-50%) scale(${.7+Math.sin(Math.PI*k)*.6})`,opacity:i===0||i===12?0:1}); }
   e.animate(kf,{duration:nhe?2600:1500,easing:'ease-in-out'}).onfinish=()=>{ e.remove(); if(!nhe&&b.isConnected){ b.classList.add('nhan'); setTimeout(()=>b.classList.remove('nhan'),900); } };
 }
-/* Nhịp luân chuyển nền: việc mới từ khay về thư ký, việc chờ duyệt lên Thư ký chính */
+/* Nhịp luân chuyển nền: việc mới từ màn hình Luồng việc về thư ký, việc chờ duyệt lên Thư ký chính */
 function tkyNhip(){ const r=TKY.r; if(!r||TKY.tab!=='A'||TKY.kieu!=='mh'||TKY.mo||document.visibilityState!=='visible'||!$('#p-tk .tkp-phong')?.offsetWidth) return; const ds=r.viec.filter(v=>v.tk!=='chinh'&&(v.b==='nhan'||v.b==='duyet')); if(!ds.length) return; const v=ds[Math.floor(Math.random()*ds.length)]; v.b==='nhan'?tkyBay('nhan',v.tk,true):tkyBay(v.tk,'chinh',true); }
 
 function tkyVePhong(r){

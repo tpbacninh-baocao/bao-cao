@@ -164,89 +164,87 @@ def dat(M, ma, x, y, huong):
 NG = {'vb': dict(ao='#64748b', nu=1), 'hop': dict(ao='#0284c7'), 'cdao': dict(ao='#7c3aed', kinh=True), 'tt': dict(ao='#0e7490', nu=1, toc='#5a3420'),
       'ns': dict(ao='#16a34a', cavat='#0f3d24', vest=True), 'xa': dict(ao='#0d9488', nu=2), 'cd': dict(ao='#8b5cf6', nu=1, toc='#2a1a14'), 'hl': dict(ao='#2563eb', toc='#4b2e1e'),
       'ktn': dict(ao='#0891b2', kinh=True), 'ktc': dict(ao='#d97706', nu=1), 'no': dict(ao='#e11d48', cavat='#3b0a16', vest=True), 'dv': dict(ao='#4f46e5', nu=2, toc='#3a2318'), 'pb': dict(ao='#b45309', kinh=True, toc='#6b7280')}
-def cum(cx, cy, a, b, kieu=0):
-    """Một cụm: a ngồi phía trong (thấy mặt), b ngồi phía ngoài."""
-    M = Matrix.Translation((cx, cy, 0)) @ Rz(90)       # +X cục bộ → +Y phòng
-    ban(M)
-    man_hinh(M @ Matrix.Translation((-.08, .42, .75)) @ Rz(-6), kieu % 2); man_hinh(M @ Matrix.Translation((-.08, -.24, .75)) @ Rz(8), (kieu+1) % 2)
-    hop((.3, .06, .757), (.15, .42, .018), vl('#2b2f37', .5), .006, M); cau((.3, -.28, .765), (.05, .032, .02), DEN, M)
-    # máy tính xách tay của người phía trong
-    hop((-.33, .1, .757), (.24, .36, .016), XAM, .005, M); hop((-.215, .1, .86), (.014, .36, .23), XAM, .005, M, Ry(14))
-    chau_cay(-.32, .92, .745, .78, kieu % 3, M); giay(.3, -.8, .745, M, 6, g=8); hop((-.3, -.82, .80), (.26, .3, .1), vl(NG[a]['ao'], .5), .012, M); giay(-.3, -.82, .85, M, 3, g=-6)
-    tru((.33, .52, .79), .038, .034, .09, vl(NG[b or a]['ao'], .4), M, .006)
-    T = dat(M, a, -.98, .1, 8); ghe(T @ Matrix.Translation((-.08, 0, 0))); nguoi(T, **NG[a])
-    if b: T = dat(M, b, 1.0, .02, 180+34); ghe(T @ Matrix.Translation((-.08, 0, 0))); nguoi(T, tay=((.46, .8), (.5, .8)), **NG[b])
+MAU_TK = {k: v['ao'] for k, v in NG.items()}
+def ban_don(x, y, ma, kieu=0, xoay=0):
+    """Bàn một người, ngồi sau bàn, quay mặt ra phía người xem. +X cục bộ = ra ngoài, +Y = sang phải."""
+    M = Matrix.Translation((x, y, 0)) @ Rz(-90+xoay); mau = vl(MAU_TK[ma], .5)
+    hop((.66, 0, .72), (.80, 1.58, .055), TRANG, .02, M); hop((.99, 0, .37), (.05, 1.5, .66), vl('#e9ecf1', .42), .012, M); hop((1.018, 0, .45), (.012, 1.5, .1), mau, .004, M)
+    for s_ in (1, -1): hop((.62, s_*.755, .36), (.72, .045, .68), TRANG, .01, M)
+    d = 1 if kieu % 2 else -1
+    if kieu % 3 == 1:                                            # màn hình rời đặt lệch một bên, quay lưng ra ngoài
+        N = M @ Matrix.Translation((.72, d*.5, .745)) @ Rz(180-d*32); man_hinh(N, kieu % 2); cau((-.022, 0, .32), (.004, .035, .035), mau, N)
+        hop((.5, -d*.03, .757), (.15, .42, .018), vl('#2b2f37', .5), .006, M)
+        hop((.74, -d*.52, .80), (.3, .26, .1), mau, .012, M); giay(.74, -d*.52, .85, M, 4, g=4)
+    else:                                                        # máy tính xách tay nắp cùng màu áo
+        hop((.56, 0, .757), (.24, .38, .016), XAM, .005, M); hop((.70, 0, .86), (.014, .38, .24), mau, .006, M, Ry(14)); cau((.713, 0, .865), (.004, .03, .03), vl('#ffffff', .4), M, xoay=Ry(14))
+        giay(.72, d*.5, .745, M, 7, g=6*d); (chau_cay(.78, -d*.6, .745, .62, kieu % 3, M) if kieu % 3 == 0 else tru((.68, -d*.45, .79), .038, .034, .09, mau, M, .006))
+        if kieu % 3 == 2: hop((.78, -d*.62, .82), (.2, .06, .14), mau, .008, M); hop((.78, -d*.69, .815), (.2, .05, .13), XAM, .008, M)
+    T = M @ Rz((kieu*37 % 17)-8); p = M.translation; NHAN[ma+'.dau'] = Vector((p.x, p.y, 1.66)); NHAN[ma+'.than'] = Vector((p.x, p.y, .95)); NHAN[ma+'.chan'] = Vector((p.x, p.y, 0))
+    ghe(T @ Matrix.Translation((-.08, 0, 0)), '#aeb8c6'); nguoi(T, tay=((.46, .78), (.46, .78)), **NG[ma])
 def ban_chinh(cx, cy):
-    M = Matrix.Translation((cx, cy, 0)) @ Rz(45); g = vl('#5b3a26', .35)
-    hop((0, 0, .74), (1.0, 2.3, .07), g, .025, M); hop((.36, 0, .37), (.06, 2.1, .7), vl('#6d472f', .4), .015, M); hop((.396, 0, .42), (.012, 1.5, .4), vl('#d9b36c', .3, 0, .5), .005, M)
-    [hop((-.05, s*1.0, .36), (.8, .1, .7), g, .015, M) for s in (1, -1)]
-    hop((-.02, .42, .785), (.24, .36, .016), XAM, .005, M); hop((.1, .42, .89), (.014, .36, .23), XAM, .005, M, Ry(12)); giay(.12, -.5, .775, M, 9, g=10); giay(.12, -.88, .775, M, 5, '#dbeafe', g=-6)
-    chau_cay(.05, .95, .775, .75, 0, M); hop((.3, -.02, .81), (.03, .5, .075), vl('#d9b36c', .3, 0, .6), .008, M)
-    T = dat(M, 'chinh', -.85, 0, 0); ghe(T @ Matrix.Translation((-.08, 0, 0)), '#4a2c1c'); nguoi(T, ao='#1e3a8a', cavat='#dc2626', vest=True, tay=((.5, .8), (.5, .8)))
+    M = Matrix.Translation((cx, cy, 0)) @ Rz(-90); g = vl('#5b3a26', .35)
+    hop((.72, 0, .76), (1.0, 2.5, .07), g, .025, M); hop((1.1, 0, .38), (.06, 2.34, .72), vl('#6d472f', .4), .015, M); hop((1.136, 0, .42), (.012, 1.5, .36), vl('#d9b36c', .3, 0, .5), .005, M)
+    [hop((.68, s_*1.12, .37), (.8, .1, .72), g, .015, M) for s_ in (1, -1)]
+    hop((.72, .62, .805), (.24, .36, .016), XAM, .005, M); hop((.86, .62, .91), (.014, .36, .23), XAM, .005, M, Ry(12)); giay(.8, -.5, .795, M, 9, g=10); giay(.8, -.86, .795, M, 5, '#dbeafe', g=-6)
+    chau_cay(.8, 1.02, .795, .7, 0, M); hop((1.0, 0, .83), (.03, .56, .075), vl('#d9b36c', .3, 0, .6), .008, M)
+    p = M.translation; NHAN['chinh.dau'] = Vector((p.x, p.y, 1.66)); NHAN['chinh.than'] = Vector((p.x, p.y, .95)); NHAN['chinh.chan'] = Vector((p.x, p.y, 0))
+    ghe(M @ Matrix.Translation((-.08, 0, 0)), '#4a2c1c'); nguoi(M, ao='#1e3a8a', cavat='#dc2626', vest=True, tay=((.5, .8), (.5, .8)))
+def tam(ds, z0, z1, m):
+    """Khối đứng từ một đa giác mặt bằng."""
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((a, b, z0)) for a, b in ds]); r = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(0, 0, z1-z0), verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('p'); bm.to_mesh(me); bm.free(); return _obj('p', me, m)
 
-# ---------- bố cục ----------
-O = 3.42                                   # cỡ một ô
-def o_(i, j): return ((i+.5)*O, (j+.5)*O)
-S = 3*O
+# ---------- bố cục: tường và hai màn hình ở chính diện, các hàng bàn quay ra phía người xem ----------
+SIN = .42; E = math.asin(SIN); COS = math.cos(E)
 if KIEU == 'rong':
-    hop((S/2, S/2, -.09), (S, S, .18), vl_go(), .012)
-    hop((S/2, S/2, -.3), (60, 60, .2), vl('#20242e', .75), 0)
+    W, SAU, LOE, CAO = 14.4, 7.0, .5, 6.2                        # rộng, sâu, độ xòe tường bên, cao
+    tam([(-W/2, 0), (W/2, 0), (W/2+LOE, -SAU), (-W/2-LOE, -SAU)], -.2, 0, vl_go()); hop((0, 0, -.4), (80, 80, .2), vl('#20242e', .75), 0)
     LO = bpy.data.materials.new('lo'); LO.use_nodes = True; _n = LO.node_tree; _h = _n.nodes.new('ShaderNodeHoldout'); _n.links.new(_h.outputs[0], _n.nodes['Material Output'].inputs[0])     # chỗ màn hình để trống (trong suốt) cho nội dung thật
-    CAO = 5.0; tg = vl('#aab1bd', .8)
-    hop((S/2, -.12, CAO/2-.18), (S+.24, .24, CAO+.36), tg, .01); hop((-.12, S/2, CAO/2-.18), (.24, S+.24, CAO+.36), tg, .01)
-    dm = vl('#12151c', .6); hop((S/2, -.12, CAO+.06), (S+.3, .3, .12), dm, .02); hop((-.12, S/2, CAO+.06), (.3, S+.3, .12), dm, .02)
-    # hai màn hình lớn
-    MX0, MX1, MZ0, MZ1 = .3, S-1.36, 1.42, CAO-.2
-    for tr in (0, 1):
-        c, d = (MX0+MX1)/2, MX1-MX0; v = lambda a, y, z: (a, y, z) if tr == 0 else (y, a, z); s = lambda a, y, z: (a, y, z) if tr == 0 else (y, a, z)
-        hop(v(c, .05, (MZ0+MZ1)/2), s(d+.16, .1, MZ1-MZ0+.16), vl('#0b0d12', .3), .045); hop(v(c, .105, (MZ0+MZ1)/2), s(d, .01, MZ1-MZ0), LO, 0)
-        for t, a, z in (('tl', MX1 if tr == 0 else MX0, MZ1), ('tr', MX0 if tr == 0 else MX1, MZ1), ('bl', MX1 if tr == 0 else MX0, MZ0), ('br', MX0 if tr == 0 else MX1, MZ0)): NHAN[('man1.' if tr == 0 else 'man2.')+t] = Vector(v(a, .112, z))
-        # tranh ở đầu tường
-        t0 = S-.6; hop(v(t0, .03, 2.75), s(.86, .06, 1.5), vl('#f7f3ea', .6), .012); hop(v(t0, .064, 2.9), s(.7, .006, .5), vl('#e2703a' if tr == 0 else '#eab308', .6), .002); cau(v(t0, .066, 2.52), s(.24, .012, .24), vl('#1d3557' if tr == 0 else '#0f766e', .6)); cau(v(t0+.12, .072, 2.92), s(.13, .012, .13), vl('#f4d35e' if tr == 0 else '#b91c1c', .6))
-    # đèn rọi
-    for tr in (0, 1):
-        for a in (1.9, 5.0, 8.1):
-            v = (a, .72, 0) if tr == 0 else (.72, a, 0); T = Matrix.Translation(v); tru((0, 0, CAO+.70), .012, .012, .5, DEN, T); tru((0, 0, CAO+.38), .12, .065, .24, DEN, T, .01); tru((0, 0, CAO+.262), .095, .095, .012, vl('#fff6dd', .4, 9), T)
-            L = bpy.data.lights.new('s', 'SPOT'); L.energy = 150; L.spot_size = math.radians(78); L.spot_blend = .8; L.shadow_soft_size = .15; L.color = (1, .93, .82); q = bpy.data.objects.new('s', L); COL.objects.link(q); q.location = (v[0], v[1], CAO+.2)
-    ban_chinh(*o_(0, 0))
-    for (i, j), (a, b) in zip([(1, 0), (0, 1), (2, 0), (1, 1), (0, 2), (2, 1)], [('vb', 'hop'), ('cdao', 'tt'), ('ns', 'xa'), ('cd', 'hl'), ('ktn', 'ktc'), ('no', 'dv')]): cum(*o_(i, j), a, b, i*2+j)
-    cum(*o_(1, 2), 'pb', None, 1)
-    cay_to(.62, 3.05, .72); cay_to(3.05, .62, .72); cay_to(S-.42, .5, .74); cay_to(.5, S-.42, .74)
-    # góc tiếp nhận: khay việc đến
-    x, y = o_(2, 2); tru((x, y, .012), 1.25, 1.25, .024, vl('#24406e', .9), n=80); tru((x, y, .025), 1.12, 1.12, .012, vl('#33579a', .9), n=80); tru((x, y, .3), .06, .08, .56, XAM); tru((x, y, .6), .72, .72, .05, TRANG, bo=.02, n=80)
-    for k, mm in enumerate(('#dc2626', '#f59e0b', '#16a34a')): hop((x-.3+k*.3, y-.12+(k % 2)*.24, .66), (.25, .33, .07), vl(mm, .5), .012); giay(x-.3+k*.3, y-.12+(k % 2)*.24, .695, Matrix(), 4+k*2, g=5*k)
-    ghi('nhan', x, y, .95)
-    TAM = Vector((S/2, S/2, 0)); NUA = S*math.sqrt(2)/2
-    canh = NUA*2*1.05
+    tg = vl('#b9c0cc', .8); dm = vl('#12151c', .6); op = vl('#8a5f3f', .5)
+    hop((0, .12, CAO/2-.1), (W+.5, .24, CAO+.2), tg, .01); hop((0, .1, CAO+.05), (W+.56, .34, .12), dm, .02)
+    for s_ in (1, -1):
+        tam([(s_*W/2, .1), (s_*(W/2+.22), .1), (s_*(W/2+LOE+.22), -SAU), (s_*(W/2+LOE), -SAU)], -.2, CAO, tg); tam([(s_*(W/2-.01), .1), (s_*(W/2+.24), .1), (s_*(W/2+LOE+.24), -SAU-.02), (s_*(W/2+LOE-.01), -SAU-.02)], CAO, CAO+.1, dm)
+    hop((0, -.02, .7), (W, .05, 1.36), op, .004); [hop((-W/2+.3+i*.3, -.05, .7), (.012, .012, 1.36), vl('#6b452c', .6), 0) for i in range(47)]; hop((0, -.04, 1.4), (W, .09, .05), vl('#6b452c', .5), .01)
+    MZ0, MZ1, GIUA, NGOAI = 1.66, CAO-.26, .13, W/2-.22
+    for k, x0, x1 in (('man1.', -NGOAI, -GIUA), ('man2.', GIUA, NGOAI)):
+        c, d = (x0+x1)/2, x1-x0; hop((c, -.05, (MZ0+MZ1)/2), (d+.16, .1, MZ1-MZ0+.16), vl('#0b0d12', .3), .045); hop((c, -.105, (MZ0+MZ1)/2), (d, .01, MZ1-MZ0), LO, 0)
+        for t, a, z in (('tl', x0, MZ1), ('tr', x1, MZ1), ('bl', x0, MZ0), ('br', x1, MZ0)): NHAN[k+t] = Vector((a, -.112, z))
+    for a in (-5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4):
+        T = Matrix.Translation((a, -.55, 0)); tru((0, 0, CAO+.33), .11, .06, .2, DEN, T, .01); tru((0, 0, CAO+.23), .09, .09, .012, vl('#fff6dd', .4, 9), T)
+        if abs(a) in (5.4, 1.8): L = bpy.data.lights.new('s', 'SPOT'); L.energy = 110; L.spot_size = math.radians(86); L.spot_blend = .8; L.shadow_soft_size = .15; L.color = (1, .93, .82); q = bpy.data.objects.new('s', L); COL.objects.link(q); q.location = (a, -1.0, CAO+.1)
+    B, Y1, Y2 = 1.8, -1.35, -5.05
+    ban_chinh(0, Y1); thu = 0
+    for i, ma in enumerate(('vb', 'hop', 'cdao')): ban_don(-(1.55+B*(2.5-i)), Y1, ma, i, 4)
+    for i, ma in enumerate(('tt', 'dv', 'pb')): ban_don(1.55+B*(i+.5), Y1, ma, i+4, -4)
+    for i, ma in enumerate(('ns', 'xa', 'cd', 'ktn', 'hl', 'ktc', 'no')): ban_don((i-3)*B, Y2, ma, i+3)
+    # thảm giữa hai hàng, cây ở hai bên
+    hop((0, (Y1+Y2)/2-.35, .008), (9.6, 1.5, .016), vl('#24406e', .9), .006); hop((0, (Y1+Y2)/2-.35, .014), (9.3, 1.25, .016), vl('#33579a', .9), .006)
+    for s_ in (1, -1): cay_to(s_*(W/2+.02), -3.5, .58); cay_to(s_*(W/2-.02), -6.3, .72)
+    canh = W+2*LOE+.75; tren = (CAO+.46)*COS; duoi = -SAU*SIN-.42
 else:
-    cap = [('vb', 'hop'), ('cdao', 'tt'), ('ns', 'xa'), ('cd', 'hl'), ('ktn', 'ktc'), ('no', 'dv'), ('pb', None)]
-    vt = [(0, 0), (1, 0), (1, 1), (2, 1), (2, 2), (3, 2), (3, 3), (4, 3)]
-    n = 5; hop((n*O/2, n*O/2, -.09), (60, 60, .18), vl_go(), 0)
-    ban_chinh(*o_(0, 0))
-    for (i, j), (a, b) in zip(vt[1:], cap): cum(*o_(i, j), a, b, i*2+j)
-    a, b = o_(0, 0), o_(4, 3); TAM = Vector(((a[0]+b[0])/2, (a[1]+b[1])/2, 0)); canh = O*math.sqrt(2)*1.36
+    B, H, CX = 1.95, 3.95, 0
+    hop((0, 0, -.09), (60, 60, .18), vl_go(), 0); ban_chinh(0, 0)
+    for r_, hang in enumerate((('vb', None, 'hop'), ('cdao', 'tt', 'dv'), ('ns', 'xa', 'cd'), ('ktn', 'hl', 'ktc'), ('no', None, 'pb'))):
+        for c_, ma in enumerate(hang):
+            if ma: ban_don((c_-1)*(B+(.28 if r_ == 0 else 0)), -r_*H, ma, r_*3+c_, (1-c_)*4)
+    hop((0, -4*H-.3, .01), (1.5, 1.5, .02), vl('#33579a', .9), .006); cay_to(0, -4*H-.2, .66)
+    canh = 3*B+.45; tren = 2.32*COS; duoi = -(4*H+1.0)*SIN-.35
+TAM = Vector((0, -3.2, 0))
 
-# ---------- máy quay: chiếu trục đo ----------
-SIN = .34; E = math.asin(SIN); huong = Vector((math.cos(E)/math.sqrt(2), math.cos(E)/math.sqrt(2), math.sin(E)))
+# ---------- máy quay: chiếu song song, nhìn thẳng từ phía trước, chếch xuống ----------
+huong = Vector((0, -COS, SIN)); up = Vector((0, SIN, COS)); cao = tren-duoi
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; co = bpy.data.objects.new('c', cam); COL.objects.link(co); sc.camera = co
-if KIEU == 'rong':
-    tren = (CAO+.5)*math.cos(E); duoi = -S*math.sqrt(2)*SIN - .30*math.cos(E); giua = (tren+duoi)/2; cao = tren-duoi
-    goc = Vector((0, 0, 0)); up = Vector((-SIN/math.sqrt(2), -SIN/math.sqrt(2), math.cos(E)))
-    muc = goc + up*giua
-else:
-    muc = TAM.copy(); up = Vector((-SIN/math.sqrt(2), -SIN/math.sqrt(2), math.cos(E)))
-    d0, d1 = Vector((*o_(0, 0), 0)), Vector((*o_(4, 3), 0)); y0, y1 = d0.dot(up)+2.35, d1.dot(up)-1.15; phai = Vector((-1, 1, 0))/math.sqrt(2)
-    muc = phai*((d0.dot(phai)+Vector((*o_(1, 0), 0)).dot(phai))/2) + up*((y0+y1)/2); cao = y0-y1
-co.location = muc + huong*40; co.rotation_euler = huong.to_track_quat('Z', 'Y').to_euler(); cam.clip_end = 200
+co.location = up*((tren+duoi)/2) + huong*40; co.rotation_euler = huong.to_track_quat('Z', 'Y').to_euler(); cam.clip_end = 200
 sc.render.resolution_x = RONG; sc.render.resolution_y = round(RONG*cao/canh); cam.ortho_scale = max(canh, cao); sc.render.resolution_percentage = 100
 
 # ---------- ánh sáng ----------
 def den(vt, dich, co_, sang, mau=(1, 1, 1)):
     L = bpy.data.lights.new('a', 'AREA'); L.energy = sang; L.size = co_; L.color = mau; o = bpy.data.objects.new('a', L); COL.objects.link(o); o.location = vt; o.rotation_euler = (Vector(vt)-Vector(dich)).to_track_quat('Z', 'Y').to_euler()
-C = TAM
-if KIEU == 'rong': den((S/2, .5, 2.8), (S/2, 5, 0), 5, 130, (.86, .93, 1)); den((.5, S/2, 2.8), (5, S/2, 0), 5, 130, (.86, .93, 1))
-den((C.x+3.5, C.y-5.0, 11), C, 6, 900 if KIEU == 'rong' else 1500, (1, .95, .88)); den((C.x+7, C.y+8, 8), C, 9, 420 if KIEU == 'rong' else 800, (.82, .9, 1))
-if KIEU != 'rong': den((C.x-7, C.y-7, 11), (C.x-3, C.y-3, 0), 9, 900, (1, .97, .92)); den((C.x+9, C.y+5, 12), (C.x+5, C.y+3, 0), 9, 900, (1, .97, .92))
+if KIEU == 'rong':
+    den((-6, -12, 11), (-1, -3.5, 0), 6, 1300, (1, .95, .88)); den((8, -11, 9), (1, -3, 0), 8, 650, (.82, .9, 1))
+    for s_ in (1, -1): den((s_*3.5, -.5, 3.6), (s_*3.5, -4.5, 0), 4.5, 110, (.86, .93, 1))
+else:
+    for k in range(3): den((-5, -5-k*6.5, 9), (0, -1.5-k*6.5, 0), 6, 620, (1, .95, .88)); den((6, -3-k*6.5, 8), (0, -1.5-k*6.5, 0), 7, 330, (.82, .9, 1))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = hexc('#5b6b8c'); w.node_tree.nodes['Background'].inputs[1].default_value = .55
 
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = MAU; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5
