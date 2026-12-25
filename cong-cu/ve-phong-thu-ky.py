@@ -161,7 +161,8 @@ def dat(M, ma, x, y, huong):
     """Vị trí + hướng một người so với cụm bàn; ghi điểm mốc để gắn nhãn."""
     T = M @ Matrix.Translation((x, y, 0)) @ Rz(huong)
     p = T.translation; NHAN[ma+'.dau'] = Vector((p.x, p.y, 1.66)); NHAN[ma+'.chan'] = Vector((p.x, p.y, 0)); NHAN[ma+'.than'] = Vector((p.x, p.y, .95)); return T
-NG = {'vb': dict(ao='#64748b', nu=1), 'hop': dict(ao='#0284c7'), 'cdao': dict(ao='#7c3aed', kinh=True), 'tt': dict(ao='#0e7490', nu=1, toc='#5a3420'),
+NG = {'rieng': dict(ao='#a21caf', cavat='#3b0764', vest=True, kinh=True, toc='#2a1a14'),
+      'vb': dict(ao='#64748b', nu=1), 'hop': dict(ao='#0284c7'), 'cdao': dict(ao='#7c3aed', kinh=True), 'tt': dict(ao='#0e7490', nu=1, toc='#5a3420'),
       'ns': dict(ao='#16a34a', cavat='#0f3d24', vest=True), 'xa': dict(ao='#0d9488', nu=2), 'cd': dict(ao='#8b5cf6', nu=1, toc='#2a1a14'), 'hl': dict(ao='#2563eb', toc='#4b2e1e'),
       'ktn': dict(ao='#0891b2', kinh=True), 'ktc': dict(ao='#d97706', nu=1), 'no': dict(ao='#e11d48', cavat='#3b0a16', vest=True), 'dv': dict(ao='#4f46e5', nu=2, toc='#3a2318'), 'pb': dict(ao='#b45309', kinh=True, toc='#6b7280')}
 MAU_TK = {k: v['ao'] for k, v in NG.items()}
@@ -215,8 +216,8 @@ if KIEU == 'rong':
     B, Y1, Y2 = 1.8, -1.35, -5.05
     ban_chinh(0, Y1); thu = 0
     for i, ma in enumerate(('vb', 'hop', 'cdao')): ban_don(-(1.55+B*(2.5-i)), Y1, ma, i, 4)
-    for i, ma in enumerate(('tt', 'dv', 'pb')): ban_don(1.55+B*(i+.5), Y1, ma, i+4, -4)
-    for i, ma in enumerate(('ns', 'xa', 'cd', 'ktn', 'hl', 'ktc', 'no')): ban_don((i-3)*B, Y2, ma, i+3)
+    for i, ma in enumerate(('rieng', 'tt', 'pb')): ban_don(1.55+B*(i+.5), Y1, ma, i+4, -4)
+    for i, ma in enumerate(('ns', 'xa', 'cd', 'ktn', 'hl', 'ktc', 'no', 'dv')): ban_don((i-3.5)*1.74, Y2, ma, i+3)
     # thảm giữa hai hàng, cây ở hai bên
     hop((0, (Y1+Y2)/2-.35, .008), (9.6, 1.5, .016), vl('#24406e', .9), .006); hop((0, (Y1+Y2)/2-.35, .014), (9.3, 1.25, .016), vl('#33579a', .9), .006)
     for s_ in (1, -1): cay_to(s_*(W/2+.02), -3.5, .58); cay_to(s_*(W/2-.02), -6.3, .72)
@@ -224,10 +225,10 @@ if KIEU == 'rong':
 else:
     B, H, CX = 1.95, 3.95, 0
     hop((0, 0, -.09), (60, 60, .18), vl_go(), 0); ban_chinh(0, 0)
-    for r_, hang in enumerate((('vb', None, 'hop'), ('cdao', 'tt', 'dv'), ('ns', 'xa', 'cd'), ('ktn', 'hl', 'ktc'), ('no', None, 'pb'))):
+    for r_, hang in enumerate((('vb', None, 'hop'), ('cdao', 'rieng', 'tt'), ('ns', 'xa', 'cd'), ('ktn', 'hl', 'ktc'), ('no', 'dv', 'pb'))):
         for c_, ma in enumerate(hang):
             if ma: ban_don((c_-1)*(B+(.28 if r_ == 0 else 0)), -r_*H, ma, r_*3+c_, (1-c_)*4)
-    hop((0, -4*H-.3, .01), (1.5, 1.5, .02), vl('#33579a', .9), .006); cay_to(0, -4*H-.2, .66)
+    hop((0, -4*H-.3, .01), (1.5, 1.5, .02), vl('#33579a', .9), .006)
     canh = 3*B+.45; tren = 2.32*COS; duoi = -(4*H+1.0)*SIN-.35
 TAM = Vector((0, -3.2, 0))
 
