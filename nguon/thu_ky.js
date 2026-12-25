@@ -9,7 +9,8 @@
    ===================================================================== */
 PHAN.tk={so:10, ten:'Phòng Thư ký', mau:'--p1'};
 const TKY_KEY='dashboardDieuHanhBacNinh2026_thuky';      // sổ yêu cầu đột xuất (khóa trên máy, có trong KHO_DS)
-const TKY={r:null, tab:'A', loc:'hom', het:false, mo:null, cho:false, gon:true, bc:null, daThay:null,
+const TKY_LUONG_KEY='dashboardDieuHanhBacNinh2026_luongviec';      // bước xử lý, chuyển thư ký, ghi chú từng việc (khóa trên máy, có trong KHO_DS)
+const TKY={r:null, tab:'A', kieu:'mh', buoc:'tat', loctk:'', sel:null, lui:[], loc:'hom', het:false, mo:null, cho:false, gon:true, bc:null, daThay:null,
   f:{yc:'', ld:'', han:'', gap:false, dv:'', xa:[], muc:new Set(), tay:new Map(), bang:true, dx:true, pb:true}};
 const laThuKy=()=>!laDV()&&!CHIA_SE&&!!qtHash()&&daMoQT();
 const TKY_LA=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'];
@@ -22,7 +23,7 @@ const tkyChu=h=>{ const d=document.createElement('div'); d.innerHTML=String(h).r
 const tkyTach=s=>String(s||'').split(/\s*[;,\n]\s*/).map(x=>x.trim()).filter(Boolean);
 const tkyTenDV=id=>TEN_NGAN_DV[id]||TEN_DAY[id]||VBDC.tenKhoa(id,''), tkyDV=id=>esc(tkyTenDV(id));     // tên ngắn cho dễ đọc
 const tkyMoi=ma=>({ma, tt:'na', ngay:null, trong:'', chot:'', nhan:'', so:[], cau:[], viec:[], dx:[], quyet:[], pb:[], nong:[], db:[]});
-const tkyThemViec=(r,o)=>r.viec.push(Object.assign({tk:r.ma, khi:'dd', gap:false, khan:'', nd:'', lam:'', dv:'', mas:[], han:null, gio:'', goc:'', k:'', diem:0},o));
+const tkyThemViec=(r,o)=>r.viec.push(Object.assign({tk:r.ma, khi:'dd', gap:false, khan:'', nd:'', lam:'', dv:'', mas:[], han:null, gio:'', goc:'', k:'', diem:0, b0:'nhan', moc:[], nk:[]},o));
 const tkyTe=(...m)=>{ const T=['na','done','good','warn','bad']; return m.filter(Boolean).reduce((a,b)=>T.indexOf(b)>T.indexOf(a)?b:a,'na'); };
 const TKY_TT={bad:'Chậm nhiều',warn:'Cần chú ý',good:'Đúng tiến độ',done:'Đạt',na:'Chưa có số liệu'};
 
@@ -46,7 +47,7 @@ function tkyNguCanh(){
   const c=VBDC.cuoiTuan(hom), b=addDays(hom,3);
   Object.assign(C,{hom, mai:addDays(hom,1), den:c>b?c:b, cai:D().caiDat, vb:null});     // “trong tuần”: đến Chủ nhật, ít nhất 3 ngày tới
   if(VBD.full) C.vb=an('vb',()=>{ const G=VBDC.chuanBi(VBD.full,hom), DS=VBDC.gopTrung(G), viec=VBDC.dsViec(DS,hom), hop=VBDC.dsHop(DS); return {DS, viec, tk:VBDC.thongKeDV(viec,hop,hom), bt:VBDC.baoCaoSang(G,hom,{}), luc:VBD.full.cap_nhat_luc||null}; });
-  C.hop=an('hop',dsHop,[]); C.chidao=an('cdao',dsChiDao,[]); C.tin=an('tin',dsTin,[]); C.so=docJSON(TKY_KEY,[]);
+  C.hop=an('hop',dsHop,[]); C.chidao=an('cdao',dsChiDao,[]); C.tin=an('tin',dsTin,[]); C.so=docJSON(TKY_KEY,[]); C.luong=docJSON(TKY_LUONG_KEY,{});
   return C;
 }
 
@@ -67,7 +68,8 @@ function tkyVanBan(C){
     else if(t.khan&&!chua.includes(v)&&(t.han||(v.ngay_nhan||'')>=addDays(hom,-7))){ khi='sau'; lam=t.han?'Văn bản khẩn: ưu tiên xử lý sớm':'Văn bản khẩn, không nêu hạn: xin ý kiến lãnh đạo về hạn'; }
     else continue;
     if(t.khan) khan++;
-    tkyThemViec(r,{khi, gap:!!t.khan, khan:v.do_khan||'', nd:esc(t.nd), lam, dv:esc(dvTen(t)), mas:[t.ma], han:t.han, k:v.so_den||'', diem:t.diem,
+    tkyThemViec(r,{khi, gap:!!t.khan, khan:v.do_khan||'', nd:esc(t.nd), lam, dv:esc(dvTen(t)), mas:[t.ma], han:t.han, k:v.so_den||'', diem:t.diem, b0:khi==='hom'&&t.han!==hom?'duyet':t.xn?'lam':'nhan', ty:esc(v.trich_yeu||''),
+      moc:[['Ngày văn bản',v.ngay_van_ban],['Đến cơ quan thuế',v.ngay_nhan],['Hạn nội bộ, trình duyệt',t.nb],['Hạn hoàn thành',t.han]],
       goc:`${esc(VBDC.soKH(v))}${v.noi_gui?' – '+esc(v.noi_gui):''}`, ngayVB:v.ngay_van_ban||null, ngayDen:v.ngay_nhan||null}); }
   if(chua.length){ const kh=chua.some(v=>v._khan); tkyThemViec(r,{khi:'hom', gap:kh, khan:kh?'Có văn bản khẩn':'', nd:`Trình phân công <b>${chua.length}</b> văn bản chưa có đơn vị chủ trì: ${tkyLiet(chua,v=>esc(VBDC.soKH(v)),6,'văn bản')}`, lam:'Trình lãnh đạo phân công trong ngày', dv:'Văn phòng', diem:70});
     r.quyet.push(`Phân công đơn vị chủ trì cho <b>${chua.length} văn bản</b>: ${tkyLiet(chua,v=>`${esc(VBDC.soKH(v))} (${esc(tkyNgan(v.trich_yeu||'chưa có trích yếu',70))})`,4,'văn bản')}.`); }
@@ -84,6 +86,7 @@ function tkyVanBan(C){
   const tai=K.tk.filter(o=>o.ma!=='X:chua-phan'&&tkyDon3(o)>=5).sort((a,b)=>tkyDon3(b)-tkyDon3(a))[0]; if(tai) r.pb.push({lv:'warn',t:`<b>${esc(TEN_NGAN_DV[tai.ma]||tai.ten)}</b> dồn nhiều việc nhất mấy ngày tới (${tkyDon3(tai)} việc đến hạn): nên hỏi đơn vị việc nào có nguy cơ trễ, san bớt hoặc xin gia hạn sớm.`});
   const khHan=mo.filter(t=>t.khan&&!t.han&&(t.v.ngay_nhan||'')>=addDays(hom,-7)); if(khHan.length) r.pb.push({lv:'warn',t:`${khHan.length} nhiệm vụ khẩn không nêu hạn: ${tkyLiet(khHan,t=>esc(VBDC.soKH(t.v)),4,'văn bản')}. Cần chốt hạn để không bị bỏ sót.`});
   const soat=K.DS.filter(v=>v.can_ra_soat&&v._han&&v._han>=hom).length; if(soat) r.pb.push({lv:'info',t:`${soat} văn bản còn hạn được đánh dấu “cần rà soát”: đối chiếu tệp gốc trước khi báo cáo.`});
+  const cs=r.viec.filter(v=>v.k&&(C.luong[tkyMaViec(v)]||{}).b==='xong'); if(cs.length) r.pb.push({lv:'warn',t:`${cs.length} việc đã ghi xong ở Phòng Thư ký nhưng Sổ theo dõi chưa ghi hoàn thành: ${tkyLiet(cs,v=>v.goc.split(' – ')[0],4,'văn bản')}. Cần cập nhật Sổ.`});
   const cu=K.luc?(Date.now()-new Date(K.luc))/36e5:0; if(cu>30) r.pb.push({lv:'warn',t:`Sổ theo dõi cập nhật đã hơn ${Math.floor(cu)} giờ: có thể thiếu văn bản mới.`});
   return r;
 }
@@ -93,7 +96,7 @@ function tkyHop(C){
   r.ngay=C.hom; const hom=ds.filter(h=>h.c===0), mai=ds.filter(h=>h.c===1), chua=ds.filter(h=>!h.daPC); const nh=h=>`${h.gio?h.gio+' ':''}${VBDC.thu(h.ngay)} ${VBDC.dm(h.ngay)}`;
   for(const h of ds){ const gan=h.c<=1, khi=h.c===0||(!h.daPC&&h.c<=2)?'hom':h.ngay<=C.den?'tuan':'sau'; const dv=h.pc.dv?tenDVChon(maDVChung(h.pc.dv)||h.pc.dv):(h.dvDuKien?h.dvDuKien+' (dự kiến)':'');
     tkyThemViec(r,{khi, gap:gan&&!h.daPC, khan:gan&&!h.daPC?'Chưa phân công':'', nd:`Họp ${esc(nh(h))}${h.dd?' tại '+esc(tkyNgan(h.dd,80)):''}: ${esc(tkyNgan(h.noiDung||h.so,160))}`, lam:!h.daPC?'Trình phân công lãnh đạo dự, đơn vị chuẩn bị':gan?`Kiểm tra tài liệu, nhắc thành phần dự${(h.pc.ld||[]).length?' ('+esc(h.pc.ld.join(', '))+')':''}`:'Theo dõi đơn vị chuẩn bị nội dung',
-      dv:esc(dv||'Văn phòng'), mas:[maDVChung(h.pc.dv||h.dvDuKien||'')], han:h.ngay, gio:h.gio||'', goc:esc([h.so,h.noiMoi].filter(Boolean).join(' – ')), hop:h.id, k:h.soDen||'', ngayVB:h.ngayVB||null, diem:95-h.c*5}); }
+      dv:esc(dv||'Văn phòng'), mas:[maDVChung(h.pc.dv||h.dvDuKien||'')], han:h.ngay, gio:h.gio||'', goc:esc([h.so,h.noiMoi].filter(Boolean).join(' – ')), hop:h.id, k:h.soDen||'', ngayVB:h.ngayVB||null, diem:95-h.c*5, b0:h.daPC?'lam':'nhan', moc:[['Ngày văn bản',h.ngayVB],['Ngày họp',h.ngay]]}); }
   if(chua.length) r.quyet.push(`Phân công lãnh đạo dự, đơn vị chuẩn bị cho <b>${chua.length} cuộc họp</b>: ${tkyLiet(chua,h=>`${esc(nh(h))} (${esc(tkyNgan(h.noiDung||h.so,60))})`,4,'cuộc họp')}.`);
   if(hom.length||mai.length) r.dx.push(`Trước giờ họp: chốt thành phần dự, tài liệu, ý kiến phát biểu cho ${hom.length+mai.length} cuộc họp hôm nay và ngày mai.`);
   r.tt=chua.some(h=>h.c<=1)?'bad':ds.length?'warn':'good'; r.nhan=chua.some(h=>h.c<=1)?'Chưa phân công':ds.length?'Có lịch họp':'Không có họp';
@@ -112,7 +115,7 @@ function tkyChiDao(C){
   const ds=C.chidao.map(c=>{ const ct=tkyTach(c.ct), ht=tkyTach(c.ht); return Object.assign({},c,{_ct:ct, _han:ganNgay(c.han), _giao:ganNgay(String(c.luc||'').slice(0,10))||ganNgay(c.luc), _xong:ht.length>0&&ht.length>=ct.length, _ht:ht.length}); });
   const mo=ds.filter(c=>!c._xong&&!(c._han&&c._han<addDays(hom,-30))&&!(!c._han&&c._giao&&c._giao<addDays(hom,-60))), chuaNhan=mo.filter(c=>!c.tn&&!c.ht), qua=mo.filter(c=>c._han&&c._han<hom), nay=mo.filter(c=>c._han===hom);
   for(const c of mo){ const tre=c._han&&c._han<hom, cham=!c.tn&&!c.ht&&c._giao&&c._giao<VBDC.luiNgayLam(hom,1); const khi=tre||c._han===hom||cham?'hom':c._han&&c._han<=C.den?'tuan':'sau';
-    tkyThemViec(r,{khi, gap:!!(tre||c._han===hom), khan:tre?'Qua hạn':'', nd:`Chỉ đạo${c.ld?' của '+esc(String(c.ld).replace(/^đ\/c:?\s*/i,'').replace(/\s*-.*$/,'')):''}: ${esc(tkyNgan(c.nd||c.goc,170))}`, lam:tre?'Chưa thấy báo hoàn thành trên Sheet: xác minh, yêu cầu báo cáo':cham?'Đơn vị chưa tiếp nhận: nhắc tiếp nhận':c._han===hom?'Đến hạn hôm nay: yêu cầu báo cáo kết quả':'Theo dõi tiến độ', dv:esc(c.ct||''), mas:c._ct.map(maDVChung), han:c._han, goc:esc(tkyNgan(c.goc,90)), diem:tre?90:c._han===hom?88:40}); }
+    tkyThemViec(r,{khi, gap:!!(tre||c._han===hom), khan:tre?'Qua hạn':'', nd:`Chỉ đạo${c.ld?' của '+esc(String(c.ld).replace(/^đ\/c:?\s*/i,'').replace(/\s*-.*$/,'')):''}: ${esc(tkyNgan(c.nd||c.goc,170))}`, lam:tre?'Chưa thấy báo hoàn thành trên Sheet: xác minh, yêu cầu báo cáo':cham?'Đơn vị chưa tiếp nhận: nhắc tiếp nhận':c._han===hom?'Đến hạn hôm nay: yêu cầu báo cáo kết quả':'Theo dõi tiến độ', dv:esc(c.ct||''), mas:c._ct.map(maDVChung), han:c._han, goc:esc(tkyNgan(c.goc,90)), diem:tre?90:c._han===hom?88:40, b0:c.tn||c.ht?'lam':'nhan', moc:[['Ngày chỉ đạo',c._giao],['Hạn',c._han]]}); }
   r.ngay=hom; r.tt=qua.length||nay.length?'bad':mo.length?'warn':'good'; r.nhan=qua.length||nay.length?'Có việc đến hạn':mo.length?'Đang theo dõi':'Đã xong hết';
   r.so=[{ten:'Đang theo dõi',v:mo.length},{ten:'Đến hạn hôm nay',v:nay.length,m:nay.length?'warn':''},{ten:'Qua hạn, chưa báo xong',v:qua.length,m:qua.length?'bad':''},{ten:'Chưa tiếp nhận',v:chuaNhan.length,m:chuaNhan.length?'warn':''},{ten:'Đã hoàn thành',v:ds.filter(c=>c._xong).length,m:'good'}];
   r.chot=`${mo.length} chỉ đạo đang theo dõi; ${qua.length} qua hạn chưa báo xong, ${chuaNhan.length} chưa tiếp nhận.`; r.cau.push(`Chỉ đạo của lãnh đạo: đang theo dõi <b>${mo.length}</b>, trong đó ${nay.length} đến hạn hôm nay, <b>${qua.length}</b> qua hạn chưa báo hoàn thành, ${chuaNhan.length} chưa có đơn vị tiếp nhận.`);
@@ -279,21 +282,61 @@ function tkyPhanBien(C,R){
 
 /* ---------- Danh sách thư ký (thêm mảng mới: thêm 1 dòng ở đây) ---------- */
 const TKY_DS=[
-  {ma:'vb',  ten:'Văn bản, nhiệm vụ', icon:'📥', mau:'#475569', khoi:'dh', href:'van-ban-den.html', lam:tkyVanBan},
-  {ma:'hop', ten:'Lịch họp', icon:'🗓', mau:'#0284c7', khoi:'dh', hop:true, lam:tkyHop},
-  {ma:'cdao',ten:'Chỉ đạo của lãnh đạo', icon:'✍', mau:'#7c3aed', khoi:'dh', go:'tt', lam:tkyChiDao},
-  {ma:'tt',  ten:'Truyền thông', icon:'📰', mau:'#0e7490', khoi:'dh', go:'tt', lam:tkyTin},
-  {ma:'ns',  ten:'Thu ngân sách', icon:'💰', mau:'#16a34a', khoi:'nv', go:'ns', lam:tkyNS},
-  {ma:'xa',  ten:'99 xã, phường', icon:'🗺', mau:'#0d9488', khoi:'nv', go:'ns', tabns:'X', lam:tkyXa},
-  {ma:'cd',  ten:'Chiến dịch 03, 06', icon:'🧹', mau:'#8b5cf6', khoi:'nv', go:'cd', lam:tkyCD},
-  {ma:'hl',  ten:'Hài lòng NNT', icon:'😊', mau:'#2563eb', khoi:'nv', go:'hl', lam:tkyHL},
-  {ma:'ktn', ten:'Kiểm tra trụ sở NNT', icon:'🔎', mau:'#0891b2', khoi:'nv', go:'ktn', lam:C=>tkyKT(C,'ktn')},
-  {ma:'ktc', ten:'Kiểm tra trụ sở CQT', icon:'🗂', mau:'#d97706', khoi:'nv', go:'ktc', lam:C=>tkyKT(C,'ktc')},
-  {ma:'no',  ten:'Nợ thuế', icon:'📉', mau:'#e11d48', khoi:'nv', go:'no', lam:tkyNo},
-  {ma:'dv',  ten:'Thi đua đơn vị', icon:'🏛', mau:'#4f46e5', khoi:'nv', go:'dv', lam:tkyThiDua},
-  {ma:'pb',  ten:'Phản biện', icon:'⚖', mau:'#b45309', khoi:'pb', lam:tkyPhanBien},
+  {ma:'vb',  ten:'Văn bản, nhiệm vụ', gon:'Văn bản', icon:'📥', mau:'#475569', khoi:'dh', href:'van-ban-den.html', lam:tkyVanBan},
+  {ma:'hop', ten:'Lịch họp', gon:'Lịch họp', icon:'🗓', mau:'#0284c7', khoi:'dh', hop:true, lam:tkyHop},
+  {ma:'cdao',ten:'Chỉ đạo của lãnh đạo', gon:'Chỉ đạo', icon:'✍', mau:'#7c3aed', khoi:'dh', go:'tt', lam:tkyChiDao},
+  {ma:'tt',  ten:'Truyền thông', gon:'Truyền thông', icon:'📰', mau:'#0e7490', khoi:'dh', go:'tt', lam:tkyTin},
+  {ma:'ns',  ten:'Thu ngân sách', gon:'Thu NSNN', icon:'💰', mau:'#16a34a', khoi:'nv', go:'ns', lam:tkyNS},
+  {ma:'xa',  ten:'99 xã, phường', gon:'99 xã', icon:'🗺', mau:'#0d9488', khoi:'nv', go:'ns', tabns:'X', lam:tkyXa},
+  {ma:'cd',  ten:'Chiến dịch 03, 06', gon:'Chiến dịch', icon:'🧹', mau:'#8b5cf6', khoi:'nv', go:'cd', lam:tkyCD},
+  {ma:'hl',  ten:'Hài lòng NNT', gon:'Hài lòng', icon:'😊', mau:'#2563eb', khoi:'nv', go:'hl', lam:tkyHL},
+  {ma:'ktn', ten:'Kiểm tra trụ sở NNT', gon:'KT trụ sở NNT', icon:'🔎', mau:'#0891b2', khoi:'nv', go:'ktn', lam:C=>tkyKT(C,'ktn')},
+  {ma:'ktc', ten:'Kiểm tra trụ sở CQT', gon:'KT trụ sở CQT', icon:'🗂', mau:'#d97706', khoi:'nv', go:'ktc', lam:C=>tkyKT(C,'ktc')},
+  {ma:'no',  ten:'Nợ thuế', gon:'Nợ thuế', icon:'📉', mau:'#e11d48', khoi:'nv', go:'no', lam:tkyNo},
+  {ma:'dv',  ten:'Thi đua đơn vị', gon:'Thi đua', icon:'🏛', mau:'#4f46e5', khoi:'nv', go:'dv', lam:tkyThiDua},
+  {ma:'pb',  ten:'Phản biện', gon:'Phản biện', icon:'⚖', mau:'#b45309', khoi:'pb', lam:tkyPhanBien},
 ];
+const tkyTenTK=ma=>ma==='chinh'?'Thư ký chính':'Thư ký '+tkyTen(ma), tkyDS=ma=>TKY_DS.find(x=>x.ma===ma)||{icon:'👤',mau:'#1d4ed8'};
 const tkyTen=ma=>ma==='chinh'?'Thư ký chính':(TKY_DS.find(x=>x.ma===ma)||{}).ten||'';
+
+/* =====================================================================
+   LUỒNG CÔNG VIỆC: mỗi việc đi qua 4 bước; chuyển bước, chuyển thư ký, ghi chú lưu trên máy (đã khóa).
+   Bước ban đầu suy từ nguồn (đã phân công chưa, đến hạn trình duyệt chưa). Không thay cho Sổ theo dõi:
+   việc ghi “đã xong” ở đây mà sau 7 ngày nguồn vẫn còn thì hiện lại.
+   ===================================================================== */
+const TKY_BUOC=[{ma:'nhan',ten:'Mới, chờ phân công',gon:'Mới'},{ma:'lam',ten:'Đang xử lý',gon:'Đang xử lý'},{ma:'duyet',ten:'Chờ lãnh đạo duyệt',gon:'Chờ duyệt'},{ma:'xong',ten:'Đã xong',gon:'Đã xong'}];
+const tkyThu=b=>Math.max(0,TKY_BUOC.findIndex(x=>x.ma===b));
+const tkyBam32=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); };
+/* Mã cố định của một việc, để nhớ bước xử lý qua các lần tổng hợp. Việc đôn đốc: kỳ số liệu mới là việc mới. */
+function tkyMaViec(v){ const g=v.goc_tk||v.tk; if(v.yc) return 'yc-'+v.yc; if(v.hop) return 'hop-'+tkyBam32(String(v.hop)); const t=norm(tkyChu(v.nd)); return g+'-'+(['vb','cdao','tt'].includes(g)?tkyBam32((v.k||'')+'|'+t):tkyBam32(t.split(':')[0].replace(/\d+/g,'')+'|'+(v.mas.length===1?v.mas[0]:'')+'|'+norm(tkyChu(v.goc)))); }
+function tkyApLuong(C,R,so){
+  const kho=C.luong, dem={}, moc=addDays(C.hom,-7), tat=[...so.viec,...TKY_DS.flatMap(x=>R[x.ma].viec)];
+  for(const v of tat){ v.goc_tk=v.tk; let id=tkyMaViec(v); dem[id]=(dem[id]||0)+1; if(dem[id]>1) id+='-'+dem[id]; v.id=id; v.b=v.b0; const s=kho[id]; if(!s) continue;
+    v.nk=s.nk||[]; if(s.tk&&(s.tk==='chinh'||R[s.tk])) v.tk=s.tk;
+    if(s.b&&!(s.b==='xong'&&(s.ngay||'')<moc)&&!(s.b!=='xong'&&s.b0!==v.b0&&tkyThu(v.b0)>tkyThu(s.b))) v.b=s.b; }
+  const co=new Set(tat.map(v=>v.id)); so.viec=tat.filter(v=>v.tk==='chinh'&&v.b!=='xong'); for(const x of TKY_DS) R[x.ma].viec=tat.filter(v=>v.tk===x.ma&&v.b!=='xong');
+  return [...tat.filter(v=>v.b==='xong').map(v=>Object.assign(v,{ngayXong:(kho[v.id]||{}).ngay||C.hom})),
+    ...Object.entries(kho).filter(([id,s])=>!co.has(id)&&s.b==='xong'&&(s.ngay||'')>=moc&&s.anh).map(([id,s])=>Object.assign({mas:[],moc:[]},s.anh,{id,b:'xong',nk:s.nk||[],tk:s.tk||s.anh.tk,het:true,ngayXong:s.ngay}))].sort((a,b)=>a.ngayXong<b.ngayXong?1:-1);
+}
+const tkyTim=id=>TKY.r&&([...TKY.r.viec,...TKY.r.xong].find(v=>v.id===id)||null);
+/* Báo đã làm: chỉ giữ một dòng, không chắn nút bên dưới */
+const tkyBao=t=>{ $$('#toasts [data-tkb]').forEach(x=>x.remove()); toast(t,'ok'); const c=$('#toasts').lastElementChild; if(c) c.dataset.tkb=1; };
+/* Đổi bước (b), đổi thư ký (tk) hoặc thêm ghi chú (gc) cho một việc */
+function tkyDoi(id,o){
+  const v=tkyTim(id); if(!v) return false; const kho=docJSON(TKY_LUONG_KEY,{}), s=kho[id]||{}, nk=[], cu={b:v.b,tk:v.tk};
+  if(o.b&&o.b!==v.b){ nk.push(`${TKY_BUOC[tkyThu(v.b)].ten} → ${TKY_BUOC[tkyThu(o.b)].ten}`); Object.assign(s,{b:o.b,b0:v.b0||'nhan',ngay:homNayVN()}); }
+  if(o.tk&&o.tk!==v.tk){ nk.push(`Chuyển từ ${tkyTenTK(v.tk)} sang ${tkyTenTK(o.tk)}`); s.tk=o.tk; }
+  if(o.gc) nk.push('Ghi chú: '+tkyNgan(o.gc,500)); if(!nk.length) return false;
+  s.nk=[...nk.map(t=>({l:new Date().toISOString(),t})),...(s.nk||[])].slice(0,40); s.cap=homNayVN();
+  s.anh=Object.fromEntries(['nd','lam','dv','han','gio','goc','k','khan','gap','tk','goc_tk','ngayVB','ngayDen','moc','ty','yc','b0'].map(k=>[k,v[k]])); kho[id]=s;
+  const cat=addDays(homNayVN(),-60), giu=Object.entries(kho).filter(x=>(x[1].cap||'')>=cat).sort((a,b)=>a[1].cap<b[1].cap?1:-1).slice(0,400);
+  if(ghiJSON(TKY_LUONG_KEY,Object.fromEntries(giu))===false){ toast('Không lưu được trên máy này.','err'); return false; }
+  if(v.yc&&o.b){ const ds=docJSON(TKY_KEY,[]), y=ds.find(z=>z.id===v.yc); if(y){ y.xong=o.b==='xong'; if(y.xong) y.xongLuc=homNayVN(); tkyLuuSo(ds); } }
+  tkyCapNhat(); tkyVe(); if(o.b==='xong'&&v.k&&!v.het) tkyBao('✔ Đã xong. Nhớ ghi hoàn thành trên Sổ theo dõi.');
+  else if(o.b) tkyBao(`✔ Đã chuyển sang “${TKY_BUOC[tkyThu(o.b)].ten}”.`); else if(o.tk) tkyBao(`✔ Đã chuyển sang ${esc(tkyTenTK(o.tk))}.`);
+  tkyBay(cu.tk, o.tk||(o.b==='duyet'?'chinh':o.b==='xong'?'nhan':cu.tk)); return true;
+}
+function tkyQuenLuong(id){ const kho=docJSON(TKY_LUONG_KEY,{}); if(kho[id]){ delete kho[id]; ghiJSON(TKY_LUONG_KEY,kho); } }
 
 /* =====================================================================
    THƯ KÝ CHÍNH: gom kết quả của các thư ký, xếp ưu tiên, chọn điều lãnh đạo cần biết
@@ -302,7 +345,8 @@ const tkyTen=ma=>ma==='chinh'?'Thư ký chính':(TKY_DS.find(x=>x.ma===ma)||{}).
 function tkyXen(ds){ const d={}; return ds.map((x,i)=>{ d[x.tk]=(d[x.tk]||0)+1; return {x,i,v:d[x.tk]}; }).sort((a,b)=>a.v-b.v||a.i-b.i).map(o=>o.x); }
 function tkyTongHop(){
   const C=tkyNguCanh(), R={}; for(const x of TKY_DS){ try{ R[x.ma]=x.lam(C,R); }catch(e){ console.error('Thư ký',x.ma,e); R[x.ma]=Object.assign(tkyMoi(x.ma),{trong:'Lỗi khi tổng hợp mảng này.'}); } }
-  const so=tkyMoi('chinh'); C.so.filter(y=>!y.xong).forEach(y=>tkyThemViec(so,{khi:!y.han||y.han<=C.hom?'hom':y.han<=C.den?'tuan':'sau', gap:!!y.gap||(!!y.han&&y.han<=C.hom), khan:y.gap?'Yêu cầu gấp':'', nd:`Yêu cầu đột xuất${y.ld?' của '+esc(y.ld):''}: ${esc(tkyNgan(y.nd,200))}`, lam:y.han&&y.han<C.hom?'Đã qua hạn: báo cáo ngay':'Lập báo cáo nhanh, trình lãnh đạo', dv:'Thư ký', han:y.han||null, goc:'Sổ yêu cầu', yc:y.id, diem:99}));
+  const so=tkyMoi('chinh'); C.so.filter(y=>!y.xong).forEach(y=>tkyThemViec(so,{khi:!y.han||y.han<=C.hom?'hom':y.han<=C.den?'tuan':'sau', gap:!!y.gap||(!!y.han&&y.han<=C.hom), khan:y.gap?'Yêu cầu gấp':'', nd:`Yêu cầu đột xuất${y.ld?' của '+esc(y.ld):''}: ${esc(tkyNgan(y.nd,200))}`, lam:y.han&&y.han<C.hom?'Đã qua hạn: báo cáo ngay':'Lập báo cáo nhanh, trình lãnh đạo', dv:'Thư ký', han:y.han||null, goc:'Sổ yêu cầu', yc:y.id, diem:99, moc:[['Ngày ghi sổ',String(y.luc||'').slice(0,10)],['Hạn báo cáo',y.han]]}));
+  const xong=tkyApLuong(C,R,so);
   const uu=v=>({hom:300,tuan:200,sau:100,dd:50}[v.khi])+(v.gap?150:0)+(v.diem||0)/2, viec=[...so.viec,...TKY_DS.flatMap(x=>R[x.ma].viec)].map(v=>Object.assign(v,{uu:uu(v)})).sort((a,b)=>b.uu-a.uu||((a.han||'9')<(b.han||'9')?-1:1));
   const L={gap:viec.filter(v=>v.gap), hom:viec.filter(v=>v.khi==='hom'), tuan:viec.filter(v=>v.khi==='tuan'), dd:viec.filter(v=>v.khi==='dd'), sau:viec.filter(v=>v.khi==='sau'), tat:viec};
   const lay=(k,ds=TKY_DS)=>ds.flatMap(x=>R[x.ma][k].map(t=>({tk:x.ma,t:typeof t==='string'?t:t.t,lv:t.lv,uu:t.uu||0}))), muc={bad:0,warn:1,info:2};
@@ -313,9 +357,9 @@ function tkyTongHop(){
   const kq=[['Đúng tiến độ, đạt',tot],['Cần chú ý',can],['Chậm nhiều',cham],['Chưa có số liệu',chua]].filter(x=>x[1].length).map(([t,x])=>`<b>${t}:</b> ${x.join('; ')}`); if(kq.length) nam.push(kq.join('. ')+'.');
   if(nong.length) nam.push('<b>Điểm nóng:</b> '+nong.slice(0,3).map(x=>x.t.replace(/\.$/,'')).join('; ')+'.');
   if(quyet.length) nam.push(`Cần lãnh đạo quyết <b>${quyet.length}</b> nội dung.`);
-  return {C, R, viec, L, nong, quyet, dx, pb, db, nam, tot, can, cham, chua, luc:Date.now(), vbd:VBD.full, gia:!!(SAMPLE&&SAMPLE!==TT.st)};
+  return {C, R, so, viec, xong, L, nong, quyet, dx, pb, db, nam, tot, can, cham, chua, luc:Date.now(), vbd:VBD.full, gia:!!(SAMPLE&&SAMPLE!==TT.st)};
 }
-function tkyCapNhat(){ TKY.r=tkyTongHop(); const k=v=>v.yc||v.tk+'|'+(v.k||'')+'|'+v.nd, g=TKY.r.L.gap.filter(v=>v.tk!=='chinh'), moi=TKY.daThay?g.filter(v=>!TKY.daThay.has(k(v))):[];
+function tkyCapNhat(){ TKY.r=tkyTongHop(); const k=v=>v.id, g=TKY.r.L.gap.filter(v=>!v.yc), moi=TKY.daThay?g.filter(v=>!TKY.daThay.has(k(v))):[];
   if(VBD.full){ TKY.daThay=new Set([...(TKY.daThay||[]),...g.map(k)]); if(moi.length) toast(`🔥 Có <b>${moi.length} việc hỏa tốc, gấp mới</b>: ${moi.slice(0,2).map(v=>tkyNgan(tkyChu(v.nd),90)).map(esc).join('; ')}`,'warn',9000); }
   const b=$('#tkyDem'); if(b){ const n=TKY.r.L.gap.length; b.textContent=n||''; b.classList.toggle('hidden',!n); } return TKY.r; }
 
@@ -441,19 +485,65 @@ const TKY_TOC=['#1f2937','#4b2e1e','#111827','#5b3a1e'];
 const tkyNguoi=(mau,i,to)=>`<svg class="tky-ng${to?' to':''}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${rgbaHex(mau,.16)}"/><path d="M9 60c1-13 10-19 23-19s22 6 23 19z" fill="${mau}"/><path d="M26 41l6 8 6-8z" fill="#fff"/><path d="M31 47h2l2 10-3 3-3-3z" fill="${to?'#dc2626':'#0f172a'}" opacity=".8"/><circle cx="32" cy="26" r="12" fill="#f3c9a5"/><path d="${i%2?'M19 27c-2-13 6-18 13-18s15 5 13 18c-2-5-5-8-13-9-6 1-11 4-13 9z':'M18 34c-3-17 5-25 14-25s17 8 14 25c-1-8-4-14-9-15-6 1-14 0-15 4-2 4-3 7-4 11z'}" fill="${TKY_TOC[i%4]}"/><circle cx="27.6" cy="27" r="1.4" fill="#1f2937"/><circle cx="36.4" cy="27" r="1.4" fill="#1f2937"/><path d="M28 32.5c2 2 6 2 8 0" stroke="#9a5b3c" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`;
 const tkyLv=lv=>({bad:'🔴',warn:'🟡',info:'ℹ️'}[lv]||'•');
 const tkyHan=(v,hom)=>{ if(!v.han) return ''; const c=diffDays(hom,v.han); return `<span class="tky-han ${c<0?'qua':c===0?'nay':c<=3?'gan':''}"><b>${v.gio?esc(v.gio)+' · ':''}${fmtDM(v.han)}</b>${c<0?`qua ${-c} ngày`:c===0?'hôm nay':`còn ${c} ngày`}</span>`; };
-function tkyDongViec(v,hom){ const x=TKY_DS.find(y=>y.ma===v.tk); return `<li class="${v.gap?'gap':''}" style="--mc:${x?x.mau:'#1d4ed8'}"><div class="n">${v.khan?`<em>${esc(v.khan)}</em> `:''}${v.nd}${v.lam?`<span class="l">→ ${v.lam}</span>`:''}<small>${[tkyTen(v.tk),v.goc,v.dv&&'Đơn vị: '+v.dv,v.ngayVB&&'Ngày văn bản: '+fmtDate(v.ngayVB),v.ngayDen&&'Đến: '+fmtDate(v.ngayDen)].filter(Boolean).join(' · ')}</small></div><div class="p">${tkyHan(v,hom)}${v.k?`<a class="btn sm" href="van-ban-den.html#vb=${encodeURIComponent(v.k)}">Mở văn bản</a>`:''}${v.yc?`<button class="btn sm" data-tky="ycmo" data-id="${v.yc}">Lập báo cáo</button>`:''}</div></li>`; }
+function tkyDongViec(v,hom){ const x=TKY_DS.find(y=>y.ma===v.tk); return `<li class="${v.gap?'gap':''}" style="--mc:${x?x.mau:'#1d4ed8'}"><div class="n">${v.khan?`<em>${esc(v.khan)}</em> `:''}${v.nd}${v.lam?`<span class="l">→ ${v.lam}</span>`:''}<small>${[tkyTen(v.tk),v.goc,v.dv&&'Đơn vị: '+v.dv,v.ngayVB&&'Ngày văn bản: '+fmtDate(v.ngayVB),v.ngayDen&&'Đến: '+fmtDate(v.ngayDen)].filter(Boolean).join(' · ')}</small></div><div class="p">${tkyHan(v,hom)}<button class="btn sm" data-tky="viec" data-id="${v.id}"><i class="tkl-cham ${v.b}"></i>${TKY_BUOC[tkyThu(v.b)].gon}</button>${v.k?`<a class="btn sm" href="van-ban-den.html#vb=${encodeURIComponent(v.k)}">Mở văn bản</a>`:''}${v.yc?`<button class="btn sm" data-tky="ycmo" data-id="${v.yc}">Lập báo cáo</button>`:''}</div></li>`; }
 const tkyDsViec=(ds,hom,n)=>ds.length?`<ul class="tky-viec">${ds.slice(0,n||999).map(v=>tkyDongViec(v,hom)).join('')}</ul>`:'<p class="muted">Không có việc.</p>';
 const tkyNutBC=k=>`<button class="btn" data-tky="chep" data-k="${k}">📋 Sao chép</button><button class="btn" data-tky="word" data-k="${k}">⬇ Word</button><button class="btn" data-tky="in" data-k="${k}">🖨 In / PDF</button>`;
 const tkyTo2=(html,id)=>`<div class="tky-giay-w"${id?` id="${id}"`:''}><div class="tky-giay">${html}</div></div>`;
 
+/* ---------- Mô hình phòng làm việc: ảnh dựng sẵn + chỗ ngồi (nguon/phong_thu_ky.*) + hai màn hình điều hành trên tường ---------- */
+const TKP="@@PHONGTK@@";
+const tkyViTri=ma=>{ const a=(TKP.rong||{})[ma]||[50,50], b=(TKP.hep||{})[ma]||a; return `--x:${a[0]}%;--y:${a[1]}%;--hx:${b[0]}%;--hy:${b[1]}%`; };
+const tkyLocViec=(r,b)=>[...r.viec,...r.xong].filter(v=>(!TKY.loctk||v.tk===TKY.loctk)&&(b==='tat'?v.b!=='xong':v.b===b));
+const tkyHanGon=(v,hom)=>{ if(v.b==='xong') return `<em class="xong">✔ ${fmtDM(v.ngayXong)}</em>`; if(!v.han) return ''; const c=diffDays(hom,v.han); return `<em class="${c<0?'qua':c===0?'nay':c<=3?'gan':''}">${c===0?(v.gio?esc(v.gio):'hôm nay'):fmtDM(v.han)}</em>`; };
+const tkyChonTK=(id,chon,dau)=>`<select data-tkys="${id}" aria-label="${dau}">${id==='loctk'?'<option value="">Tất cả thư ký</option>':''}${(id==='loctk'?[]:['chinh']).concat(TKY_DS.map(x=>x.ma)).map(ma=>`<option value="${ma}"${ma===chon?' selected':''}>${ma==='chinh'?'Thư ký chính':(id==='loctk'?'':'Thư ký ')+tkyTen(ma)}</option>`).join('')}</select>`;
+/* 4 bước của một việc, bấm vào bước nào là chuyển sang bước đó */
+function tkyBuocHTML(v){ const n=tkyThu(v.b), ai=[tkyTenTK(v.tk),v.dv?tkyNgan(tkyChu(v.dv),44):'Đơn vị chủ trì','Lãnh đạo Thuế thành phố',v.b==='xong'?fmtDM(v.ngayXong):'']; return `<ol class="tkl-buoc">${TKY_BUOC.map((b,i)=>`<li class="${i<n?'qua':i===n?'nay':''} ${b.ma}"><button data-tky="buoc" data-id="${v.id}" data-b="${b.ma}"${i===n?' aria-current="step"':''} title="Chuyển sang: ${b.ten}"${v.het?' disabled':''}><i>${i<n||v.b==='xong'?'✓':i+1}</i><b>${b.gon}</b><small>${esc(ai[i]||'')}</small></button></li>`).join('')}</ol>`; }
+function tkyNutViec(v,gon){ const n=tkyThu(v.b), sau=TKY_BUOC[n+1]; return `${!v.het&&sau?`<button class="btn primary" data-tky="buoc" data-id="${v.id}" data-b="${sau.ma}" title="Chuyển sang: ${sau.ten}">${sau.ma==='xong'?'✔ Đã xong':gon?'Chuyển bước ▸':'Chuyển: '+sau.gon+' ▸'}</button>`:!v.het?`<button class="btn" data-tky="buoc" data-id="${v.id}" data-b="lam">↩ Mở lại</button>`:''}${v.hop?`<button class="btn" data-tky="pchop" data-id="${v.id}">🗓 Phân công${gon?'':' họp'}</button>`:''}${v.yc&&v.b!=='xong'?`<button class="btn" data-tky="ycmo" data-id="${v.yc}">📄 Lập báo cáo</button>`:''}${v.k?`<a class="btn" href="van-ban-den.html#vb=${encodeURIComponent(v.k)}">📥 ${gon?'Văn bản':'Mở văn bản'}</a>`:''}${gon?`<button class="btn" data-tky="viec" data-id="${v.id}">🔍 Chi tiết</button>`:`<button class="btn" data-tky="chepv" data-id="${v.id}">📋 Sao chép</button>`}`; }
+function tkyManTrai(r){
+  const ds=tkyLocViec(r,TKY.buoc), nut=[{ma:'tat',gon:'Tất cả'},...TKY_BUOC];
+  return `<div class="h"><b>LUỒNG VIỆC</b>${tkyChonTK('loctk',TKY.loctk,'Lọc theo thư ký')}<button data-tky="bang" title="Phóng to bảng luồng việc" aria-label="Phóng to bảng luồng việc">⤢</button></div>
+    <div class="b">${nut.map(b=>`<button class="${b.ma}${TKY.buoc===b.ma?' on':''}" data-tky="locb" data-b="${b.ma}"><b>${tkyLocViec(r,b.ma).length}</b>${b.gon}</button>`).join('')}</div>
+    <ul class="ds" tabindex="-1">${ds.map(v=>`<li><button class="${v.gap?'gap ':''}${v.id===TKY.sel?'on':''}" data-tky="chon" data-id="${v.id}"><i title="${esc(tkyTenTK(v.tk))}">${tkyDS(v.tk).icon}</i><span>${v.khan?`<u>${esc(v.khan)}</u> `:''}${esc(tkyNgan(tkyChu(v.nd),170))}</span>${tkyHanGon(v,r.C.hom)}</button></li>`).join('')||'<li class="k">Không có việc ở bước này.</li>'}</ul>`;
+}
+function tkyManPhai(r){
+  const ds=tkyLocViec(r,TKY.buoc), v=tkyTim(TKY.sel), i=v?ds.indexOf(v):-1;
+  if(!v) return '<div class="h"><b>THÔNG TIN VIỆC</b></div><p class="k">Chọn một việc trên màn hình bên trái.</p>';
+  return `<div class="h"><b>THÔNG TIN VIỆC</b><button data-tky="lk" data-d="-1" aria-label="Việc trước"${i>0?'':' disabled'}>◀</button><small>${i<0?'–':i+1}/${ds.length}</small><button data-tky="lk" data-d="1" aria-label="Việc sau"${i<ds.length-1?'':' disabled'}>▶</button></div>
+    <div class="t">${v.khan?`<u>${esc(v.khan)}</u> `:''}${v.nd}</div>
+    <div class="m">${[v.dv&&`<span>🏢 ${v.dv}</span>`,v.goc&&`<span>📄 ${v.goc}</span>`,v.han&&`<span>⏰ ${v.gio?esc(v.gio)+' ':''}${fmtDate(v.han)}</span>`].filter(Boolean).join('')}</div>
+    ${tkyBuocHTML(v)}<div class="n">${tkyNutViec(v,true)}</div>`;
+}
+/* Vẽ lại riêng hai màn hình, giữ chỗ đang cuộn */
+function tkyVeMan(){ const r=TKY.r, a=$('#tkpM1'), b=$('#tkpM2'); if(!r||!a||!b) return; const y=$('.ds',a)?.scrollTop||0; a.firstElementChild.innerHTML=tkyManTrai(r); b.firstElementChild.innerHTML=tkyManPhai(r); $('.ds',a).scrollTop=y; }
+function tkyMoHinh(r){
+  if(!tkyTim(TKY.sel)) TKY.sel=(tkyLocViec(r,TKY.buoc)[0]||r.viec[0]||{}).id||null;
+  const ng=(ma,ten,mau,viec,tt,noi)=>{ const g=viec.filter(v=>v.gap).length, n=viec.length; return `<button class="tkp-ng ${tt}" data-tky="mo" data-ma="${ma}" style="--mc:${mau};${tkyViTri(ma)}" aria-label="${ma==='chinh'?'Thư ký chính':'Thư ký '+tkyTen(ma)}: ${n} việc"><span class="ten"><i></i>${ten}${n?`<b class="${g?'gap':''}">${n}</b>`:''}</span><span class="noi">${noi}</span></button>`; };
+  const man=k=>{ const m=TKP[k]||[0,0,50,30]; return `left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%`; }, tl=TKP.cr||[1880,1326], th=TKP.ch||[960,1351];
+  return `<div class="tkp-khung"><div class="tkp" style="--tl:${tl[0]}/${tl[1]};--tn:${(tl[0]/tl[1]).toFixed(4)};--th:${th[0]}/${th[1]}">
+    <div class="tkp-dau"><small>THUẾ THÀNH PHỐ BẮC NINH</small><h2>Phòng Thư ký</h2><p>${VBDC.thu(r.C.hom)}, ${fmtDate(r.C.hom)}<br>${TKY_DS.length} thư ký · tổng hợp lúc <span id="tkyGio">${tkyGio(r)}</span></p></div>
+    <div class="tkp-nut"><button class="btn primary" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button><button class="btn" data-tky="toi" data-tab="C">⚡ Yêu cầu đột xuất</button><button class="btn" data-tky="kieu" data-v="ds">☰ Xem dạng danh sách</button></div>
+    <div class="tkp-man m1" id="tkpM1" style="${man('man1')}"><div>${tkyManTrai(r)}</div></div><div class="tkp-man m2" id="tkpM2" style="${man('man2')}"><div>${tkyManPhai(r)}</div></div>
+    <div class="tkp-phong"><div class="tkp-anh"></div>${ng('chinh','Thư ký chính','#1d4ed8',r.so.viec,r.L.gap.length?'bad':'good',r.nam[0])}${TKY_DS.map(x=>{ const R=r.R[x.ma]; return ng(x.ma,x.gon,x.mau,R.viec,R.trong?'na':R.tt,R.trong||R.chot); }).join('')}<button class="tkp-khay" data-tky="bang" style="${tkyViTri('nhan')}" aria-label="Bảng luồng việc"><span class="ten">📨 Luồng việc</span></button></div>
+  </div></div>`;
+}
+/* Phong bì bay từ bàn này sang bàn khác khi luân chuyển việc */
+function tkyBay(tu,den,nhe){
+  const ph=$('#p-tk .tkp-phong'), a=ph&&$(tu==='nhan'?'.tkp-khay':`[data-ma="${tu}"]`,ph), b=ph&&$(den==='nhan'?'.tkp-khay':`[data-ma="${den}"]`,ph); if(!a||!b||a===b||!ph.animate||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g=ph.getBoundingClientRect(), t=e=>{ const q=e.getBoundingClientRect(); return [q.left-g.left+q.width/2,q.top-g.top+q.height*.35]; }, [x0,y0]=t(a), [x1,y1]=t(b); if(!a.offsetWidth||!b.offsetWidth) return;
+  const e=document.createElement('span'); e.className='tkp-thu'+(nhe?' nhe':''); e.textContent='✉️'; ph.appendChild(e); const cao=Math.min(90,Math.hypot(x1-x0,y1-y0)*.3), kf=[]; for(let i=0;i<=12;i++){ const k=i/12; kf.push({transform:`translate(${x0+(x1-x0)*k}px,${y0+(y1-y0)*k-Math.sin(Math.PI*k)*cao}px) translate(-50%,-50%) scale(${.7+Math.sin(Math.PI*k)*.6})`,opacity:i===0||i===12?0:1}); }
+  e.animate(kf,{duration:nhe?2600:1500,easing:'ease-in-out'}).onfinish=()=>{ e.remove(); if(!nhe&&b.isConnected){ b.classList.add('nhan'); setTimeout(()=>b.classList.remove('nhan'),900); } };
+}
+/* Nhịp luân chuyển nền: việc mới từ khay về thư ký, việc chờ duyệt lên Thư ký chính */
+function tkyNhip(){ const r=TKY.r; if(!r||TKY.tab!=='A'||TKY.kieu!=='mh'||TKY.mo||document.visibilityState!=='visible'||!$('#p-tk .tkp-phong')?.offsetWidth) return; const ds=r.viec.filter(v=>v.tk!=='chinh'&&(v.b==='nhan'||v.b==='duyet')); if(!ds.length) return; const v=ds[Math.floor(Math.random()*ds.length)]; v.b==='nhan'?tkyBay('nhan',v.tk,true):tkyBay(v.tk,'chinh',true); }
+
 function tkyVePhong(r){
-  const L=r.L, o=(n,t,m,tab,loc)=>`<button data-tky="toi" data-tab="${tab}"${loc?` data-loc="${loc}"`:''} class="${n&&m?m:''}"><b>${n}</b><span>${t}</span></button>`;
+  const L=r.L, mh=TKY.kieu==='mh', o=(n,t,m,tab,loc)=>`<button data-tky="toi" data-tab="${tab}"${loc?` data-loc="${loc}"`:''} class="${n&&m?m:''}"><b>${n}</b><span>${t}</span></button>`;
   const the=(x,i)=>{ const R=r.R[x.ma], dem=[R.viec.length&&`${R.viec.length} việc`,R.dx.length+R.quyet.length&&`${R.dx.length+R.quyet.length} đề xuất`,R.pb.length&&`${R.pb.length} phản biện`].filter(Boolean);
     return `<button class="tky-ban" data-tky="mo" data-ma="${x.ma}" style="--mc:${x.mau}"><span class="d">${tkyNguoi(x.mau,i)}<i>${x.icon}</i></span><span class="t"><b>${x.ten}</b><i class="tr ${R.trong?'na':R.tt}">${R.trong?TKY_TT.na:R.nhan||TKY_TT[R.tt]}</i>${!R.trong&&R.ngay&&R.ngay!==r.C.hom?` <small>đến ${fmtDM(R.ngay)}</small>`:''}</span><span class="c">${R.trong||R.chot}</span><span class="f">${dem.map(s=>`<i>${s}</i>`).join('')||'<i>Không có việc</i>'}</span></button>`; };
   const khoi=(ten,k)=>`<h4 class="tky-kh">${ten}</h4><div class="tky-luoi${k==='pb'?' mot':''}">${TKY_DS.map((x,i)=>x.khoi===k?the(x,i):'').join('')}</div>`, ds=(tieu,arr,n)=>`<div class="card tky-the"><h3>${tieu}${arr.length?` <span>${arr.length}</span>`:''}</h3>${arr.length?`<ol>${arr.slice(0,n).map(x=>`<li>${x.lv?tkyLv(x.lv)+' ':''}${x.t}<small>${tkyTen(x.tk)}</small></li>`).join('')}</ol>${arr.length>n?`<button class="btn sm" data-tky="toi" data-tab="D">Xem đủ ${arr.length} nội dung</button>`:''}`:'<p class="muted">Không có.</p>'}</div>`;
-  return `<div class="tky-chinh"><div class="a">${tkyNguoi('#38bdf8',2,true)}<div><small>PHÒNG THƯ KÝ</small><h2>Thư ký chính báo cáo</h2><p>${VBDC.thu(r.C.hom)}, ${fmtDate(r.C.hom)} · ${TKY_DS.length} thư ký tổng hợp lúc <span id="tkyGio">${tkyGio(r)}</span></p></div><button class="btn primary" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button><button class="btn" data-tky="toi" data-tab="C">⚡ Yêu cầu đột xuất</button></div>
+  return `${mh?tkyMoHinh(r):''}<div class="tky-chinh"><div class="a">${tkyNguoi('#38bdf8',2,true)}<div>${mh?'<h2>Thư ký chính báo cáo</h2>':`<small>PHÒNG THƯ KÝ</small><h2>Thư ký chính báo cáo</h2><p>${VBDC.thu(r.C.hom)}, ${fmtDate(r.C.hom)} · ${TKY_DS.length} thư ký tổng hợp lúc <span id="tkyGio">${tkyGio(r)}</span></p>`}</div>${mh?'':'<button class="btn primary" data-tky="kieu" data-v="mh">🏢 Xem dạng mô hình</button><button class="btn" data-tky="bang">🔀 Luồng việc</button><button class="btn" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button>'}</div>
     <ul>${r.nam.map(t=>`<li>${t}</li>`).join('')}</ul><div class="s">${o(L.gap.length,'hỏa tốc, gấp','bad','B','gap')}${o(L.hom.length,'việc hôm nay','warn','B','hom')}${o(L.tuan.length,`việc đến ${VBDC.dm(r.C.den)}`,'','B','tuan')}${o(L.dd.length,'việc đôn đốc','','B','dd')}${o(r.quyet.length,'cần lãnh đạo quyết','warn','D')}</div></div>
-    ${khoi('Khối điều hành','dh')}${khoi('Khối nghiệp vụ','nv')}${khoi('Kiểm tra chéo','pb')}
+    ${mh?'':khoi('Khối điều hành','dh')+khoi('Khối nghiệp vụ','nv')+khoi('Kiểm tra chéo','pb')}
     <div class="tky-ba">${ds('🖋 Cần lãnh đạo quyết',r.quyet,5)}${ds('💡 Đề xuất, tham mưu',r.dx,6)}${ds('⚖ Ý kiến phản biện',r.pb,6)}</div>`;
 }
 function tkyVeViec(r){
@@ -476,29 +566,59 @@ function tkyVeYC(r){
 }
 function tkyVeBC(){ const b=tkyBaoCao(TKY.gon); TKY.bcLD=b; return `<div class="card tky-the"><div class="tky-loc"><button class="${TKY.gon?'on':''}" data-tky="gon" data-v="1">Bản gọn</button><button class="${TKY.gon?'':'on'}" data-tky="gon" data-v="0">Bản đầy đủ</button><span class="gian"></span>${tkyNutBC('ld')}</div>${tkyTo2(b.html)}</div>`; }
 function tkyVe(){
-  const el=$('#p-tk'), r=TKY.r; if(!el||!r) return; const tabs=[['A','A. Phòng làm việc'],['B',`B. Việc phải làm (${r.L.hom.length+r.L.tuan.length})`],['C','C. Yêu cầu đột xuất'],['D','D. Báo cáo lãnh đạo']]; TKY.cho=false;
+  const el=$('#p-tk'), r=TKY.r; if(!el||!r) return; const tabs=[['A','A. Phòng làm việc'],['B',`B. Việc phải làm (${r.L.hom.length+r.L.tuan.length})`],['C','C. Yêu cầu đột xuất'],['D','D. Báo cáo lãnh đạo']]; TKY.cho=false; const cuon=$('#tkpM1 .ds')?.scrollTop||0;
   el.innerHTML=`<div class="subtabs no-export">${tabs.map(([k,t])=>`<button class="subtab ${TKY.tab===k?'on':''}" data-tky="toi" data-tab="${k}" style="--tc:#1d4ed8">${t}</button>`).join('')}</div><div class="tky">${({A:tkyVePhong,B:tkyVeViec,C:tkyVeYC,D:tkyVeBC}[TKY.tab]||tkyVePhong)(r)}</div>`;
-  const st=$('.subtabs',el), on=$('.subtab.on',el); if(st){ st.style.setProperty('--tcon','#1d4ed8'); if(on&&st.scrollWidth>st.clientWidth) st.scrollLeft=on.offsetLeft-8; } if(TKY.mo) tkyVeBan();
+  const st=$('.subtabs',el), on=$('.subtab.on',el); if(st){ st.style.setProperty('--tcon','#1d4ed8'); if(on&&st.scrollWidth>st.clientWidth) st.scrollLeft=on.offsetLeft-8; } if(cuon&&$('#tkpM1 .ds')) $('#tkpM1 .ds').scrollTop=cuon; if(TKY.mo) tkyVeBan();
 }
 /* Thoát quản trị: xóa kết quả khỏi màn hình, bộ nhớ */
-function tkyDon(){ if(!TKY.r&&!TKY.bc) return; if(TKY.mo) tkyDongBan(); Object.assign(TKY,{r:null,k:null,bc:null,bcLD:null,daThay:null,cho:false}); Object.assign(TKY.f,{yc:'',ld:'',han:'',gap:false,dv:'',xa:[],muc:new Set(),tay:new Map()}); const p=$('#p-tk'); if(p) p.innerHTML=''; $('#tkyDem')?.classList.add('hidden'); }
+function tkyDon(){ if(!TKY.r&&!TKY.bc) return; if(TKY.mo) tkyDongBan(); Object.assign(TKY,{r:null,k:null,bc:null,bcLD:null,daThay:null,cho:false,sel:null,loctk:'',buoc:'tat',lui:[]}); Object.assign(TKY.f,{yc:'',ld:'',han:'',gap:false,dv:'',xa:[],muc:new Set(),tay:new Map()}); const p=$('#p-tk'); if(p) p.innerHTML=''; $('#tkyDem')?.classList.add('hidden'); }
 /* Nút trên Trang chủ */
 function nutThuKy(){ if(!laThuKy()) return ''; try{ if(!TKY.r||TKY.r.vbd!==VBD.full||Date.now()-TKY.r.luc>20000) tkyCapNhat(); }catch(e){ console.warn('Thư ký:',e); } const L=TKY.r&&TKY.r.L; return `<button class="nut-tk" data-go="tk">👥 Phòng Thư ký${L?` <small>·</small> ${L.gap.length?`<b>${L.gap.length}</b> <small>việc gấp ·</small> `:''}<small>${L.hom.length} việc hôm nay</small>`:''}</button>`; }
-const tkyDangGo=()=>{ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#p-tk')&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); };
+const tkyDangGo=()=>{ const a=document.activeElement; return !!(a&&a.closest&&a.closest('#p-tk,#tkyBan')&&a.type!=='checkbox'&&!a.dataset.tkys&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)); };
 const tkyGio=r=>new Date(r.luc).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 function renderTK(){ if(!laThuKy()) return; if(CO_VBD) setTimeout(()=>{ taiVBD(); taiTin(); if(Date.now()-DB.luc>5*60000) docDB(); },0); const r=tkyCapNhat(), co=!!$('#p-tk .tky');
-  const k=JSON.stringify([r.C.hom,r.gia,r.viec,r.nam,r.quyet,r.dx,r.pb,r.db,TKY_DS.map(x=>[r.R[x.ma].trong,r.R[x.ma].so,r.R[x.ma].cau])]); if(co&&k===TKY.k){ const g=$('#tkyGio'); if(g) g.textContent=tkyGio(r); return; }     // không có gì mới: giữ nguyên màn hình đang đọc
+  const k=JSON.stringify([r.C.hom,r.gia,r.viec,r.xong,r.nam,r.quyet,r.dx,r.pb,r.db,TKY_DS.map(x=>[r.R[x.ma].trong,r.R[x.ma].so,r.R[x.ma].cau])]); if(co&&k===TKY.k){ const g=$('#tkyGio'); if(g) g.textContent=tkyGio(r); return; }     // không có gì mới: giữ nguyên màn hình đang đọc
   TKY.k=k; if(co&&tkyDangGo()){ TKY.cho=true; return; } tkyVe(); }
 
+/* ---------- Cửa sổ một việc ---------- */
+function tkyCTViec(v,hom){
+  const moc=(v.moc||[]).filter(x=>x[1]).map(([t,d])=>[t,String(d).slice(0,10)]).sort((a,b)=>a[1]<b[1]?-1:1), o=(t,h)=>h?`<div><small>${t}</small><span>${h}</span></div>`:'';
+  return `<p class="tkl-nd">${v.khan?`<em>${esc(v.khan)}</em> `:''}${v.nd}</p>${v.lam?`<p class="tkl-lam">→ ${v.lam}</p>`:''}
+    <h4>Các bước</h4>${tkyBuocHTML(v)}
+    ${moc.length?`<h4>Mốc thời gian</h4><ol class="tkl-moc">${moc.map(([t,d])=>{ const c=diffDays(hom,d); return `<li class="${c<0?'qua':c===0?'nay':''}"><i></i><b>${fmtDate(d)}</b><span>${t}</span><small>${c===0?'hôm nay':c>0?`còn ${c} ngày`:''}</small></li>`; }).join('')}</ol>`:''}
+    <h4>Thông tin</h4><div class="tkl-tt">${o('Đơn vị chủ trì',v.dv)}${o('Nguồn',v.goc)}${o('Hạn',v.han?`${v.gio?esc(v.gio)+' ngày ':''}${fmtDate(v.han)}`:'')}${o('Trích yếu',v.ty)}</div>
+    ${v.het?'':`<div class="tkl-chuyen"><label>Thư ký phụ trách ${tkyChonTK('chuyen',v.tk,'Chuyển cho thư ký khác')}</label></div>`}
+    <div class="tky-nut">${tkyNutViec(v)}</div>
+    <h4>Ghi chú, nhật ký</h4><div class="tkl-gc"><textarea id="tkyGC" rows="2" maxlength="500" placeholder="Ghi chú xử lý, ý kiến lãnh đạo…"></textarea><button class="btn" data-tky="gc" data-id="${v.id}">Ghi</button></div>
+    ${(v.nk||[]).length?`<ul class="tkl-nk">${v.nk.map(n=>`<li><small>${esc(fmtLuc(n.l))}</small>${esc(n.t)}</li>`).join('')}</ul>`:''}`;
+}
+/* ---------- Bảng luồng việc: 4 cột, kéo thả hoặc bấm ◀ ▶ ---------- */
+function tkyBang(r){
+  return `<div class="tkl-loc">${tkyChonTK('loctk',TKY.loctk,'Lọc theo thư ký')}</div><div class="tkl-bang">${TKY_BUOC.map((b,i)=>{ const ds=tkyLocViec(r,b.ma); return `<section class="${b.ma}" data-cot="${b.ma}"><h5>${b.ten} <span>${ds.length}</span></h5><div>${ds.map(v=>`<article class="${v.gap?'gap':''}" style="--mc:${tkyDS(v.tk).mau}" data-id="${v.id}"${v.het?'':' draggable="true"'}><button class="x" data-tky="viec" data-id="${v.id}"><small>${tkyDS(v.tk).icon} ${v.tk==='chinh'?'Thư ký chính':tkyTen(v.tk)}</small><b>${v.khan?`<em>${esc(v.khan)}</em> `:''}${esc(tkyNgan(tkyChu(v.nd),150))}</b>${v.dv?`<span>${esc(tkyNgan(tkyChu(v.dv),70))}</span>`:''}</button><div class="c">${tkyHanGon(v,r.C.hom)}${v.het?'':`${i?`<button data-tky="buoc" data-id="${v.id}" data-b="${TKY_BUOC[i-1].ma}" title="Lùi: ${TKY_BUOC[i-1].ten}" aria-label="Lùi một bước">◀</button>`:''}${i<3?`<button data-tky="buoc" data-id="${v.id}" data-b="${TKY_BUOC[i+1].ma}" title="Chuyển: ${TKY_BUOC[i+1].ten}" aria-label="Chuyển bước tiếp">▶</button>`:''}`}</div></article>`).join('')||'<p class="k">Không có việc</p>'}</div></section>`; }).join('')}</div>`;
+}
 /* ---------- Bàn làm việc của một thư ký ---------- */
 function tkyVeBan(){
-  const x=TKY_DS.find(y=>y.ma===TKY.mo), el=$('#tkyBan'); if(!x||!el) return; const R=TKY.r.R[x.ma], hom=TKY.r.C.hom, than=$('.tky-than',el), y=than.scrollTop, m=(t,h)=>h?`<h4>${t}</h4>${h}`:'', ol=ds=>ds.length?`<ol>${ds.map(t=>`<li>${typeof t==='string'?t:(t.lv?tkyLv(t.lv)+' ':'')+t.t}</li>`).join('')}</ol>`:'';
+  const el=$('#tkyBan'), mo=TKY.mo||''; if(!el||!mo) return; const than=$('.tky-than',el), y=than.scrollTop, bg=$('.tkl-bang',than), cx=bg?bg.scrollLeft:0, cy=bg?[...bg.querySelectorAll('section>div')].map(d=>d.scrollTop):[], dau=(a,b)=>{ $('small',el).textContent=a; $('h2',el).textContent=b; };
+  el.classList.toggle('rong',mo==='@bang'); $('.tkl-lui',el).classList.toggle('hidden',!TKY.lui.length);
+  if(mo==='@bang'){ dau('PHÒNG THƯ KÝ','🔀 Luồng công việc'); than.innerHTML=tkyBang(TKY.r); const b=$('.tkl-bang',than); b.scrollLeft=cx; [...b.querySelectorAll('section>div')].forEach((d,i)=>d.scrollTop=cy[i]||0); than.scrollTop=y; return; }
+  if(mo.startsWith('@v:')){ const v=tkyTim(mo.slice(3)); if(!v){ dau('LUỒNG VIỆC','Việc đã hết'); than.innerHTML='<p class="muted">Việc này không còn trong danh sách.</p>'; return; } dau(tkyTenTK(v.tk).toUpperCase(),`${tkyDS(v.tk).icon} ${tkyNgan(tkyChu(v.goc)||tkyChu(v.nd),90)}`); than.innerHTML=tkyCTViec(v,TKY.r.C.hom); than.scrollTop=y; return; }
+  if(mo==='chinh'){ const r=TKY.r; dau(`TỔNG HỢP LÚC ${tkyGio(r)}`,'👤 Thư ký chính'); than.innerHTML=`<h4>Nắm nhanh</h4><ol>${r.nam.map(t=>`<li>${t}</li>`).join('')}</ol>${r.so.viec.length?`<h4>Việc của Thư ký chính (${r.so.viec.length})</h4>${tkyDsViec([...r.so.viec].sort((a,b)=>b.uu-a.uu),r.C.hom)}`:''}${r.quyet.length?`<h4>Cần lãnh đạo quyết</h4><ol>${r.quyet.map(x=>`<li>${x.t}</li>`).join('')}</ol>`:''}<h4>Việc hỏa tốc, gấp (${r.L.gap.length})</h4>${tkyDsViec(r.L.gap,r.C.hom,20)}<div class="tky-nut"><button class="btn primary" data-tky="toi" data-tab="D">📄 Báo cáo lãnh đạo</button><button class="btn" data-tky="toi" data-tab="C">⚡ Yêu cầu đột xuất</button><button class="btn" data-tky="bang">🔀 Luồng việc</button></div>`; than.scrollTop=y; return; }
+  const x=TKY_DS.find(z=>z.ma===mo); if(!x) return; const R=TKY.r.R[x.ma], hom=TKY.r.C.hom, m=(t,h)=>h?`<h4>${t}</h4>${h}`:'', ol=ds=>ds.length?`<ol>${ds.map(t=>`<li>${typeof t==='string'?t:(t.lv?tkyLv(t.lv)+' ':'')+t.t}</li>`).join('')}</ol>`:'';
   $('h2',el).textContent=`${x.icon} Thư ký ${x.ten}`; $('small',el).textContent=R.ngay?`SỐ LIỆU ĐẾN ${fmtDate(R.ngay)}`:'PHÒNG THƯ KÝ';
   than.innerHTML=R.trong?`<p class="muted">${R.trong}</p>`:`<div class="tky-so">${R.so.map(s=>`<div class="${s.m||''}"><b>${s.v}</b><span>${s.ten}</span>${s.phu?`<small>${s.phu}</small>`:''}</div>`).join('')}</div>${m('Báo cáo nhanh',R.cau.map(t=>`<p>${t}</p>`).join(''))}${m('Việc phải làm'+(R.viec.length?` (${R.viec.length})`:''),R.viec.length?tkyDsViec([...R.viec].sort((a,b)=>b.uu-a.uu),hom,60):'')}${m('Cần lãnh đạo quyết',ol(R.quyet))}${m('Đề xuất, tham mưu',ol(R.dx))}${m('Dự báo',ol(R.db))}${m('Phản biện, lưu ý',ol(R.pb))}
     <div class="tky-nut"><button class="btn primary" data-tky="chepban">📋 Sao chép</button>${x.go?`<button class="btn" data-tky="sophan">Mở số liệu gốc</button>`:x.hop?'<button class="btn" data-tky="lichhop">Mở lịch họp</button>':x.href?`<a class="btn" href="${x.href}">Mở Văn bản đến</a>`:''}</div>`; than.scrollTop=y;
 }
-function tkyMoBan(ma){ TKY.mo=ma; let el=$('#tkyBan'); if(!el){ el=document.createElement('div'); el.id='tkyBan'; el.className='lh tky-lop'; el.innerHTML='<div class="lh-nen" data-tky="dong"></div><div class="lh-hop" role="dialog" aria-modal="true" aria-label="Bàn làm việc của thư ký"><div class="lh-dau"><div><small></small><h2></h2></div><button class="lh-x" data-tky="dong" title="Đóng (Esc)" aria-label="Đóng">✕</button></div><div class="tky-than"></div></div>'; document.body.appendChild(el); el.addEventListener('click',tkyBam); } document.body.classList.add('lh-mo'); tkyVeBan(); $('.tky-than',el).scrollTop=0; $('.lh-x',el).focus({preventScroll:true}); }
-function tkyDongBan(){ const ma=TKY.mo; TKY.mo=null; $('#tkyBan')?.remove(); if(!LH.mo&&!BSH.mo) document.body.classList.remove('lh-mo'); if(ma) $(`#p-tk [data-ma="${ma}"]`)?.focus({preventScroll:true}); }
+function tkyMoBan(ma,lui){ if(!lui){ if(TKY.mo&&TKY.mo!==ma) TKY.lui.push(TKY.mo); else if(!TKY.mo) TKY.lui=[]; } TKY.mo=ma; let el=$('#tkyBan'); if(!el){ el=document.createElement('div'); el.id='tkyBan'; el.className='lh tky-lop'; el.innerHTML='<div class="lh-nen" data-tky="dong"></div><div class="lh-hop" role="dialog" aria-modal="true" aria-label="Bàn làm việc của thư ký"><div class="lh-dau"><button class="tkl-lui hidden" data-tky="luilai" aria-label="Quay lại" title="Quay lại">◀</button><div><small></small><h2></h2></div><button class="lh-x" data-tky="dong" title="Đóng (Esc)" aria-label="Đóng">✕</button></div><div class="tky-than"></div></div>'; document.body.appendChild(el); el.addEventListener('click',tkyBam); tkyGanLop(el); } document.body.classList.add('lh-mo'); tkyVeBan(); $('.tky-than',el).scrollTop=0; $('.lh-x',el).focus({preventScroll:true}); }
+function tkyDongBan(){ const ma=(TKY.lui[0]||TKY.mo||'').replace(/^@.*/,''); TKY.mo=null; TKY.lui=[]; $('#tkyBan')?.remove(); if(!LH.mo&&!BSH.mo) document.body.classList.remove('lh-mo'); if(TKY.cho) tkyVe(); if(ma) $(`#p-tk [data-ma="${ma}"]`)?.focus({preventScroll:true}); }
+/* Kéo thả thẻ việc, chọn thư ký trong cửa sổ */
+function tkyGanLop(el){
+  el.addEventListener('change',tkyDoiChon); el.addEventListener('focusout',()=>setTimeout(()=>{ if(TKY.cho&&!tkyDangGo()) tkyVe(); },250));
+  el.addEventListener('dragstart',e=>{ const a=e.target.closest&&e.target.closest('article[data-id]'); if(!a) return; e.dataTransfer.setData('text/plain',a.dataset.id); e.dataTransfer.effectAllowed='move'; a.classList.add('keo'); });
+  const cot=e=>e.target.closest&&e.target.closest('[data-cot]'), bo=()=>el.querySelectorAll('.den,.keo').forEach(x=>x.classList.remove('den','keo'));
+  el.addEventListener('dragover',e=>{ const c=cot(e); if(!c) return; e.preventDefault(); el.querySelectorAll('.den').forEach(x=>x!==c&&x.classList.remove('den')); c.classList.add('den'); }); el.addEventListener('dragend',bo);
+  el.addEventListener('drop',e=>{ const c=cot(e); if(!c) return; e.preventDefault(); const id=e.dataTransfer.getData('text/plain'); bo(); if(tkyTim(id)&&laThuKy()) tkyDoi(id,{b:c.dataset.cot}); });
+}
+function tkyDoiChon(e){ const k=e.target.dataset&&e.target.dataset.tkys; if(!k||!laThuKy()) return; if(k==='loctk'){ TKY.loctk=e.target.value; TKY.sel=(tkyLocViec(TKY.r,TKY.buoc)[0]||{}).id||null; tkyVeMan(); if(TKY.mo) tkyVeBan(); } else if(k==='chuyen'){ const id=(TKY.mo||'').slice(3), tk=e.target.value; e.target.blur(); tkyDoi(id,{tk}); } }
 
 /* ---------- Thao tác ---------- */
 async function tkyXuat(kieu,k){ const b=k==='ld'?(TKY.bcLD||tkyBaoCao(TKY.gon)):TKY.bc; if(!b) return; const ten=`${b.tieu} ${fmtDate(homNayVN()).replace(/\//g,'-')}`; ghiNK('Phòng Thư ký',({chep:'Sao chép',word:'Xuất Word',in:'In'})[kieu]+' báo cáo');
@@ -506,7 +626,18 @@ async function tkyXuat(kieu,k){ const b=k==='ld'?(TKY.bcLD||tkyBaoCao(TKY.gon)):
 function tkyBam(e){
   const b=e.target.closest('[data-tky]'); if(!b||!laThuKy()) return; const f=TKY.f, d=b.dataset, so=()=>docJSON(TKY_KEY,[]), sua=(id,g)=>{ const ds=so(), y=ds.find(z=>z.id===id); if(y) g(y,ds); tkyLuuSo(ds); tkyCapNhat(); tkyVe(); };
   switch(d.tky){
-    case 'toi': TKY.tab=d.tab; if(d.loc) TKY.loc=d.loc; TKY.het=false; tkyVe(); window.scrollTo({top:0}); break;
+    case 'kieu': TKY.kieu=d.v; tkyVe(); break;
+    case 'locb': TKY.buoc=d.b; if(!tkyLocViec(TKY.r,d.b).some(v=>v.id===TKY.sel)) TKY.sel=(tkyLocViec(TKY.r,d.b)[0]||{}).id||null; tkyVeMan(); $('#tkpM1 .ds').scrollTop=0; break;
+    case 'chon': TKY.sel=d.id; tkyVeMan(); $(`#tkpM1 [data-id="${d.id}"]`)?.focus({preventScroll:true}); break;
+    case 'lk': { const ds=tkyLocViec(TKY.r,TKY.buoc), v=ds[ds.findIndex(x=>x.id===TKY.sel)+ +d.d]; if(v){ TKY.sel=v.id; tkyVeMan(); $('#tkpM1 .ds .on')?.scrollIntoView?.({block:'nearest'}); } break; }
+    case 'viec': tkyMoBan('@v:'+d.id); break;
+    case 'bang': tkyMoBan('@bang'); break;
+    case 'luilai': { const m=TKY.lui.pop(); if(m) tkyMoBan(m,true); break; }
+    case 'buoc': tkyDoi(d.id,{b:d.b}); break;
+    case 'gc': { const t=$('#tkyGC').value.trim(); if(!t){ toast('Hãy nhập ghi chú.','warn'); break; } $('#tkyGC').value=''; if(tkyDoi(d.id,{gc:t})) tkyBao('✔ Đã ghi.'); break; }
+    case 'pchop': { const v=tkyTim(d.id); if(TKY.mo) tkyDongBan(); if(v) moLH(v.hop); break; }
+    case 'chepv': { const v=tkyTim(d.id); if(v) saoChep([`${v.khan?`[${v.khan}] `:''}${tkyChu(v.nd)}`,v.lam&&'Yêu cầu: '+tkyChu(v.lam),v.dv&&'Đơn vị: '+tkyChu(v.dv),v.goc&&'Nguồn: '+tkyChu(v.goc),v.han&&'Hạn: '+(v.gio?v.gio+' ngày ':'')+fmtDate(v.han),'Bước: '+TKY_BUOC[tkyThu(v.b)].ten].filter(Boolean).join('\n')); break; }
+    case 'toi': if(TKY.mo) tkyDongBan(); TKY.tab=d.tab; if(d.loc) TKY.loc=d.loc; TKY.het=false; tkyVe(); window.scrollTo({top:0}); break;
     case 'loc': TKY.loc=d.loc; TKY.het=false; tkyVe(); break;
     case 'het': TKY.het=true; tkyVe(); break;
     case 'gon': TKY.gon=d.v==='1'; tkyVe(); break;
@@ -523,13 +654,13 @@ function tkyBam(e){
     case 'lap': tkyLapNhanh(); break;
     case 'ghi': tkyGhiSo(); break;
     case 'ycmo': { const y=so().find(z=>z.id===d.id); if(!y) break; Object.assign(f,{yc:y.nd,ld:y.ld||'',han:y.han||'',gap:!!y.gap,dv:y.dv||'',xa:tkyHieu(y.nd).xa,muc:new Set(y.muc||[]),tay:new Map((y.muc||[]).map(x=>[x,true])),tayDV:true,tayHan:true,tayGap:true}); TKY.tab='C'; if(TKY.mo) tkyDongBan(); if(f.muc.size) tkyLapNhanh(); else { tkyVe(); toast('Hãy chọn mục cần tổng hợp rồi bấm “Lập báo cáo nhanh”.','warn'); } break; }
-    case 'ycxong': sua(d.id,y=>{ y.xong=true; y.xongLuc=homNayVN(); }); break;
-    case 'yclai': sua(d.id,y=>{ y.xong=false; }); break;
-    case 'ycxoa': if(confirm('Xóa yêu cầu này khỏi sổ?')) sua(d.id,(y,ds)=>ds.splice(ds.indexOf(y),1)); break;
+    case 'ycxong': tkyQuenLuong('yc-'+d.id); sua(d.id,y=>{ y.xong=true; y.xongLuc=homNayVN(); }); break;
+    case 'yclai': tkyQuenLuong('yc-'+d.id); sua(d.id,y=>{ y.xong=false; }); break;
+    case 'ycxoa': if(confirm('Xóa yêu cầu này khỏi sổ?')) tkyQuenLuong('yc-'+d.id), sua(d.id,(y,ds)=>ds.splice(ds.indexOf(y),1)); break;
   }
 }
 function ganSuKienTK(){
-  const p=$('#p-tk'); if(!p) return; let hen=null; p.addEventListener('click',tkyBam);
+  const p=$('#p-tk'); if(!p) return; let hen=null; p.addEventListener('click',tkyBam); p.addEventListener('change',tkyDoiChon); setInterval(tkyNhip,5200);
   const veChip=()=>{ $$('#p-tk .tky-chip').forEach(c=>{ const on=TKY.f.muc.has(c.dataset.id); c.classList.toggle('on',on); c.setAttribute('aria-pressed',on); }); const f=TKY.f, g=(id,k,v)=>{ const i=$(id); if(i&&i!==document.activeElement) i[k]=v; }; g('#tkyDVi','value',f.dv); g('#tkyHanB','value',f.han); g('#tkyGap','checked',f.gap); const s=$('#tkySL'); if(s) s.textContent=f.muc.size; };
   p.addEventListener('input',e=>{ const f=TKY.f, t=e.target; if(t.id==='tkyYC'){ f.yc=t.value; clearTimeout(hen); hen=setTimeout(()=>{ tkyDocYC(); veChip(); },350); } else if(t.id==='tkyLD') f.ld=t.value; });
   p.addEventListener('change',e=>{ const f=TKY.f, t=e.target; if(t.id==='tkyDVi'){ f.dv=t.value; f.tayDV=true; } else if(t.id==='tkyHanB'){ f.han=t.value; f.tayHan=true; } else if(t.id==='tkyGap'){ f.gap=t.checked; f.tayGap=true; } else if(t.dataset.tkyk) f[t.dataset.tkyk]=t.checked; });

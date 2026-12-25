@@ -578,7 +578,7 @@ const thuSai={
    Khóa dữ liệu (ngẫu nhiên) được bọc bằng mật khẩu xem, và mật khẩu quản trị (dự phòng khi mật khẩu xem đổi).
    Đọc, ghi vẫn tức thì vì có bản mở trong bộ nhớ; bản lưu xuống máy luôn là bản khóa. Bản cũ chưa khóa: khóa lại, đọc thử đúng rồi mới xóa. */
 const KHO_META=TT0+'kho', DUOI='__khoa';
-const KHO_DS=[TT0+'v3','dashboardKhaoSatHaiLong2026_v1',TT0+'baomat',TT0+'nguon',TT0+'dongbo',TT0+'hop_pc',TT0+'chidao',TT0+'tbmau',TT0+'nguoi',TT0+'thuky','vanBanDen_vanPhong_v1'];
+const KHO_DS=[TT0+'v3','dashboardKhaoSatHaiLong2026_v1',TT0+'baomat',TT0+'nguon',TT0+'dongbo',TT0+'hop_pc',TT0+'chidao',TT0+'tbmau',TT0+'nguoi',TT0+'thuky',TT0+'luongviec','vanBanDen_vanPhong_v1'];
 const KHO={tt:'chua', lech:false, dk:null, meta:null, m:new Map(), ban:new Set(), dang:null, hong:[]};
 const te=s=>new TextEncoder().encode(s), td=b=>new TextDecoder().decode(b), ngau=n=>g.crypto.getRandomValues(new Uint8Array(n));
 async function quaDong(b,D,kieu){ return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new D(kieu))).arrayBuffer()); }

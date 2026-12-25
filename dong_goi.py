@@ -10,6 +10,7 @@ Chạy:  cd thu-vien && npm ci --ignore-scripts && cd .. && python dong_goi.py
 Trên GitHub, tác vụ .github/workflows/dong-goi.yml tự chạy khi mã nguồn trên nhánh main thay đổi.
 """
 import base64
+import json
 import pathlib
 import sys
 
@@ -48,6 +49,14 @@ def font_css():
     return "<style>\n" + "\n".join(out) + "\n</style>"
 
 
+def anh_phong_css():
+    """Ảnh mô hình phòng Thư ký (dựng bằng cong-cu/ve-phong-thu-ky.py): bản rộng cho máy tính, bản dọc cho điện thoại."""
+    def u(ten):
+        return "url(data:image/webp;base64," + base64.b64encode((NGUON / ten).read_bytes()).decode() + ")"
+    return ("<style>\n@media (min-width:1180px){.tkp-anh{background-image:" + u("phong_thu_ky_rong.webp") + "}}\n"
+            "@media (max-width:1179px){.tkp-anh{background-image:" + u("phong_thu_ky_doc.webp") + "}}\n</style>")
+
+
 def gan_vbdc(html, ten):
     ma = "/*@@VBDC@@*/"
     assert html.count(ma) == 1, f"{ten}: thiếu ô {ma}"
@@ -64,7 +73,12 @@ def main():
     html = gan_vbdc(html, "dieu_hanh.src.html")
     ma = "/*@@THUKY@@*/"
     assert html.count(ma) == 1, f"dieu_hanh.src.html: thiếu ô {ma}"
-    html = html.replace(ma, doc(NGUON / "thu_ky.js").replace("</script", "<\\/script"))
+    phong = json.loads(doc(NGUON / "phong_thu_ky.json"))
+    js = doc(NGUON / "thu_ky.js").replace("</script", "<\\/script")
+    assert js.count('"@@PHONGTK@@"') == 1
+    html = html.replace(ma, js.replace('"@@PHONGTK@@"', json.dumps(phong, separators=(",", ":"))))
+    assert html.count("<!--@@ANHTK@@-->") == 1
+    html = html.replace("<!--@@ANHTK@@-->", anh_phong_css())
     ban_do = doc(NGUON / "ban_do_99_xa.json").replace("</", "<\\/")
     assert '"@@BANDO@@"' in html
     html = html.replace('"@@BANDO@@"', ban_do)
