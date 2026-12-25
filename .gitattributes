@@ -1,6 +1,8 @@
 index.html text eol=lf
 van-ban-den.html text eol=lf
 nguon/** text eol=lf
+*.webp -text
+*.png -text
 huong-dan/** text eol=lf
 *.md text eol=lf
 *.py text eol=lf
